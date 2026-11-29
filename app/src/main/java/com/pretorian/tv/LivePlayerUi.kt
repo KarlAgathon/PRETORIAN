@@ -84,7 +84,7 @@ object LiveUi {
     )
 }
 
-private val PanelBg = Color(0xD914181C)
+private val PanelBg = Color(0xD9142036)
 private val PanelLine = Color(0x29FFFFFF)
 
 /** A restrained upward reveal for panels and the action bar. */

@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -88,6 +89,8 @@ data class RotorItem(
     val check: Boolean? = null,
     val chevron: Boolean = false,
     val badge: Boolean = false,
+    /** a custom glyph (a channel logo, a poster) drawn in the glyph slot */
+    val lead: (@Composable (Dp) -> Unit)? = null,
 )
 
 /** Rotor click (Codex's sample), quiet, only while the app is in front and nothing plays full screen. Settings › Appearance can turn it off. */
@@ -163,7 +166,7 @@ fun Rotor(
     if (items.isEmpty()) return
     val ctx = androidx.compose.ui.platform.LocalContext.current
     remember { RotorSound.preload(ctx); 0 }
-    var cur by remember { mutableStateOf(selectedId ?: items[0].id) }
+    var cur by remember(selectedId) { mutableStateOf(selectedId ?: items[0].id) }
     if (items.none { it.id == cur }) cur = items[0].id
     val index = items.indexOfFirst { it.id == cur }.coerceAtLeast(0)
     val pos = remember { Animatable(index.toFloat()) }
@@ -263,6 +266,7 @@ fun Rotor(
 @Composable
 private fun RotorGlyph(it: RotorItem, size: Dp) {
     when {
+        it.lead != null -> Box(Modifier.size(size * 1.25f, size), contentAlignment = Alignment.Center) { it.lead.invoke(size) }
         it.flag != null -> T(it.flag, (size.value * .78f).sp, Color.White, maxLines = 1)
         it.icon != null -> Ico(it.icon, size * .82f, Rot.Text)
         it.radio -> Box(Modifier.size(size * .62f).border(1.3.dp, Rot.Text, CircleShape))
@@ -297,4 +301,41 @@ fun RotorInfo(icon: Int?, title: String, line: String? = null, ok: String? = nul
 fun RotorSeparator(modifier: Modifier) = Canvas(modifier) {
     drawLine(Brush.verticalGradient(0f to Color.Transparent, .5f to Rot.Soft.copy(alpha = .5f), 1f to Color.Transparent),
         Offset(0f, 0f), Offset(0f, size.height), 1.dp.toPx())
+}
+
+/** centred scrolling: the focused element always comes to the vertical middle — the fixed selector line of the rotor */
+object CenterBring : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = offset + size / 2f - containerSize / 2f
+}
+
+/**
+ * The rotary frame for pages whose entries are real controls (switches, sliders, fields, rows with values):
+ * the same arc on the left, the focused control always scrolled to the middle, the others fading toward both ends,
+ * the page title in small capitals top-right. [content] gets the padding that lets the first and last control reach the middle.
+ */
+@Composable
+fun RotaryFrame(modifier: Modifier = Modifier, title: String? = null, widthFraction: Float = .64f,
+                content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val W = maxWidth; val H = maxHeight
+        val apex = W * .13f
+        Canvas(Modifier.fillMaxSize()) {
+            val a = apex.toPx()
+            val p = Path().apply { moveTo(0f, -size.height * .04f); quadraticTo(2 * a, size.height / 2, 0f, size.height * 1.04f) }
+            drawPath(p, Rot.Arc, style = Stroke(1.2.dp.toPx()))
+        }
+        title?.let { RotorKicker(it, Modifier.align(Alignment.TopEnd).padding(top = H * .04f, end = W * .045f)) }
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides CenterBring) {
+            Box(Modifier.absoluteOffset(apex - H * .03f, 0.dp).width(W * widthFraction).fillMaxSize()
+                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = .08f), .2f to Color.Black.copy(alpha = .28f), .36f to Color.Black.copy(alpha = .6f),
+                        .5f to Color.Black, .64f to Color.Black.copy(alpha = .6f), .8f to Color.Black.copy(alpha = .28f), 1f to Color.Black.copy(alpha = .08f)),
+                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+                }) {
+                content(androidx.compose.foundation.layout.PaddingValues(top = H * .40f, bottom = H * .44f))
+            }
+        }
+    }
 }

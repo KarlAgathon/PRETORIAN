@@ -74,15 +74,15 @@ object Dawn {
 fun Modifier.dawnGlass(r: Dp = 18.dp): Modifier = this.clip(Rnd(r)).background(Silver.Panel).border(1.dp, Silver.Border, Rnd(r))
 
 /** Glass card of the redesign: rgba(20,24,28,.55) with a 1px hairline. */
-fun Modifier.glassCard(r: Dp = 16.dp): Modifier = this.clip(Rnd(r)).background(Color(0x8C14181C)).border(1.dp, Color(0x1FFFFFFF), Rnd(r))
+fun Modifier.glassCard(r: Dp = 16.dp): Modifier = this.clip(Rnd(r)).background(Color(0x8C142036)).border(1.dp, Color(0x1FFFFFFF), Rnd(r))
 
 
 /** PRETORIAN PURE GRAPHITE: the one and only background of the whole app (every screen goes through DawnShell),
  *  a static 16:9 image, centre-cropped, never stretched. Fullscreen video is the only exception. */
 @Composable
 fun DawnBackground() {
-    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.pretorian_graphite), null, Modifier.fillMaxSize(),
-        contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+    // ROTARY 2027 (owner rule design): one navy surface for every screen
+    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Rot.Bg1, Rot.Bg2))))
     // Izgled › Tema: "Tamnija" darkens the same picture (no new background)
     if (LookOpts.darker) Box(Modifier.fillMaxSize().background(Color(0x66000000)))
 }

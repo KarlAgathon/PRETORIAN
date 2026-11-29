@@ -45,17 +45,17 @@ object Look {
 
 /** Monochrome Silver design tokens. Every screen takes its colours from here (C.*), never its own hex values. */
 object Silver {
-    val Background = Color(0xFF0A0A0B)
-    val Panel = Color(0xA614181C)          // glass: rgba(20,24,28) over the concrete
-    val PanelSolid = Color(0xFF141416)
+    val Background = Color(0xFF0E1828)   // ROTARY 2027 navy
+    val Panel = Color(0xA6142036)          // ROTARY 2027: navy panel
+    val PanelSolid = Color(0xFF141F33)
     val Card = Color(0x14FFFFFF)
     val CardHi = Color(0x24FFFFFF)
     val Border = Color(0x1FFFFFFF)
     val Text = Color(0xFFF4F4F5)
     val TextSoft = Color(0xFFB0B8C4)
     val TextMuted = Color(0xFF8E8E94)
-    val Tile = Color(0xFF1A1A1D)
-    val Focus = Color(0x29FFFFFF)          // redesign: translucent white pill (with a white hairline)
+    val Tile = Color(0xFF18243A)
+    val Focus = Color(0xE6253552)          // ROTARY 2027: the selector navy (with the silver hairline where drawn)
     val OnFocus = Color(0xFFFFFFFF)        // text stays white on the pill
     val Track = Color(0x33FFFFFF)          // progress track
     val Progress = Color(0xFFE6E6E9)       // progress fill

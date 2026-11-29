@@ -1027,7 +1027,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         // Up Next (spec 04): 10 s card with Play next / Cancel autoplay; ◀ ▶ choose, OK does it, Back cancels
         if (skipPill == "credits" && !autoCancel) Box(Modifier.fillMaxSize().padding(end = 48.dp, bottom = 56.dp), contentAlignment = Alignment.BottomEnd) {
             val nx = items.getOrNull(index + 1)
-            Column(Modifier.widthIn(max = 420.dp).clip(Rnd(18.dp)).background(Color(0xE614181C)).border(1.dp, Color(0x29FFFFFF), Rnd(18.dp)).padding(18.dp),
+            Column(Modifier.widthIn(max = 420.dp).clip(Rnd(18.dp)).background(Color(0xE6142036)).border(1.dp, Color(0x29FFFFFF), Rnd(18.dp)).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 T(trf("Sljedeća epizoda za %s s", creditsLeft10), 13.sp, Silver.TextSoft, FontWeight.SemiBold)
                 T(listOfNotNull(nx?.season?.let { sn -> nx.episode?.let { "S%02dE%02d".format(sn, it) } }, nx?.subtitle).joinToString(" — "), 17.sp, Color.White, FontWeight.Bold, maxLines = 2)  // i18n-ignore
@@ -1126,7 +1126,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 if (bar) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                     Row(Modifier.height(66.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         @Composable fun Ctl(icon: Int, big: Boolean = false, fr: FocusRequester? = null, label: String? = null, onClick: () -> Unit) {
-                            Focusable(onClick = onClick, focusRequester = fr, shape = androidx.compose.foundation.shape.CircleShape, normal = if (big) Color(0xF2FFFFFF) else Color(0x8C14181C),
+                            Focusable(onClick = onClick, focusRequester = fr, shape = androidx.compose.foundation.shape.CircleShape, normal = if (big) Color(0xF2FFFFFF) else Color(0x8C142036),
                                 focused = if (big) Color.White else Dawn.pill, focusBorderColor = Color.White, borderColor = Color(0x29FFFFFF), zoom = 1.08f,
                                 modifier = Modifier.size(if (big) 66.dp else 54.dp)) { _ ->
                                 Box(Modifier.align(Alignment.Center), contentAlignment = Alignment.Center) {
@@ -1688,7 +1688,7 @@ private fun SideLists(mode: String, sideGroup: GroupRef?, items: List<PlayItem>,
     // a slow list can come after the first focus try: keep trying for a few seconds until the panel holds the focus
     LaunchedEffect(mode) { repeat(30) { delay(200); if (!has) try { fr.requestFocus() } catch (_: Exception) {} } }
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxHeight().width(400.dp).background(Color(0xE614181C)).padding(horizontal = 16.dp, vertical = 20.dp)
+        Column(Modifier.fillMaxHeight().width(400.dp).background(Color(0xE6142036)).padding(horizontal = 16.dp, vertical = 20.dp)
             .onFocusChanged { has = it.hasFocus }
             .onPreviewKeyEvent { e ->
                 // Back works like Left: channels → groups → out of the player to TV

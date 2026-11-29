@@ -732,3 +732,4 @@ time,session,kind,ms,bytes,outcome,sha256_16
 time,session,screen,frames,slow,janky,frozen,p50_ms,p95_ms,max_ms,refresh_hz,hist_2ms,ui_thread_ms,render_gpu_ms,android_deadline_missed
 time,session,from_version,from_code,to_version,to_code,commit,first_screen_ms,device_id_same,before,after,verdict,status_per_field,before_age_min
 S%02d · E%02d
+MEDIA CENTER / TV

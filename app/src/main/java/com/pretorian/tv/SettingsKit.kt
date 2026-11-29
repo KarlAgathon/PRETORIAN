@@ -83,10 +83,12 @@ fun setFocusFr(id: String, given: FocusRequester? = null): FocusRequester {
 
 @Composable
 fun SetPage(title: String, sub: String? = null, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        T(title, 23.sp, C.Text, FontWeight.Bold)
-        if (sub != null) T(sub, 13.sp, C.Muted, maxLines = 2)
-        content()
+    // ROTARY 2027: the page's controls on the shared arc, the focused one always in the middle
+    RotaryFrame(title = tr(title)) { pad ->
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(pad), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (sub != null) T(sub, 13.sp, C.Muted, maxLines = 2)
+            content()
+        }
     }
 }
 
@@ -106,7 +108,7 @@ fun SetRow(title: String, sub: String? = null, value: String? = null, arrow: Str
     // Phase A: New Dawn row – no box or border, the pale focus pill over the whole row, readable from the couch
     Focusable(modifier = Modifier.fillMaxWidth().heightIn(min = if (sub != null) d.row else d.row - 10.dp),
         onClick = { SetFocus.last = id; SetFocus.pending = true; onClick() }, onMenu = onLong, onFocus = { SetFocus.last = id },
-        focusRequester = fr, shape = Rnd(14.dp), normal = Color.Transparent, focused = Dawn.pill, zoom = 1f) { f ->
+        focusRequester = fr, shape = Rnd(8.dp), normal = Color.Transparent, focused = Dawn.pill, focusBorderColor = Rot.SelLine, zoom = 1f) { f ->
         val fg = if (f) Dawn.onPill else C.Text
         val mg = if (f) Dawn.onPill.copy(alpha = 0.7f) else C.Muted
         Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 14.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -181,7 +183,7 @@ fun SetSwitch(title: String, sub: String? = null, on: Boolean, new: Boolean = fa
     var cur by remember(on) { mutableStateOf(on) }
     Focusable(modifier = Modifier.fillMaxWidth().heightIn(min = if (sub != null) 54.dp else 46.dp).border(1.dp, C.Line, Rnd(12.dp)),
         onClick = { SetFocus.last = id; cur = !cur; onChange(cur) }, onMenu = onLong, onFocus = { SetFocus.last = id }, focusRequester = fr,
-        shape = Rnd(12.dp), normal = SolidRow, focused = C.Red, zoom = 1.01f) { f ->
+        shape = Rnd(8.dp), normal = SolidRow, focused = C.Red, focusBorderColor = Rot.SelLine, zoom = 1f) { f ->
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -213,7 +215,7 @@ fun SetSlider(title: String, sub: String?, value: Int, min: Int, max: Int, step:
     }
     Focusable(modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).border(1.dp, C.Line, Rnd(12.dp)),
         onClick = { SetFocus.last = id; SliderOpen.id = "sl:$title" }, onFocus = { SetFocus.last = id }, focusRequester = fr,
-        shape = Rnd(12.dp), normal = SolidRow, focused = C.Red, zoom = 1.01f) { f ->
+        shape = Rnd(8.dp), normal = SolidRow, focused = C.Red, focusBorderColor = Rot.SelLine, zoom = 1f) { f ->
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 T(title, 15.sp, if (f) C.OnRed else C.Text, FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -304,10 +306,11 @@ fun SetList(entry: SetEntry, rows: List<SetItem>, modifier: Modifier = Modifier,
         delay(40)
         fr(k).tryFocus()
     }
-    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec) {
-        androidx.compose.foundation.lazy.LazyColumn(modifier.fillMaxWidth(), state = state,
-            verticalArrangement = Arrangement.spacedBy(dims.gap),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = dims.gap)) {
+    @Suppress("UNUSED_VARIABLE") val oldSpec = spec
+    // ROTARY 2027: the same arc and the focused row always in the middle
+    RotaryFrame(modifier) { pad ->
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), state = state,
+            verticalArrangement = Arrangement.spacedBy(dims.gap), contentPadding = pad) {
             items(rows.size, key = { rows[it].key }) { i ->
                 val it2 = rows[i]
                 Box(Modifier.onFocusChanged { f -> if (f.hasFocus) entry.focus = it2.key }) { it2.content(fr(it2.key)) }

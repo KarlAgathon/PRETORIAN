@@ -407,7 +407,7 @@ fun PosterCell(it: VItem, modifier: Modifier, posterH: androidx.compose.ui.unit.
 @Composable
 fun HeroBtn(label: String, icon: Int, primary: Boolean = false, colored: Boolean = false, fr: FocusRequester? = null, onClick: () -> Unit) {
     // redesign: glass buttons with a hairline; focus = translucent white pill with a white border; Watch is solid white
-    Focusable(onClick = onClick, shape = Rnd(24.dp), normal = if (primary) Color(0xF2FFFFFF) else Color(0x8C14181C), focused = if (primary) Color.White else Dawn.pill,
+    Focusable(onClick = onClick, shape = Rnd(24.dp), normal = if (primary) Color(0xF2FFFFFF) else Color(0x8C142036), focused = if (primary) Color.White else Dawn.pill,
         focusBorderColor = Color.White, borderColor = if (primary) Color.Transparent else Color(0x33FFFFFF), zoom = 1.04f, focusRequester = fr,
         modifier = Modifier.height(46.dp)) { f ->
         val fg = if (primary) Color(0xFF111113) else Color.White

@@ -279,7 +279,7 @@ private fun FloatMenu(title: String, onDismiss: () -> Unit, width: Dp, content: 
         properties = androidx.compose.ui.window.PopupProperties(focusable = true)) {
         val armed = remember { booleanArrayOf(false) }
         Column(
-            Modifier.widthIn(min = 300.dp, max = width.coerceAtMost(460.dp)).clip(Rnd(18.dp)).background(Color(0xF014181C))
+            Modifier.widthIn(min = 300.dp, max = width.coerceAtMost(460.dp)).clip(Rnd(18.dp)).background(Color(0xF0142036))
                 .border(1.dp, Color(0x29FFFFFF), Rnd(18.dp)).heightIn(max = (conf.screenHeightDp * 0.62f).dp)
                 .onPreviewKeyEvent { e ->
                     val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter

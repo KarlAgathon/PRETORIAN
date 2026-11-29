@@ -255,7 +255,7 @@ fun FilmSubsPicker(search: String, provider: List<androidx.media3.common.Format>
 @Composable
 fun DetBtn(text: String, icon: Int, primary: Boolean = false, on: Boolean = false, fr: FocusRequester? = null, colored: Boolean = false, onClick: () -> Unit) {
     // redesign: Watch is solid white; the others glass with a hairline; focus = translucent pill with a white border
-    Focusable(onClick = onClick, focusRequester = fr, shape = Rnd(26.dp), normal = if (primary) Color(0xF2FFFFFF) else Color(0x8C14181C),
+    Focusable(onClick = onClick, focusRequester = fr, shape = Rnd(26.dp), normal = if (primary) Color(0xF2FFFFFF) else Color(0x8C142036),
         focused = if (primary) Color.White else Dawn.pill, focusBorderColor = Color.White, borderColor = if (primary) Color.Transparent else Color(0x33FFFFFF),
         zoom = 1.04f, modifier = Modifier.height(50.dp)) { _ ->
         @Suppress("UNUSED_VARIABLE") val o = on
@@ -371,7 +371,7 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 // SEASON N ▾ : the seasons and "mark season" in one menu that opens upward
                 Column {
-                    Focusable(onClick = { menu = "season" }, shape = Rnd(22.dp), normal = Color(0x8C14181C), focused = Dawn.pill, borderColor = Color(0x33FFFFFF),
+                    Focusable(onClick = { menu = "season" }, shape = Rnd(22.dp), normal = Color(0x8C142036), focused = Dawn.pill, borderColor = Color(0x33FFFFFF),
                         zoom = 1f, modifier = Modifier.height(44.dp)) { _ ->
                         Row(Modifier.align(Alignment.Center).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             T(trf("Sezona %s", cur).uppercase(), 15.sp, Color.White, FontWeight.SemiBold)

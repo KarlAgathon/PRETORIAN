@@ -134,6 +134,8 @@ Obriši „Nastavi gledati“|Clear Continue Watching|„Weiterschauen“ leeren
 Obrisati „Nastavi gledati“?|Clear Continue Watching?|„Weiterschauen“ leeren?|Obrisati „Nastavi gledati“?|Обрисати „Настави гледати“?|Да се изчисти ли „Продължи гледането“?|Golești „Continuă vizionarea“?|„İzlemeye devam et“ temizlensin mi?|Svuotare „Continua a guardare“?|مسح „متابعة المشاهدة“؟
 Gledaj kanal|Watch channel|Sender ansehen|Gledaj kanal|Гледај канал|Гледай канала|Vizionează canalul|Kanalı izle|Guarda canale|مشاهدة القناة
 Ukloni iz nedavno gledanih|Remove from recently watched|Aus „Zuletzt gesehen“ entfernen|Ukloni iz nedavno gledanih|Уклони из недавно гледаних|Премахни от последно гледани|Elimină din vizionate recent|Son izlenenlerden kaldır|Rimuovi dai visti di recente|إزالة من الذي شوهد مؤخرًا
+Pronađi kanal po imenu|Find a channel by name|Sender nach Namen finden|Pronađi kanal po imenu|Пронађи канал по имену|Намери канал по име|Găsește un canal după nume|Kanalı adıyla bul|Trova un canale per nome|ابحث عن قناة بالاسم
+OK · Otvori|OK · Open|OK · Öffnen|OK · Otvori|OK · Отвори|OK · Отвори|OK · Deschide|OK · Aç|OK · Apri|OK · فتح
 Dodaj u favorite|Add to favourites|Zu Favoriten|Dodaj u favorite|Додај у омиљене|Добави в любими|Adaugă la favorite|Favorilere ekle|Aggiungi ai preferiti|إضافة إلى المفضلة
 Ukloni iz favorita|Remove from favourites|Aus Favoriten entfernen|Ukloni iz favorita|Уклони из омиљених|Премахни от любими|Elimină din favorite|Favorilerden çıkar|Rimuovi dai preferiti|إزالة من المفضلة
 Dodano u favorite|Added to favourites|Zu Favoriten hinzugefügt|Dodano u favorite|Додато у омиљене|Добавено в любими|Adăugat la favorite|Favorilere eklendi|Aggiunto ai preferiti|أضيف إلى المفضلة

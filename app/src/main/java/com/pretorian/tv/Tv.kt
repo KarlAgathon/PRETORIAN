@@ -514,28 +514,57 @@ private fun TvList(nav: Nav) {
             }
         }
     }
-    if (!inChannels) Box(Modifier.fillMaxSize().padding(start = 34.dp, top = 6.dp, bottom = 8.dp)) {
-        // decorative TV set on the right, like the film reel (Movies) and the camera (Series); never focusable
-        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.pretorian_tv_set), null,
-            Modifier.align(Alignment.BottomEnd).padding(start = 420.dp, end = 40.dp, bottom = 24.dp).fillMaxWidth().fillMaxHeight(0.72f),
-            contentScale = androidx.compose.ui.layout.ContentScale.Fit, alignment = Alignment.BottomEnd)
-        Box(Modifier.width(360.dp).fillMaxHeight().dawnGlass().padding(vertical = 8.dp)
-            .onPreviewKeyEvent { e ->
-                if (e.type != KeyEventType.KeyDown) false
-                else if (e.key == Key.DirectionLeft) { nav.back(); true }
-                else if (e.key == Key.DirectionRight) {
-                    val g = (rows as? Load.Ok)?.value?.filterIsInstance<GRow.Group>()?.firstOrNull { "g:" + it.ref.key == st.focusKey }?.ref
-                    if (g != null) { focusedCh = null; openGroup(ctx, st, g); enterTick++; inChannels = true; true } else false
-                } else false
-            }) {
-            GroupColumn(rows, st.group, st.focusKey, st.focusFr, st.wrap, gState, 360.dp, "", null,
-                onFocusGroup = { },
-                onOpen = { focusedCh = null; openGroup(ctx, st, it); enterTick++; inChannels = true },
-                onMenu = { st.focusKey = "g:" + it.key; st.groupMenu = it },
-                onHeader = { p -> TvFold.toggle(p.id); if (p.id in TvFold.open) Store.open(ctx, p.id); st.focusKey = "h:" + p.id; st.rev++; st.refocus++ },
-                onNewFav = { st.newFav = true }, onNewGroup = { st.newGroupFor = it },
-                onFocusRow = { st.focusKey = it }, onSport = { nav.push(Screen.Sports) }, onCatchup = { Preview.stop(); PreviewSel.ch = null; nav.push(Screen.Catchup) },
-                onFind = { Preview.stop(); PreviewSel.ch = null; openScopedSearch(nav, "tv") })
+    if (!inChannels) {
+        // ROTARY 2027: the TV groups are the shared rotor (search, sport, catch up, favourites, recently watched, provider groups)
+        when (val r = rows) {
+            is Load.Loading -> Loading("Učitavam grupe…")
+            is Load.Err -> Message("Greška", r.message)
+            is Load.Ok -> {
+                val list = r.value
+                fun openRow(x: GRow) {
+                    when (x) {
+                        is GRow.Group -> { focusedCh = null; openGroup(ctx, st, x.ref); enterTick++; inChannels = true }
+                        is GRow.Header -> { TvFold.toggle(x.p.id); if (x.p.id in TvFold.open) Store.open(ctx, x.p.id); st.focusKey = "h:" + x.p.id; st.rev++; st.refocus++ }
+                        is GRow.NewFav -> st.newFav = true
+                        is GRow.NewGroup -> st.newGroupFor = x.pid
+                        is GRow.Sport -> nav.push(Screen.Sports)
+                        is GRow.Catchup -> { Preview.stop(); PreviewSel.ch = null; nav.push(Screen.Catchup) }
+                        is GRow.Find -> { Preview.stop(); PreviewSel.ch = null; openScopedSearch(nav, "tv") }
+                    }
+                }
+                val items = list.map { x ->
+                    when (x) {
+                        is GRow.Group -> {
+                            val g = x.ref
+                            val locked = g.pid?.let { Ovr(ctx, it).isLocked("live", g.cat.id) } ?: false
+                            RotorItem(x.id, g.cat.name, when { locked -> R.drawable.lc_lock; g.pid == null && g.cat.id == RECENT_GROUP -> R.drawable.lc_history; g.pid == null -> R.drawable.lc_star; else -> R.drawable.lc_tv }, chevron = true)
+                        }
+                        is GRow.Header -> RotorItem(x.id, x.p.name, if (x.open) R.drawable.lc_chevron_down else R.drawable.lc_chevron_right, value = expiryText(x.p.exp)?.first)
+                        is GRow.NewFav -> RotorItem(x.id, tr("Nova lista favorita"), R.drawable.lc_plus)
+                        is GRow.NewGroup -> RotorItem(x.id, tr("Nova grupa"), R.drawable.lc_plus)
+                        is GRow.Sport -> RotorItem(x.id, tr("Sport"), R.drawable.lc_trophy, chevron = true)
+                        is GRow.Catchup -> RotorItem(x.id, tr("Catch Up"), R.drawable.lc_history, chevron = true)
+                        is GRow.Find -> RotorItem(x.id, tr("Traži kanale"), R.drawable.lc_search, chevron = true)
+                    }
+                }
+                val byId = list.associateBy { it.id }
+                Rotor(items, st.focusKey.takeIf { k -> byId.containsKey(k) }, focusRequester = st.focusFr,
+                    onSelect = { st.focusKey = it.id },
+                    onActivate = { byId[it.id]?.let(::openRow) },
+                    onLong = { ri -> (byId[ri.id] as? GRow.Group)?.ref?.let { g -> if (g.pid != null && g.cat.id != ALL_GROUP) { st.focusKey = ri.id; st.groupMenu = g } } },
+                    onRight = { (byId[st.focusKey] as? GRow.Group)?.let { openRow(it); true } ?: false },
+                    onLeft = { nav.back(); true },
+                    rowsWidth = .44f, title = "MEDIA CENTER / TV",  // i18n-ignore
+                ) { ri ->
+                    val x = byId[ri.id]
+                    val line = when (x) {
+                        is GRow.Group -> if (x.ref.pid == null) null else Store.playlists(ctx).firstOrNull { it.id == x.ref.pid }?.name
+                        is GRow.Find -> tr("Pronađi kanal po imenu")
+                        else -> null
+                    }
+                    RotorInfo(ri.icon, ri.label, line, tr("OK · Otvori"))
+                }
+            }
         }
     } else {
         val g = st.group

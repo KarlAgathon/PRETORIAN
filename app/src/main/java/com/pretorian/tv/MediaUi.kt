@@ -40,7 +40,7 @@ fun speedLabel(s: Float): String = (if (s == 1f) "1" else s.toString().trimEnd('
 @Composable
 fun MediaIcon(icon: Int, label: String, open: Boolean, fr: FocusRequester? = null, active: Boolean = false, onClick: () -> Unit, menu: @Composable () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Focusable(onClick = onClick, focusRequester = fr, shape = androidx.compose.foundation.shape.CircleShape, normal = Color(0x8C14181C),
+        Focusable(onClick = onClick, focusRequester = fr, shape = androidx.compose.foundation.shape.CircleShape, normal = Color(0x8C142036),
             focused = Dawn.pill, borderColor = Color(0x29FFFFFF), zoom = 1.06f, modifier = Modifier.size(54.dp)) { _ ->
             Box(Modifier.align(Alignment.Center)) { Ico(icon, 24.dp, Color.White) }
             if (active) Box(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp).size(8.dp).clip(Pill).background(Color.White))

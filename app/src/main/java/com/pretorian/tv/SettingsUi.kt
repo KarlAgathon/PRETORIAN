@@ -467,31 +467,38 @@ private fun SettingsPage(nav: Nav, ses: SetSession, e: SetEntry) {
     }
 }
 
-/** The main Settings list: search first, then the eight categories. */
+/** The main Settings menu (ROTARY 2027): the shared rotor — search first, then the eight categories. */
 @Composable
 private fun SettingsRoot(nav: Nav, ses: SetSession, e: SetEntry) {
-    val rows = ArrayList<SetItem>()
-    rows += SetItem(SettingsTree.SEARCH_ROW) { fr ->
-        SetNavRow("Traži postavku", "Pronađi bilo koju postavku po imenu", R.drawable.lc_search, focusRequester = fr) { openScopedSearch(nav, "settings") }
-    }
+    val items = ArrayList<RotorItem>()
+    items += RotorItem(SettingsTree.SEARCH_ROW, tr("Traži postavku"), R.drawable.lc_search, chevron = true)
+    val subs = HashMap<String, String>()
+    subs[SettingsTree.SEARCH_ROW] = tr("Pronađi bilo koju postavku po imenu")
     SettingsTree.SECTIONS.forEach { id ->
         val s = SECTIONS2.firstOrNull { it.id == id } ?: return@forEach
-        rows += SetItem(SettingsTree.rowKey(id)) { fr ->
-            SetNavRow(s.title, s.sub, s.icon, badge = if (id == "system" && Updater.available != null) 1 else 0, focusRequester = fr) {
-                ses.push(SettingsTree.pathTo(id).last())
-            }
-        }
+        items += RotorItem(SettingsTree.rowKey(id), tr(s.title), s.icon, chevron = true, badge = id == "system" && Updater.available != null)
+        subs[SettingsTree.rowKey(id)] = tr(s.sub)
     }
-    SetList(e, rows, Modifier.fillMaxSize())
+    Rotor(items, e.focus, onSelect = { e.focus = it.id },
+        onActivate = { ri ->
+            if (ri.id == SettingsTree.SEARCH_ROW) openScopedSearch(nav, "settings")
+            else ses.push(SettingsTree.pathTo(ri.id.removePrefix("row:")).last())
+        },
+        onLeft = { nav.back(); true }, rowsWidth = .44f, title = SETTINGS_TITLE,
+    ) { ri -> RotorInfo(ri.icon, ri.label, subs[ri.id], tr("OK · Otvori")) }
 }
 
-/** A category with several pages: one row per page. */
+private const val SETTINGS_TITLE = "MEDIA CENTER / SETTINGS"  // i18n-ignore
+
+/** A category with several pages: the same rotor, one entry per page; Back returns to the category on the root rotor. */
 @Composable
 private fun SettingsHub(ses: SetSession, e: SetEntry) {
-    val rows = SETTINGS_LINKS[e.id].orEmpty().map { l ->
-        SetItem(SettingsTree.rowKey(l.id)) { fr -> SetNavRow(l.title, l.sub, l.icon, focusRequester = fr) { ses.push(l.id) } }
-    }
-    SetList(e, rows, Modifier.fillMaxSize())
+    val links = SETTINGS_LINKS[e.id].orEmpty()
+    val items = links.map { l -> RotorItem(SettingsTree.rowKey(l.id), tr(l.title), l.icon, chevron = true) }
+    val subs = links.associate { SettingsTree.rowKey(it.id) to tr(it.sub) }
+    Rotor(items, e.focus, onSelect = { e.focus = it.id }, onActivate = { ri -> ses.push(ri.id.removePrefix("row:")) },
+        onLeft = { if (ses.pop()) SetFocus.pending = true; true }, rowsWidth = .44f, title = SETTINGS_TITLE,
+    ) { ri -> RotorInfo(ri.icon, ri.label, subs[ri.id], tr("OK · Otvori")) }
 }
 
 /**

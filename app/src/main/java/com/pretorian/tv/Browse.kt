@@ -57,50 +57,31 @@ fun TwoColBrowser(
     // a list that is still loading is shorter: the row is found by id once it is complete, never clamped to another row
     val start = if (found >= 0) found else if (wanted == null) (mem[key] ?: 0).coerceIn(0, rows.size - 1) else 0
     var sel by remember(key) { mutableStateOf(start) }
-    val cur = rows[sel.coerceIn(0, rows.size - 1)]
-    val st = rememberLazyListState(initialFirstVisibleItemIndex = (start - 3).coerceAtLeast(0))
-    val rowFrs = remember(rows.size) { List(rows.size) { FocusRequester() } }
     var lastOpen by remember { mutableStateOf(0L) }
     fun openNow(r: BrowseRow) {
         val now = System.currentTimeMillis()
         if (now - lastOpen > 1200) { lastOpen = now; mem[key] = rows.indexOf(r).coerceAtLeast(0); focusedRowId[rk] = r.id; r.open() }
     }
-    Row(Modifier.fillMaxSize().padding(top = 8.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(40.dp)) {
-        LazyColumn(Modifier.weight(0.46f).fillMaxHeight(), state = st, verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp, start = 4.dp, end = 4.dp)) {
-            itemsIndexed(rows, key = { _, r -> r.id }) { i, r ->
-                if (r.gapBefore) Spacer(Modifier.height(14.dp))
-                // 3.0.0.9 (owner): OK opens the category at once — no second step through a "Browse" button
-                Focusable(onClick = { sel = i; if (r.direct) { mem[key] = i; focusedRowId[rk] = r.id; r.open() } else openNow(r) }, onMenu = r.onLong,
-                    onFocus = { sel = i; mem[key] = i; focusedRowId[rk] = r.id }, focusRequester = rowFrs[i],
-                    shape = Rnd(14.dp), normal = Color(0x8C171B22), focused = Color(0x40FFFFFF),
-                    borderColor = Color(0x1FFFFFFF), focusBorderColor = Color(0xD9FFFFFF), zoom = 1f,
-                    modifier = Modifier.fillMaxWidth().height(58.dp)) { f ->
-                    Row(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        val fg = if (f) Color.White else Color(0xFFD9DDE3)
-                        if (r.ch != null) ChannelLogo(r.ch.logo, r.ch.name) else if (r.icon != null) Ico(r.icon, 20.dp, fg)
-                        T(r.title, 17.sp, fg, if (f) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, modifier = Modifier.weight(1f))
-                        r.badge?.let { T(it, 12.sp, Color(0xFFB8C0CC), FontWeight.SemiBold) }
-                        r.count?.let { T(it, 14.sp, if (f) Color.White else Color(0xFF9AA3AF)) }
-                        Ico(R.drawable.lc_chevron_right, 16.dp, if (f) Color.White else Color(0xFF7D8590))
-                    }
-                }
-            }
-        }
-        Column(Modifier.weight(0.54f).fillMaxHeight().padding(top = 18.dp, end = 8.dp)) {
-            panel(cur)
-            // 3.0.0.9 (owner): the panel only describes the highlighted row; the "Browse" button is gone
-            if (art != null) Box(Modifier.weight(1f).fillMaxWidth().padding(top = 18.dp), contentAlignment = Alignment.BottomEnd) {
-                Image(painterResource(art), null, Modifier.fillMaxWidth(0.82f).fillMaxHeight(), contentScale = ContentScale.Fit, alignment = Alignment.BottomEnd)
-            }
+    // ROTARY 2027: the categories are the shared rotor; the right side describes the centred one
+    val items = remember(rows) {
+        rows.map { r ->
+            RotorItem(r.id, tr(r.title), icon = if (r.ch == null) r.icon else null, value = listOfNotNull(r.badge, r.count).joinToString("  ").ifBlank { null },
+                chevron = r.count == null && r.badge == null,
+                lead = r.ch?.let { c -> { d: androidx.compose.ui.unit.Dp -> Box(Modifier.size(d * 1.25f, d)) { ChannelLogo(c.logo, c.name) } } })
         }
     }
-    LaunchedEffect(Unit) { runCatching { st.scrollToItem((start - 3).coerceAtLeast(0)) }; rowFrs[start].tryFocus() }
-    // the rows arrive later (provider categories, cinema row): move to the remembered row once it is in the list
-    LaunchedEffect(rows.map { it.id }) {
-        val f = rows.indexOfFirst { it.id == focusedRowId[rk] }
-        if (f >= 0 && f != sel) { sel = f; runCatching { st.scrollToItem((f - 3).coerceAtLeast(0)) }; runCatching { rowFrs[f].requestFocus() } }
+    val byId = remember(rows) { rows.associateBy { it.id } }
+    Rotor(items, rows[start].id,
+        onSelect = { ri -> val i = rows.indexOfFirst { it.id == ri.id }; if (i >= 0) { sel = i; mem[key] = i; focusedRowId[rk] = ri.id } },
+        onActivate = { ri -> val r = byId[ri.id] ?: return@Rotor; if (r.direct) { mem[key] = rows.indexOf(r); focusedRowId[rk] = r.id; r.open() } else openNow(r) },
+        onLong = { ri -> byId[ri.id]?.onLong?.invoke() },
+        rowsWidth = .40f,
+    ) { ri ->
+        val r = byId[ri.id] ?: rows[0]
+        Column(Modifier.fillMaxSize()) {
+            panel(r)
+            // ROTARY 2027 rule design: no decorative artwork beside the rotor (the `art` parameter is kept for the callers)
+        }
     }
 }
 
