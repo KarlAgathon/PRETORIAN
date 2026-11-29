@@ -51,6 +51,9 @@ private val LampRed = Color(0xFFFF5A5F)
 object SeriesJump { var id = ""; var season = -1; var num = -1 }
 
 /** "the western wind" → "The Western Wind"; titles with our letters (č, ć, š…) stay as they are. */
+/** the centred action of the movie view, so Back from the player lands on it */
+object DetailMem { var movie: String? = null; var seriesLeft: String? = null }
+
 fun titleCase(s: String): String {
     if (s.any { it.code > 127 }) return s
     return s.split(' ').joinToString(" ") { w -> if (w.isEmpty()) w else w[0].uppercaseChar() + w.substring(1) }
@@ -153,59 +156,66 @@ fun OnyxMovieDetail(v: Vod, nav: Nav) {
     // progress only when started, then exactly four icons whose menus open upward
     Box(Modifier.fillMaxSize()) {
         DetailBackdrop(m?.backdrop ?: i?.backdrop?.takeIf { it.isNotBlank() }, v.poster, "bd:" + v.id, ready = meta !is Load.Loading && info !is Load.Loading)
-        Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 48.dp, top = 34.dp, bottom = 34.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            T(listOfNotNull(tr("Filmovi"), vodCrumb(false) ?: VodMemory.catOf[v.id], title).joinToString("  /  ").uppercase(), 13.sp, Silver.TextSoft, FontWeight.SemiBold)
-            Spacer(Modifier.weight(1f))
-            T(title, 40.sp, Color.White, FontWeight.Bold, maxLines = 2, modifier = Modifier.widthIn(max = 760.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                (i?.marks ?: emptyList()).filter { it == "4K" || it == "HDR" }.forEach {  // i18n-ignore
-                    Box(Modifier.border(1.dp, Color.White, Rnd(5.dp)).padding(horizontal = 6.dp, vertical = 1.dp)) { T(it, 13.sp, Color.White, FontWeight.Bold) }
+        // ROTARY 2027 (spec 04/08): the actions are the shared rotor on the left, the verified facts centre-left,
+        // the artwork stays bright on the right; the four media menus open as their usual windows
+        val onList = remember(MyList.rev) { MyList.has("vod", v.id) }
+        val actions = listOfNotNull(
+            RotorItem("play", if (started) tr("Nastavi") else tr("Gledaj"), R.drawable.lc_play),
+            if (started) RotorItem("over", tr("Pusti od početka"), R.drawable.lc_rotate_ccw) else null,
+            RotorItem("trailer", tr("Trailer"), R.drawable.ic_trailer_red),
+            RotorItem("my", tr("Moja lista"), if (onList) R.drawable.lc_check else R.drawable.lc_plus, value = if (onList) "✓" else null),  // i18n-ignore
+            RotorItem(MI_SUBS, tr("Titlovi"), R.drawable.lc_captions, badge = choice.subFile != null || choice.sub != null, chevron = true),
+            RotorItem(MI_AUDIO, tr("Audio"), R.drawable.lc_volume, badge = choice.audio != null, chevron = true),
+            RotorItem(MI_PLAYBACK, tr("Reprodukcija"), R.drawable.lc_gauge2, badge = choice.speed != 1f || Sleep.until > 0, chevron = true),
+            RotorItem(MI_PICTURE, tr("Slika"), R.drawable.lc_rectangle_horizontal, badge = choice.fmt > 0, chevron = true),
+        )
+        Rotor(actions, DetailMem.movie, onSelect = { DetailMem.movie = it.id }, focusRequester = playFr, rowsWidth = .27f,
+            title = listOfNotNull(tr("Filmovi"), vodCrumb(false) ?: VodMemory.catOf[v.id]).joinToString(" / "),
+            onActivate = { a ->
+                when (a.id) {
+                    "play" -> play(); "over" -> startOver()
+                    "trailer" -> openTrailer(ctx, v.name, m?.trailerKey)
+                    "my" -> myListToggle(ctx, VItem(v.id, v.name, v.poster, v.rating, v.url, false, p.id))
+                    else -> menu = a.id
                 }
-                val r = (m?.tmdbRating ?: v.rating?.replace(',', '.')?.toDoubleOrNull())?.takeIf { it > 0 }
-                if (r != null) T("★ " + String.format(java.util.Locale.US, "%.1f", r), 15.sp, Color(0xFFF5C518), FontWeight.SemiBold)  // i18n-ignore
-                val parts = listOfNotNull((m?.year ?: i?.year)?.take(4), fmtMin(mins).ifBlank { null }, translated(m?.genres ?: i?.genre)?.split(", ")?.take(3)?.joinToString(" · "))
-                T(parts.joinToString("  •  "), 15.sp, Color(0xFFDDE1E6))  // i18n-ignore
-            }
-            val needFree = m?.overview == null && i?.plot.isNullOrBlank() && meta !is Load.Loading && info !is Load.Loading
-            val free by load(v.name, needFree) { if (needFree) FreeMeta.movieFull(v.name) else null }
-            val plot = translated(m?.overview ?: i?.plot?.ifBlank { null } ?: (free as? Load.Ok)?.value?.plot)
-            if (plot != null) T(plot, 16.sp, Color(0xFFDDE1E6), maxLines = 3, modifier = Modifier.widthIn(max = 640.dp))
-            val dir = (m?.people?.firstOrNull { it.role == "Režija" }?.name ?: i?.director)?.trim()?.ifBlank { null }
-            val cast = (m?.people?.filter { it.role != "Režija" && it.role != "Autor" }?.take(4)?.joinToString(", ") { it.name }
-                ?: i?.cast?.split(',')?.map { it.trim() }?.filter { it.isNotBlank() }?.take(4)?.joinToString(", "))?.ifBlank { null }
-            if (cast != null) T(tr("Glumci") + ": " + cast, 14.sp, Silver.TextSoft, maxLines = 1, modifier = Modifier.widthIn(max = 700.dp))
-            if (dir != null) T(tr("Režija") + ": " + dir, 14.sp, Silver.TextSoft, maxLines = 1)
-            Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                DetBtn(if (started) tr("Nastavi") else tr("Gledaj"), R.drawable.lc_play, primary = true, fr = playFr) { play() }
-                DetBtn(tr("Trailer"), R.drawable.ic_trailer_red, colored = true) { openTrailer(ctx, v.name, m?.trailerKey) }
-                val on = remember(MyList.rev) { MyList.has("vod", v.id) }
-                DetBtn(tr("Moja lista"), if (on) R.drawable.lc_check else R.drawable.lc_plus, on = on) {
-                    myListToggle(ctx, VItem(v.id, v.name, v.poster, v.rating, v.url, false, p.id))
+            }) { _ ->
+            Column(Modifier.fillMaxWidth(0.66f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
+                T(title, 34.sp, Color.White, FontWeight.Bold, maxLines = 2)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    (i?.marks ?: emptyList()).filter { it == "4K" || it == "HDR" }.forEach {  // i18n-ignore
+                        Box(Modifier.border(1.dp, Color.White, Rnd(5.dp)).padding(horizontal = 6.dp, vertical = 1.dp)) { T(it, 13.sp, Color.White, FontWeight.Bold) }
+                    }
+                    val r = (m?.tmdbRating ?: v.rating?.replace(',', '.')?.toDoubleOrNull())?.takeIf { it > 0 }
+                    if (r != null) T("★ " + String.format(java.util.Locale.US, "%.1f", r), 15.sp, Color(0xFFF5C518), FontWeight.SemiBold)  // i18n-ignore
+                    val parts = listOfNotNull((m?.year ?: i?.year)?.take(4), fmtMin(mins).ifBlank { null }, translated(m?.genres ?: i?.genre)?.split(", ")?.take(3)?.joinToString(" · "))
+                    T(parts.joinToString("  •  "), 15.sp, Color(0xFFDDE1E6))  // i18n-ignore
                 }
-            }
-            // watched / remaining: only when the film was started
-            if (started) Row(Modifier.widthIn(max = 520.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.weight(1f).height(4.dp).clip(Rnd(2.dp)).background(Color(0x40FFFFFF))) {
-                    Box(Modifier.fillMaxWidth(pr!!.fraction).fillMaxHeight().background(Color.White))
-                }
-                T(trf("još %s min", (((pr!!.dur - pr.pos) / 60_000).toInt()).coerceAtLeast(1)), 13.sp, Silver.TextSoft)
-            }
-            Spacer(Modifier.height(8.dp))
-            MediaIconsRow(menu, { menu = it }, subsOn = choice.subFile != null || choice.sub != null, audioOn = choice.audio != null,
-                playOn = choice.speed != 1f || Sleep.until > 0, picOn = choice.fmt > 0) { k ->
-                when (k) {
-                    MI_SUBS -> FilmSubsPicker(v.name, (probe as? Load.Ok)?.value?.second ?: emptyList(), choice, onDismiss = { menu = null }, onPick = { c -> choice = c; menu = null })
-                    MI_AUDIO -> AudioPicker(v.url, choice.audio?.title, onDismiss = { menu = null }) { t -> choice = choice.copy(audio = t); menu = null }
-                    MI_PLAYBACK -> PlaybackMenu(choice.speed, { choice = choice.copy(speed = it); menu = null },
-                        onStartOver = if (started) ({ menu = null; startOver() }) else null, onDismiss = { menu = null })
-                    MI_PICTURE -> PictureMenu(if (choice.fmt < 0) Prefs.long("vod_fmt", 0).toInt() else choice.fmt, { choice = choice.copy(fmt = it); menu = null }) { menu = null }
+                val needFree = m?.overview == null && i?.plot.isNullOrBlank() && meta !is Load.Loading && info !is Load.Loading
+                val free by load(v.name, needFree) { if (needFree) FreeMeta.movieFull(v.name) else null }
+                val plot = translated(m?.overview ?: i?.plot?.ifBlank { null } ?: (free as? Load.Ok)?.value?.plot)
+                if (plot != null) T(plot, 15.sp, Color(0xFFDDE1E6), maxLines = 4)
+                val dir = (m?.people?.firstOrNull { it.role == "Režija" }?.name ?: i?.director)?.trim()?.ifBlank { null }
+                val cast = (m?.people?.filter { it.role != "Režija" && it.role != "Autor" }?.take(4)?.joinToString(", ") { it.name }
+                    ?: i?.cast?.split(',')?.map { it.trim() }?.filter { it.isNotBlank() }?.take(4)?.joinToString(", "))?.ifBlank { null }
+                if (cast != null) T(tr("Glumci") + ": " + cast, 14.sp, Silver.TextSoft, maxLines = 2)
+                if (dir != null) T(tr("Režija") + ": " + dir, 14.sp, Silver.TextSoft, maxLines = 1)
+                if (started) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.weight(1f).height(4.dp).clip(Rnd(2.dp)).background(Color(0x40FFFFFF))) {
+                        Box(Modifier.fillMaxWidth(pr!!.fraction).fillMaxHeight().background(Color.White))
+                    }
+                    T(trf("još %s min", (((pr!!.dur - pr.pos) / 60_000).toInt()).coerceAtLeast(1)), 13.sp, Silver.TextSoft)
                 }
             }
         }
+        when (menu) {
+            MI_SUBS -> FilmSubsPicker(v.name, (probe as? Load.Ok)?.value?.second ?: emptyList(), choice, onDismiss = { menu = null }, onPick = { c -> choice = c; menu = null })
+            MI_AUDIO -> AudioPicker(v.url, choice.audio?.title, onDismiss = { menu = null }) { t -> choice = choice.copy(audio = t); menu = null }
+            MI_PLAYBACK -> PlaybackMenu(choice.speed, { choice = choice.copy(speed = it); menu = null },
+                onStartOver = if (started) ({ menu = null; startOver() }) else null, onDismiss = { menu = null })
+            MI_PICTURE -> PictureMenu(if (choice.fmt < 0) Prefs.long("vod_fmt", 0).toInt() else choice.fmt, { choice = choice.copy(fmt = it); menu = null }) { menu = null }
+        }
     }
     if (ext) ExternalPicker(v.url, title, pr?.pos ?: 0, onDismiss = { ext = false })
-    LaunchedEffect(Unit) { delay(60); playFr.tryFocus() }
     @Suppress("UNUSED_VARIABLE") val unusedSim = similar
     @Suppress("UNUSED_VARIABLE") val unusedPick = pick
 }
@@ -340,105 +350,93 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
     val wrap = remember(rows.size) { RowWrap(rows.size) }
     Box(Modifier.fillMaxSize()) {
         DetailBackdrop(m?.backdrop, s.cover, "bd:" + s.id, ready = meta !is Load.Loading)
-        Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 48.dp, top = 30.dp, bottom = 26.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            T(listOfNotNull(tr("Serije"), vodCrumb(true) ?: VodMemory.catOf[s.id], title).joinToString("  /  ").uppercase(), 13.sp, Silver.TextSoft, FontWeight.SemiBold)
-            Spacer(Modifier.weight(1f))
-            T(title, if (title.length > 26) 32.sp else 40.sp, Color.White, FontWeight.Bold, maxLines = 1, modifier = Modifier.widthIn(max = 760.dp))
-            val needFree = m == null && meta !is Load.Loading
-            val free by load(s.name, needFree) { if (needFree) FreeMeta.seriesFull(s.name) else null }
-            val fr = (free as? Load.Ok)?.value
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                val r = (m?.tmdbRating ?: s.rating?.replace(',', '.')?.toDoubleOrNull())?.takeIf { it > 0 }
-                if (r != null) T("★ " + String.format(java.util.Locale.US, "%.1f", r), 15.sp, Color(0xFFF5C518), FontWeight.SemiBold)  // i18n-ignore
-                T(listOfNotNull((m?.year ?: fr?.year)?.take(4), if (seasons.size == 1) tr("1 sezona") else if (seasons.isNotEmpty()) trf("%s sezone", seasons.size) else null,
-                    translated(m?.genres ?: fr?.genre)?.split(", ")?.take(3)?.joinToString(" · ")).joinToString("  •  "), 15.sp, Color(0xFFDDE1E6))  // i18n-ignore
-            }
-            val story = listOfNotNull(m?.overview ?: s.plot?.ifBlank { null } ?: fr?.plot).firstOrNull()
-            T(translated(story) ?: if (free is Load.Loading) tr("Učitavam opis…") else " ", 15.sp, Color(0xFFDDE1E6), maxLines = 2, modifier = Modifier.widthIn(max = 660.dp))
-            Spacer(Modifier.height(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                val np = next?.let { Watch.get(ctx, it.url) }
-                val code = next?.let { "S%02dE%02d".format(it.season, it.num) } ?: ""  // i18n-ignore
-                val label = when { next == null -> tr("Gledaj"); np?.started == true -> tr("Nastavi") + " " + code; else -> tr("Gledaj") + " " + code }
-                DetBtn(label, R.drawable.lc_play, primary = true, fr = playFr) { next?.let { playEp(it) } }
-                DetBtn(tr("Trailer"), R.drawable.ic_trailer_red, colored = true) { openTrailer(ctx, s.name, m?.trailerKey) }
-                val on = remember(MyList.rev) { MyList.has("series", s.id) }
-                DetBtn(tr("Moja lista"), if (on) R.drawable.lc_check else R.drawable.lc_plus, on = on) {
-                    myListToggle(ctx, VItem(s.id, s.name, s.cover, s.rating, "", true, p.id))
-                }
-            }
-            Spacer(Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                // SEASON N ▾ : the seasons and "mark season" in one menu that opens upward
-                Column {
-                    Focusable(onClick = { menu = "season" }, shape = Rnd(22.dp), normal = Color(0x8C142036), focused = Dawn.pill, borderColor = Color(0x33FFFFFF),
-                        zoom = 1f, modifier = Modifier.height(44.dp)) { _ ->
-                        Row(Modifier.align(Alignment.Center).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            T(trf("Sezona %s", cur).uppercase(), 15.sp, Color.White, FontWeight.SemiBold)
-                            Ico(R.drawable.lc_chevron_down, 16.dp, Color.White)
+        // ROTARY 2027 approved Series dual rotor: left the series actions and the seasons, right the episodes of the
+        // centred season; one active focus at a time (◀ ▶ switch), long OK on an episode toggles watched (white ✓)
+        val needFree = m == null && meta !is Load.Loading
+        val free by load(s.name, needFree) { if (needFree) FreeMeta.seriesFull(s.name) else null }
+        val fr = (free as? Load.Ok)?.value
+        val onList = remember(MyList.rev) { MyList.has("series", s.id) }
+        val np = next?.let { Watch.get(ctx, it.url) }
+        val code = next?.let { "S%02dE%02d".format(it.season, it.num) } ?: ""  // i18n-ignore
+        val playLabel = when { next == null -> tr("Gledaj"); np?.started == true -> tr("Nastavi") + " " + code; else -> tr("Gledaj") + " " + code }
+        val left = listOf(
+            RotorItem("play", playLabel, R.drawable.lc_play),
+            RotorItem("trailer", tr("Trailer"), R.drawable.ic_trailer_red),
+            RotorItem("my", tr("Moja lista"), if (onList) R.drawable.lc_check else R.drawable.lc_plus, value = if (onList) "✓" else null),  // i18n-ignore
+            RotorItem(MI_SUBS, tr("Titlovi"), R.drawable.lc_captions, badge = choice.subFile != null || choice.sub != null || choice.subOff, chevron = true),
+            RotorItem(MI_AUDIO, tr("Audio"), R.drawable.lc_volume, badge = choice.audio != null, chevron = true),
+            RotorItem(MI_PLAYBACK, tr("Reprodukcija"), R.drawable.lc_gauge2, badge = choice.speed != 1f || Sleep.until > 0, chevron = true),
+            RotorItem(MI_PICTURE, tr("Slika"), R.drawable.lc_rectangle_horizontal, badge = choice.fmt > 0, chevron = true),
+        ) + seasons.map { n ->
+            val list = all.filter { it.season == n }
+            val seen = list.isNotEmpty() && list.all { Watch.get(ctx, it.url)?.watched == true }
+            RotorItem("s:$n", trf("Sezona %s", n), R.drawable.lc_layers, check = if (seen) true else null, value = if (list.isEmpty()) tr("uskoro") else null)
+        }
+        val scope2 = androidx.compose.runtime.rememberCoroutineScope()
+        Row(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(0.40f).fillMaxHeight()) {
+                Rotor(left, DetailMem.seriesLeft ?: "s:$cur", focusRequester = playFr, rowsWidth = .78f, autoFocus = false,
+                    title = null,
+                    onSelect = { a -> DetailMem.seriesLeft = a.id; a.id.removePrefix("s:").toIntOrNull()?.takeIf { a.id.startsWith("s:") }?.let { n -> if (all.any { it.season == n }) { season = n; SeriesJump.id = "" } } },
+                    onActivate = { a ->
+                        when {
+                            a.id == "play" -> next?.let { playEp(it) }
+                            a.id == "trailer" -> openTrailer(ctx, s.name, m?.trailerKey)
+                            a.id == "my" -> myListToggle(ctx, VItem(s.id, s.name, s.cover, s.rating, "", true, p.id))
+                            a.id.startsWith("s:") -> scope2.launch { jumpFr.tryFocus() }
+                            else -> menu = a.id
                         }
-                    }
-                    if (menu == "season") androidx.compose.runtime.CompositionLocalProvider(LocalUpward provides true) {
-                        Popup("Sezone", { menu = null }) {
-                            seasons.forEach { n ->
-                                val count = all.count { it.season == n }
-                                val seen = all.count { it.season == n && Watch.get(ctx, it.url)?.watched == true }
-                                MenuRow(trf("Sezona %s", n), on = n == cur, sub = if (count > 0) trf("%s epizoda", count) + (if (seen == count) " · ✓" else "") else tr("uskoro")) {  // i18n-ignore
-                                    if (count > 0) { season = n; SeriesJump.id = ""; menu = null }
+                    },
+                    onLong = { a -> a.id.removePrefix("s:").toIntOrNull()?.takeIf { a.id.startsWith("s:") }?.let { seasonMenu = it } },
+                    onRight = { scope2.launch { jumpFr.tryFocus() }; true })
+            }
+            Box(Modifier.weight(0.60f).fillMaxHeight()) {
+                val epItems = rows.map { r ->
+                    val e = r.e
+                    val watched = e != null && Watch.get(ctx, e.url)?.watched == true
+                    val name = e?.let { episodeTitle(it.title, it.num) } ?: r.t?.name ?: trf("Epizoda %s", r.num)
+                    RotorItem("e:${r.num}", "E%02d · ".format(r.num) + name, null, radio = !watched, check = if (watched) true else null,  // i18n-ignore
+                        value = if (e == null) fmtDate(r.t?.air).ifBlank { tr("uskoro") } else null)
+                }
+                val jumpId = remember(cur, rows.size) { if (jump != null && jump.first == cur) "e:${jump.second}" else rows.firstOrNull { it.e != null && Watch.get(ctx, it.e.url)?.watched != true }?.let { "e:${it.num}" } }
+                if (epItems.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    T(when (eps) { is Load.Loading -> "Učitavam epizode…"; is Load.Err -> "Epizode se nisu učitale"; else -> "Nema epizoda" }, 15.sp, C.Soft)
+                } else key(cur) {
+                    Rotor(epItems, jumpId, focusRequester = jumpFr, rowsWidth = .52f, autoFocus = false,
+                        title = listOfNotNull(tr("Serije"), title).joinToString(" / "),
+                        onSelect = { a -> lastFocusNum = a.id.removePrefix("e:").toIntOrNull() ?: -1 },
+                        onActivate = { a -> rows.firstOrNull { "e:${it.num}" == a.id }?.e?.let { playEp(it) } },
+                        onLong = { a -> rows.firstOrNull { "e:${it.num}" == a.id }?.e?.let { e ->
+                            val w = Watch.get(ctx, e.url)?.watched == true
+                            Watch.setWatched(ctx, e.url, epTitle(e), s.cover, !w)
+                        } },
+                        onLeft = { scope2.launch { playFr.tryFocus() }; true },
+                    ) { a ->
+                        val r = rows.firstOrNull { "e:${it.num}" == a.id }
+                        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+                            T(title, 22.sp, Color.White, FontWeight.Bold, maxLines = 2)
+                            if (r != null) T(trf("Sezona %s", r.season) + " · " + trf("Epizoda %s", r.num), 13.sp, Silver.TextSoft)
+                            val story = r?.t?.overview?.ifBlank { null } ?: (m?.overview ?: s.plot?.ifBlank { null } ?: fr?.plot)
+                            translated(story)?.let { T(it, 14.sp, Color(0xFFDDE1E6), maxLines = 6) }
+                            r?.t?.air?.let { d -> T(fmtDate(d), 12.sp, Silver.TextSoft) }
+                            r?.e?.let { e -> Watch.get(ctx, e.url)?.takeIf { it.started && it.dur > 0 }?.let { pr ->
+                                Box(Modifier.fillMaxWidth().height(3.dp).clip(Rnd(2.dp)).background(Color(0x40FFFFFF))) {
+                                    Box(Modifier.fillMaxWidth(pr.fraction.coerceIn(0.02f, 1f)).fillMaxHeight().background(Color.White))
                                 }
-                            }
-                            val list = all.filter { it.season == cur }
-                            if (list.isNotEmpty()) {
-                                MenuHead(trf("Sezona %s", cur))
-                                val allSeen = list.all { Watch.get(ctx, it.url)?.watched == true }
-                                if (allSeen) MenuRow(tr("Označi sezonu kao negledanu")) { markSeason(cur, false); menu = null }
-                                else MenuRow(tr("Označi sezonu kao odgledanu")) { markSeason(cur, true); menu = null }
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                MediaIconsRow(menu?.takeIf { it != "season" }, { menu = it }, subsOn = choice.subFile != null || choice.sub != null || choice.subOff, audioOn = choice.audio != null,
-                    playOn = choice.speed != 1f || Sleep.until > 0, picOn = choice.fmt > 0) { k ->
-                    val first = next ?: all.firstOrNull()
-                    when (k) {
-                        MI_SUBS -> FilmSubsPicker(s.name, emptyList(), choice, onDismiss = { menu = null }, onPick = { c -> choice = c; menu = null },
-                            season = first?.season, episode = first?.num)
-                        MI_AUDIO -> AudioPicker(first?.url ?: "", choice.audio?.title, onDismiss = { menu = null }) { t -> choice = choice.copy(audio = t); menu = null }
-                        MI_PLAYBACK -> PlaybackMenu(choice.speed, { choice = choice.copy(speed = it); menu = null },
-                            onStartOver = next?.let { e -> ({ menu = null; playEp(e, true) }) }, startOverLabel = "Pusti epizodu od početka", series = true, onDismiss = { menu = null })
-                        MI_PICTURE -> PictureMenu(if (choice.fmt < 0) Prefs.long("vod_fmt", 0).toInt() else choice.fmt, { choice = choice.copy(fmt = it); menu = null }) { menu = null }
-                    }
-                }
-            }
-            when (val st = eps) {
-                is Load.Loading -> T("Učitavam epizode…", 15.sp, C.Soft)
-                is Load.Err -> T(tr("Epizode se nisu učitale") + ": " + st.message, 15.sp, C.Soft, maxLines = 2)
-                is Load.Ok -> if (all.isEmpty()) T("Nema epizoda", 15.sp, C.Soft) else androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val gap = 16.dp
-                    val w = (maxWidth - gap * 4) / 5
-                    key(Watch.rev, cur) {
-                        // the focused card grows 6 % and has a 1.5 dp border: the row gets that room on every side
-                        // (content padding) and is widened by the same amount to both sides, so the cards still line up
-                        // with SEASON ▾ and the icons and nothing is clipped on the first frame
-                        val room = w * 0.04f + 4.dp
-                        LazyRow(state = wrap.state, horizontalArrangement = Arrangement.spacedBy(gap), contentPadding = PaddingValues(horizontal = room, vertical = 10.dp),
-                            modifier = Modifier.layout { m, c ->
-                                val px = room.roundToPx()
-                                val pl = m.measure(c.copy(minWidth = c.maxWidth + 2 * px, maxWidth = c.maxWidth + 2 * px))
-                                layout(c.maxWidth, pl.height) { pl.place(-px, 0) }
-                            }) {
-                            itemsIndexed(rows, key = { _, r -> "${r.season}_${r.num}_${r.e?.id}" }) { i, r ->
-                                val isJump = jump != null && jump.first == r.season && jump.second == r.num
-                                val target = isJump || (jump == null && r == rows.firstOrNull { it.e != null && Watch.get(ctx, it.e.url)?.watched != true })
-                                EpisodeCard(r, s, w, if (target) jumpFr else wrap.fr(i), wrap.keys(i, scope), today, ::isNew, ::fmtDate,
-                                    onFocus = { lastFocusNum = r.num },
-                                    onPlay = { e -> playEp(e) }, onLong = { epDlg = r })
-                            }
+                            } }
                         }
                     }
                 }
             }
+        }
+        val first = next ?: all.firstOrNull()
+        when (menu) {
+            MI_SUBS -> FilmSubsPicker(s.name, emptyList(), choice, onDismiss = { menu = null }, onPick = { c -> choice = c; menu = null },
+                season = first?.season, episode = first?.num)
+            MI_AUDIO -> AudioPicker(first?.url ?: "", choice.audio?.title, onDismiss = { menu = null }) { t -> choice = choice.copy(audio = t); menu = null }
+            MI_PLAYBACK -> PlaybackMenu(choice.speed, { choice = choice.copy(speed = it); menu = null },
+                onStartOver = next?.let { e -> ({ menu = null; playEp(e, true) }) }, startOverLabel = "Pusti epizodu od početka", series = true, onDismiss = { menu = null })
+            MI_PICTURE -> PictureMenu(if (choice.fmt < 0) Prefs.long("vod_fmt", 0).toInt() else choice.fmt, { choice = choice.copy(fmt = it); menu = null }) { menu = null }
         }
     }
     // ---- long OK on a season
@@ -474,7 +472,7 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
         // back from the player: the focus waits on that episode; else on Watch
         if (jump != null && jump.first == cur) {
             val idx = rows.indexOfFirst { it.num == jump.second }
-            if (idx >= 0) { wrap.state.scrollToItem(idx); delay(80); if (jumpFr.tryFocus()) return@LaunchedEffect }
+            if (idx >= 0) { delay(80); if (jumpFr.tryFocus()) return@LaunchedEffect }
         }
         delay(60); playFr.tryFocus()
     }
