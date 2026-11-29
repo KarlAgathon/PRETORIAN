@@ -235,7 +235,7 @@ fun Rotor(
         // the thin arc
         Canvas(Modifier.fillMaxSize()) {
             val a = apex.toPx()
-            val p = Path().apply { moveTo(0f, -size.height * .04f); quadraticTo(2 * a, size.height / 2, 0f, size.height * 1.04f) }
+            val p = Path().apply { moveTo(0f, 0f); quadraticTo(2 * a, size.height / 2, 0f, size.height) }
             drawPath(p, Rot.Arc, style = Stroke(1.2.dp.toPx()))
         }
         // the fixed selector
@@ -256,8 +256,8 @@ fun Rotor(
             val steps = abs(d)
             if (steps >= Rot.VISIBLE) continue
             val y = H / 2 + step * d
-            // exactly on the drawn arc (quadratic curve: x = apex·(1 − s²), s = (y − H/2) / (0.54·H))
-            val sArc = (y - H / 2) / (H * .54f)
+            // exactly on the drawn arc, corner to corner (x = apex·(1 − s²), s = (y − H/2) / (H/2))
+            val sArc = (y - H / 2) / (H / 2)
             val ax = apex * (1f - sArc * sArc)
             val on = steps < .5f
             if (!round) Box(Modifier.absoluteOffset(ax - dotR * (if (on) 1.35f else 1f), y - dotR * (if (on) 1.35f else 1f))
@@ -347,7 +347,7 @@ fun RotaryFrame(modifier: Modifier = Modifier, title: String? = null, widthFract
         val apex = W * .13f
         Canvas(Modifier.fillMaxSize()) {
             val a = apex.toPx()
-            val p = Path().apply { moveTo(0f, -size.height * .04f); quadraticTo(2 * a, size.height / 2, 0f, size.height * 1.04f) }
+            val p = Path().apply { moveTo(0f, 0f); quadraticTo(2 * a, size.height / 2, 0f, size.height) }
             drawPath(p, Rot.Arc, style = Stroke(1.2.dp.toPx()))
         }
         title?.let { RotorKicker(it, Modifier.align(Alignment.TopEnd).padding(top = H * .04f, end = W * .045f)) }
@@ -473,7 +473,7 @@ class ArcFrame {
     /** the canvas the arc is drawn on (window px) */
     var x0 by androidx.compose.runtime.mutableFloatStateOf(0f); var y0 by androidx.compose.runtime.mutableFloatStateOf(0f); var full by androidx.compose.runtime.mutableFloatStateOf(0f)
     /** window x of the arc at window y */
-    fun arcX(y: Float): Float { if (full <= 0f) return x0 + apex; val sv = (y - y0 - full / 2f) / (full * .54f); return x0 + apex * (1f - sv * sv) }
+    fun arcX(y: Float): Float { if (full <= 0f) return x0 + apex; val sv = (y - y0 - full / 2f) / (full / 2f); return x0 + apex * (1f - sv * sv) }
 }
 val LocalArcFrame = androidx.compose.runtime.compositionLocalOf<ArcFrame?> { null }
 

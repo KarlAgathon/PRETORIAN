@@ -68,58 +68,46 @@ import kotlinx.coroutines.delay
 
 @Composable
 internal fun LanguageV2() {
+    // owner 30.11.: the languages are the rotor (never a grid of cards); the media-description options follow on the same rotor
     val ctx = LocalContext.current
     var rev by remember { mutableIntStateOf(0) }
-    key(rev, Look.code) {
-        SetPage("Jezik") {
-            val cur = Langs.APP.firstOrNull { it.code == Look.code } ?: Langs.APP[0]
-            Row(Modifier.fillMaxWidth().clip(Rnd(16.dp)).background(Color(0x332563EB)).border(1.dp, Color(0x552563EB), Rnd(16.dp)).padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Flag(cur.flag, 52)
-                Column {
-                    Kicker("Aktivan jezik", Silver.TextSoft)
-                    T(cur.native, 22.sp, C.Text, FontWeight.ExtraBold)
-                }
-            }
-            SetSection("Dostupni jezici · OK aktivira")
-            // the chosen language first, the others after it, two in a row
-            val list = listOf(cur) + Langs.APP.filter { it.code != cur.code }
-            list.chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    pair.forEach { l ->
-                        val on = l.code == Look.code
-                        val id = "lang:" + l.code
-                        Focusable(modifier = Modifier.weight(1f).height(54.dp).border(if (on) 2.dp else 1.dp, if (on) Color(0xFF22C55E) else C.Line, Rnd(14.dp)),
-                            onClick = { SetFocus.last = id; SetFocus.pending = true; setAppLang(ctx, l.code); rev++ }, onFocus = { SetFocus.last = id },
-                            focusRequester = setFocusFr(id), shape = Rnd(14.dp), normal = if (on) Color(0x1F22C55E) else C.Rail, focused = C.Red, zoom = 1.02f) { f ->
-                            Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Flag(l.flag, 34)
-                                Column(Modifier.weight(1f)) {
-                                    T(l.native, 14.sp, if (f) C.OnRed else C.Text, FontWeight.Bold)
-                                    T(Langs.label(l.code).lowercase(), 10.sp, if (f) C.OnRed.copy(alpha = 0.6f) else C.Muted)
-                                }
-                                Box(Modifier.size(20.dp).clip(CircleShape).background(if (on) Color(0xFF22C55E) else Color.Transparent)
-                                    .border(1.5.dp, if (on) Color(0xFF22C55E) else if (f) C.OnRed.copy(alpha = 0.5f) else C.Muted, CircleShape), contentAlignment = Alignment.Center) {
-                                    if (on) Ico(R.drawable.lc_check, 12.dp, Color.White)
-                                }
-                            }
-                        }
+    var child by remember { mutableStateOf<String?>(null) }
+    androidx.activity.compose.BackHandler(enabled = child != null) { child = null }
+    val metaOpts = listOf("auto") + Langs.MEDIA.map { it.code }
+    val metaNames = listOf(tr("Kao aplikacija")) + Langs.MEDIA.map { it.native }
+    key(rev, Look.code, child) {
+        if (child == "meta") {
+            val curM = metaOpts.indexOf(Prefs.metaLang).coerceAtLeast(0)
+            Rotor(metaOpts.mapIndexed { i, k -> RotorItem("m:$k", metaNames[i], check = i == curM) }, "m:" + metaOpts[curM], onSelect = {},
+                title = tr("Opisi filmova i serija"), rowsWidth = .44f,
+                onActivate = { ri -> Prefs.metaLang = ri.id.removePrefix("m:"); child = null; rev++ },
+                onLeft = { child = null; true })
+        } else {
+            val flagLead: (Int) -> (@Composable (androidx.compose.ui.unit.Dp) -> Unit) = { flag -> { d ->
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(flag), null,
+                    Modifier.size(d * 1.2f, d * .8f).clip(Rnd(3.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop) } }
+            val items = Langs.APP.map { l -> RotorItem("lang:" + l.code, l.native, lead = flagLead(l.flag), check = l.code == Look.code) } +
+                RotorItem("meta", tr("Opisi filmova i serija"), value = metaNames[metaOpts.indexOf(Prefs.metaLang).coerceAtLeast(0)], chevron = true) +
+                RotorItem("auto", tr("Automatski prevedi opise"), check = AutoTranslate.on)
+            Rotor(items, LangMem.sel ?: ("lang:" + Look.code), onSelect = { LangMem.sel = it.id }, title = tr("Jezik"), rowsWidth = .44f,
+                onActivate = { ri ->
+                    when {
+                        ri.id.startsWith("lang:") -> { setAppLang(ctx, ri.id.removePrefix("lang:")); rev++ }
+                        ri.id == "meta" -> child = "meta"
+                        ri.id == "auto" -> { Prefs.put("auto_translate", !AutoTranslate.on); rev++ }
                     }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
-            Spacer(Modifier.height(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                val metaOpts = listOf("auto") + Langs.MEDIA.map { it.code }
-                Box(Modifier.weight(1f)) {
-                    SetDrop("Opisi filmova i serija", null, listOf(tr("Kao aplikacija")) + Langs.MEDIA.map { it.native },
-                        metaOpts.indexOf(Prefs.metaLang).coerceAtLeast(0)) { Prefs.metaLang = metaOpts[it]; rev++ }
-                }
-                Box(Modifier.weight(1f)) { SetSwitch("Automatski prevedi opise", null, AutoTranslate.on) { Prefs.put("auto_translate", it) } }
+                },
+            ) { ri ->
+                val l = Langs.APP.firstOrNull { "lang:" + it.code == ri.id }
+                if (l != null) RotorInfo(R.drawable.lc_globe, l.native, Langs.label(l.code),
+                    if (l.code == Look.code) tr("Aktivan jezik") else tr("OK aktivira"))
+                else RotorInfo(R.drawable.lc_globe, ri.label, ri.value)
             }
         }
     }
 }
+
+object LangMem { var sel: String? = null }
 
 /* ---------------------------------------------------------------- Izgled */
 

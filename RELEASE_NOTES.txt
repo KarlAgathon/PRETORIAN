@@ -1,3 +1,8 @@
+Media Center 3.0.1.4 Stable – ROTARY 2027 prime directive (nothing removed, no data reset)
+- Every option list looks the same: a clearly visible arc from the top-left to the bottom-left corner, a dot for each option sitting on the arc, one fixed thin white frame with square corners in the middle, the chosen option bold white, the others fading by distance.
+- Menus in the player and in Settings (Subtitles, Audio, Playback, Picture, More, every settings row) use the same dots and the same white frame — no navy pill any more.
+- Settings › Appearance and language › Language: the languages are now the rotor (flag, name, ✓ on the active one) instead of two columns of cards; "Media descriptions" and "Auto-translate descriptions" follow on the same rotor.
+
 Media Center 3.0.1.3 Stable – ROTARY 2027 polish after the owner's review (nothing removed, no data reset)
 - Movies, Series and My List: bigger posters with smaller gaps, rows glide smoothly.
 - Every menu (Playback, Picture, Subtitles, Audio, settings…) now follows the arc: the chosen row in the middle, the others fade by distance.
