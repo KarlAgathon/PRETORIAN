@@ -579,10 +579,8 @@ private fun TvList(nav: Nav) {
             // ◀ from the preview or the options comes back to the same channel, never to the one that happens to sit beside them
             Box(Modifier.weight(0.46f).fillMaxHeight().focusRestorer().focusGroup().padding(vertical = 4.dp)) {
                 if (g != null) key(g.key, st.rev) {
-                    Box(Modifier.fillMaxSize().rotaryFade()) { CenterFocus {
                     ChannelList(g, nav, st.gate, rows, enterTick, onFocusCh = { focusedCh = it; ChannelHealth.focus(it.url) },
                         onBackToGroups = { PreviewSel.ch = null; Preview.stop(); backToGroups() }, onChanged = { st.rev++ }, focusOnStart = true)
-                    } }
                 }
             }
             // one fixed layout for every channel (approved): picture, programme box and icons are always the same size
@@ -758,6 +756,8 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
     val cState = rememberLazyListState()
     val chFr = remember { FocusRequester() }
     WrapEffect(cWrap, cState)
+    val chRotorFr = remember { FocusRequester() }
+    var rotSel by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize().padding(start = 6.dp, end = 6.dp, top = 6.dp)) {
         when (val s = state) {
@@ -769,6 +769,7 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                 val raw = s.value
                 val list = if (favEditable) rememberFrozen(g.key + "#" + enterTick, raw) else raw
                 val gone = if (favEditable) list.filter { c -> raw.none { it.url == c.url } }.map { it.url }.toSet() else emptySet()
+                fun focusAt(i: Int) { list.getOrNull(i)?.let { rotSel = it.url }; scope.launch { delay(40); chRotorFr.tryFocus() } }
                 // 2.8.0: cached lamps show at once; the whole group is checked in the background, focused channel first
                 DisposableEffect(g.key, raw.size) { ChannelHealth.schedule(raw); onDispose { ChannelHealth.leave() } }
                 if (list.isEmpty()) {
@@ -781,96 +782,44 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                         Ico(R.drawable.lc_hand_grab, 16.dp, Color.White)
                         T(if (picked == null) "Uređivanje · OK uzmi kanal · Back gotovo" else "▲▼ pomjeri · OK spusti", 13.sp, Color(0xFFDDE1E6))
                     }
-                    LazyColumn(
-                        modifier = Modifier.focusGroup().onPreviewKeyEvent { e ->
-                            val pk = picked
-                            if (edit && pk != null && e.type == KeyEventType.KeyDown && (e.key == Key.DirectionUp || e.key == Key.DirectionDown)) {
-                                // move the picked-up channel one place per step; held keys at a steady pace; saved at once
-                                val now = System.currentTimeMillis()
-                                if (e.nativeKeyEvent.repeatCount > 0 && now - lastMoveAt < 130) return@onPreviewKeyEvent true
-                                lastMoveAt = now
-                                val i = list.indexOfFirst { it.url == pk }
-                                val d = if (e.key == Key.DirectionUp) -1 else 1
-                                if (i >= 0 && i + d in list.indices) {
-                                    Favs.move(favListId(g.cat.id), list[i], d)
-                                    val j = i + d
-                                    if (j < cState.firstVisibleItemIndex + 1 || j > cState.firstVisibleItemIndex + cState.layoutInfo.visibleItemsInfo.size - 2)
-                                        scope.launch { cState.animateScrollToItem((j - 3).coerceAtLeast(0)) }
-                                }
-                                return@onPreviewKeyEvent true
-                            }
-                            if (edit && e.key == Key.DirectionLeft) return@onPreviewKeyEvent true
-                            if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionLeft) { onBackToGroups(); true } else false
-                        },
-                        state = cState,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        // ROTARY 2027: room above and below so the focused channel can sit in the middle
-                        contentPadding = PaddingValues(top = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * .30f).dp,
-                            bottom = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * .34f).dp)
-                    ) {
-                        itemsIndexed(list, key = { _, ch -> "${ch.pid}|${ch.id}|${ch.url}" }) { i, ch ->
-                            val ovr = remember(ch.pid, g.pid) { Ovr(ctx, ch.pid.ifBlank { g.pid ?: Store.active(ctx)?.id ?: "" }) }
-                            val locked = ovr.isChLocked(ch)
-                            // Mark the channel actually playing (or in the confirmed mini-preview), not merely the focused row.
-                            val active = PreviewSel.ch?.url == ch.url || TvMemory.preview?.url == ch.url ||
-                                (TvMemory.group?.key == g.key && TvMemory.channel == i)
-                            Focusable(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(50.dp).wrapKeys(i, list.size, cWrap)
-                                    .then(if (active) Modifier.border(1.dp, C.Green.copy(alpha = 0.48f), Rnd(12.dp)) else Modifier)
-                                    .then(if (edit && picked == ch.url) Modifier.border(1.5.dp, Color.White, Rnd(12.dp)) else Modifier),
-                                onClick = {
-                                    if (ch.url in gone) return@Focusable
-                                    if (edit) { if (list.size > 1) { menuUrl = ch.url; favMove = ch }; return@Focusable }  // 3.0.0.9: "Moving:" window
-                                    gate.run("c:${ch.url}", locked) {
-                                        ovr.countWatch(ch)
-                                        TvMemory.channel = i; TvMemory.group = g
-                                        // First OK confirms this channel in the mini-player; second OK on the same channel opens fullscreen.
-                                        if (PreviewSel.ch?.url != ch.url) {
-                                            PreviewSel.ch = ch
-                                        } else {
-                                            TvMemory.restore = true
-                                            val live = list.filter { it.url !in gone }
-                                            playChannels(nav, live, live.indexOfFirst { it.url == ch.url }.coerceAtLeast(0))
-                                        }
-                                    }
-                                },
-                                onMenu = {
-                                    // spec 09: in Favourites long OK only enters edit mode (removing is in the channel options);
-                                    // in Recently watched it offers Remove from history / Clear history
-                                    // in Favourites long OK offers: Remove from favourites · Change the order
-                                    // 3.0.0.8 (owner): long OK on a channel never changes anything by itself — it opens one menu:
-                                    // hide/show · lock · rename · move · to the top · to the bottom · add to / remove from favourites
-                                    if (favEditable && ch.url in gone) {
-                                        Favs.toggle(favListId(g.cat.id), ch)
-                                        android.widget.Toast.makeText(ctx, tr("Vraćeno u favorite"), android.widget.Toast.LENGTH_SHORT).show()
-                                    } else if (!edit) { menuUrl = ch.url; quickMenu = ch }
-                                },
-                                onFocus = { lastUrl = ch.url; if (!edit) onFocusCh(ch) },
-                                focusRequester = cWrap.requester(i, if (ch.url == menuUrl) chFr else null),
-                                normal = Color.Transparent,
-                                focused = Dawn.pill,
-                                focusBorderColor = Color.Transparent,
-                                zoom = 1.0f,
-                            ) { f ->
-                                Row(Modifier.fillMaxSize().clipToBounds().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    T("%02d".format(i + 1), 16.sp, if (f) Color.White else C.Soft,
-                                        modifier = Modifier.width(36.dp))
-                                    ChannelLogo(ch.logo, ch.name)
-                                    T(ch.name, 16.sp, if (ch.url in gone) C.Muted else if (f) Dawn.onPill else C.Text, if (f) FontWeight.SemiBold else FontWeight.Normal,
-                                        maxLines = 1, modifier = Modifier.weight(1f))
-                                    if (ch.url in gone) T(tr("Uklonjeno · dugi OK vrati"), 12.sp, C.Muted)
-                                    if (locked) Ico(R.drawable.lc_lock, 16.dp, C.Muted)
-                                    if (edit && picked == ch.url) Ico(R.drawable.lc_hand_grab, 16.dp, Color.White)
-                                    // quality from the channel's own name (4K / UHD / FHD / HD / SD), never invented
-                                    qualityTag(ch.name)?.let { q -> Box(Modifier.clip(Rnd(5.dp)).background(if (f) Color.White else Color(0x40FFFFFF)).padding(horizontal = 6.dp, vertical = 1.dp)) {
-                                        T(q, 11.sp, if (f) Color(0xFF111113) else Color(0xFFDDE1E6), FontWeight.Bold) } }
-                                    // FIX 9: only the channel's status (works / not now / not checked); the playing row keeps just its outline
-                                    HealthLamp(ch.url)
-                                }
-                            }
-                        }
+                    // ROTARY 2027 (owner 29.11.): the channels are the shared rotor too — number, logo, name; the fixed selector in the middle
+                    val items = list.mapIndexed { i, ch ->
+                        val ovr = Ovr(ctx, ch.pid.ifBlank { g.pid ?: Store.active(ctx)?.id ?: "" })
+                        val locked = ovr.isChLocked(ch)
+                        RotorItem(ch.url, "%02d   ".format(i + 1) + ch.name + if (ch.url in gone) " · " + tr("Uklonjeno · dugi OK vrati") else "",  // i18n-ignore
+                            lead = { d -> Box(Modifier.size(d * 1.25f, d)) { ChannelLogo(ch.logo, ch.name) } },
+                            value = listOfNotNull(qualityTag(ch.name), if (locked) "PIN" else null).joinToString(" ").ifBlank { null },  // i18n-ignore
+                            badge = PreviewSel.ch?.url == ch.url)
                     }
+                    LaunchedEffect(rotSel) { list.firstOrNull { it.url == rotSel }?.let { lastUrl = it.url; if (!edit) onFocusCh(it) } }
+                    Rotor(items, rotSel, focusRequester = chRotorFr, autoFocus = false, rowsWidth = .80f,
+                        onSelect = { ri -> rotSel = ri.id },
+                        onActivate = { ri ->
+                            val i = list.indexOfFirst { it.url == ri.id }; val ch = list.getOrNull(i) ?: return@Rotor
+                            if (ch.url in gone) return@Rotor
+                            if (edit) { if (list.size > 1) { menuUrl = ch.url; favMove = ch }; return@Rotor }
+                            val ovr = Ovr(ctx, ch.pid.ifBlank { g.pid ?: Store.active(ctx)?.id ?: "" })
+                            gate.run("c:${ch.url}", ovr.isChLocked(ch)) {
+                                ovr.countWatch(ch)
+                                TvMemory.channel = i; TvMemory.group = g
+                                // first OK: the channel in the preview; second OK on the same channel: full screen
+                                if (PreviewSel.ch?.url != ch.url) PreviewSel.ch = ch
+                                else {
+                                    TvMemory.restore = true
+                                    val live = list.filter { it.url !in gone }
+                                    playChannels(nav, live, live.indexOfFirst { it.url == ch.url }.coerceAtLeast(0))
+                                }
+                            }
+                        },
+                        onLong = { ri ->
+                            val ch = list.firstOrNull { it.url == ri.id } ?: return@Rotor
+                            if (favEditable && ch.url in gone) {
+                                Favs.toggle(favListId(g.cat.id), ch)
+                                android.widget.Toast.makeText(ctx, tr("Vraćeno u favorite"), android.widget.Toast.LENGTH_SHORT).show()
+                            } else if (!edit) { menuUrl = ch.url; quickMenu = ch }
+                        },
+                        onLeft = { if (!edit) onBackToGroups(); true },
+                    )
                 }
                 // the options under the preview come back here explicitly: the channel in the preview, else the last row, else the first
                 val dockScope = rememberCoroutineScope()
@@ -881,11 +830,11 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                         TvFocus.log("toList index=$i of ${list.size}")
                         if (list.isNotEmpty()) {
                             Chrome.inRail = false   // a stale "in the menu rail" mark must never block this
-                            cWrap.target = i
+                            focusAt(i)
                             // second try if the first did not land (row not laid out yet)
                             dockScope.launch {
                                 delay(300)
-                                if (TvFocus.inDock) { TvFocus.log("retry focus $i"); Chrome.inRail = false; cWrap.target = i }
+                                if (TvFocus.inDock) { TvFocus.log("retry focus $i"); Chrome.inRail = false; focusAt(i) }
                             }
                         }
                     }
@@ -894,16 +843,16 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                 }
                 LaunchedEffect(list) {
                     if (TvMemory.group?.key == g.key && TvMemory.channel > list.lastIndex) TvMemory.channel = list.lastIndex.coerceAtLeast(0)
-                    if (refocusAt >= 0 && list.isNotEmpty()) { val t = refocusAt.coerceIn(0, list.lastIndex); refocusAt = -1; cWrap.target = t }
+                    if (refocusAt >= 0 && list.isNotEmpty()) { val t = refocusAt.coerceIn(0, list.lastIndex); refocusAt = -1; focusAt(t) }
                     // back from the player: focus the channel that was playing (once)
-                    if (TvMemory.restore && TvMemory.channel >= 0) { TvMemory.restore = false; cWrap.target = TvMemory.channel.coerceAtMost(list.lastIndex) }
+                    if (TvMemory.restore && TvMemory.channel >= 0) { TvMemory.restore = false; focusAt(TvMemory.channel.coerceAtMost(list.lastIndex)) }
                 }
                 // New Dawn: the list appears only after OK on a group, so it takes the focus as soon as it is there
-                LaunchedEffect(list.isNotEmpty()) { if (focusOnStart && list.isNotEmpty()) cWrap.target = TvMemory.channel.coerceIn(0, list.lastIndex) }
+                LaunchedEffect(list.isNotEmpty()) { if (focusOnStart && list.isNotEmpty()) focusAt(TvMemory.channel.coerceIn(0, list.lastIndex)) }
                 // OK on a group: the focus goes into its channels
                 val enter0 = remember { enterTick }
                 // the channels take focus only after OK on a group, never while the groups are being browsed
-                LaunchedEffect(enterTick, list.isNotEmpty()) { if (enterTick != enter0 && list.isNotEmpty()) cWrap.target = TvMemory.channel.coerceIn(0, list.lastIndex) }
+                LaunchedEffect(enterTick, list.isNotEmpty()) { if (enterTick != enter0 && list.isNotEmpty()) focusAt(TvMemory.channel.coerceIn(0, list.lastIndex)) }
                 menu?.let { ch ->
                     val groups = (rows as? Load.Ok)?.value?.mapNotNull { (it as? GRow.Group)?.ref }
                         ?.filter { it.pid != null && it.pid == ch.pid.ifBlank { g.pid } && it.cat.id != ALL_GROUP }?.map { it.cat } ?: emptyList()
@@ -968,7 +917,7 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                     }, onCancel = { favMove = null })
                 }
                 // after the options close, the focus stays on that channel
-                LaunchedEffect(menu, favAsk, favMove, quickMenu) { if (menu == null && favAsk == null && favMove == null && quickMenu == null && menuUrl != null) { delay(60); chFr.tryFocus() } }
+                LaunchedEffect(menu, favAsk, favMove, quickMenu) { if (menu == null && favAsk == null && favMove == null && quickMenu == null && menuUrl != null) { delay(60); chRotorFr.tryFocus() } }
             }
         }
     }
