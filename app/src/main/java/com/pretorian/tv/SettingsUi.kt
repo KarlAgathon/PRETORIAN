@@ -459,7 +459,7 @@ private fun SettingsPage(nav: Nav, ses: SetSession, e: SetEntry) {
                 "notifications" -> NotificationsV2()
                 "diagnostics" -> DiagnosticsV2()
                 "backup" -> BackupSettings()
-                "update" -> UpdateV2()
+                "update" -> UpdatesRotary()
                 "about" -> AboutV2(onSub = { ses.push(it) }, onSection = { id -> ses.openPath(id, false) })
                 else -> SettingsHub(ses, e)
             }

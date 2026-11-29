@@ -475,6 +475,73 @@ private fun VerBox(modifier: Modifier, label: String, value: String, color: Colo
     }
 }
 
+/** Settings › Updates (spec 06.09): five entries on the shared rotor — Restore Version · Check for Updates · Update Now ·
+ *  Auto Update · Check Frequency. It reuses the working Stable update path (GitHub release, signature check, Android installer);
+ *  the full page with progress, older versions and notes opens from Restore Version / Update Now. */
+@Composable
+internal fun UpdatesRotary() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var child by remember { mutableStateOf<String?>(null) }
+    var checking by remember { mutableStateOf(false) }
+    var checked by remember { mutableStateOf(Prefs.long("upd_last")) }
+    var rev by remember { mutableIntStateOf(0) }
+    androidx.activity.compose.BackHandler(enabled = child != null) { child = null }
+    if (child == "details") { UpdateV2(); return }
+    val freqs = listOf("0" to "Pri pokretanju", "6" to "Svakih 6 sati", "12" to "Svakih 12 sati", "2" to "Dnevno", "w" to "Sedmično", "m" to "Samo ručno")
+    val curF = Prefs.str("upd_every", "1")
+    val curLabel = freqs.firstOrNull { it.first == curF }?.second ?: when (curF) { "1" -> "Svaki sat"; "3" -> "Mjesečno"; else -> "Dnevno" }
+    if (child == "freq") {
+        Rotor(freqs.map { (k, l) -> RotorItem(k, tr(l), radio = k != curF, check = if (k == curF) true else null) }, curF, onSelect = {},
+            onActivate = { Prefs.put("upd_every", it.id); child = null }, onLeft = { child = null; true }, title = tr("Učestalost provjere")) { ri ->
+            RotorInfo(R.drawable.lc_clock, ri.label, tr("Provjera nove verzije"), tr("OK · Potvrdi"))
+        }
+        return
+    }
+    @Suppress("UNUSED_VARIABLE") val r = rev
+    val u = Updater.available
+    val auto = Prefs.str("upd_inst", "0") == "1"
+    val items = listOf(
+        RotorItem("restore", tr("Vrati verziju"), R.drawable.lc_rotate_ccw, chevron = true),
+        RotorItem("check", tr("Provjeri ažuriranja"), R.drawable.lc_refresh_cw),
+        RotorItem("now", tr("Ažuriraj sada"), R.drawable.lc_download, badge = u != null),
+        RotorItem("auto", tr("Automatsko ažuriranje"), R.drawable.lc_history, value = tr(if (auto) "Uključeno" else "Isključeno")),
+        RotorItem("freq", tr("Učestalost provjere"), R.drawable.lc_clock, value = tr(curLabel), chevron = true),
+    )
+    Rotor(items, UpdMem.sel ?: "now", onSelect = { UpdMem.sel = it.id }, title = tr("Ažuriranje"),
+        onActivate = { ri ->
+            when (ri.id) {
+                "restore" -> child = "details"
+                "check" -> if (!checking) { checking = true; scope.launch { Prefs.put("upd_skip", ""); try { Updater.check(ctx) } catch (_: Exception) {}; checking = false; checked = System.currentTimeMillis(); rev++ } }
+                "now" -> if (u != null) { child = "details"; if (Updater.progress !in 0..101) scope.launch { Updater.install(ctx, u) } }
+                "auto" -> { Prefs.put("upd_inst", if (auto) "0" else "1"); rev++ }
+                "freq" -> child = "freq"
+            }
+        }) { ri ->
+        val cards: @Composable () -> Unit = {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf(tr("Instalirana verzija") to BuildInfo.VERSION, tr("Zadnja Stable") to (u?.name ?: Updater.stableName.ifBlank { "—" })).forEach { (k, v) ->
+                    Column(Modifier.border(1.dp, Rot.Arc, Rnd(6.dp)).padding(horizontal = 18.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        T(k, 12.sp, Rot.Soft); T(v, 20.sp, Rot.Text, FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+        val fmt = { t: Long -> if (t <= 0) "—" else java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(t)) }  // i18n-ignore
+        when (ri.id) {
+            "restore" -> RotorInfo(ri.icon, ri.label, tr("Starije potpisane Stable verzije; Android ne dozvoljava tihi povratak — instalacija ide preko Android ekrana."), tr("OK · Otvori"), cards)
+            "check" -> RotorInfo(ri.icon, ri.label, if (checking) tr("Provjeravam…") else if (u != null) trf("Nova verzija %s", u.name) else trf("Zadnja provjera: %s", fmt(checked)),
+                tr("OK · Provjeri"), cards)
+            "now" -> RotorInfo(ri.icon, ri.label, if (u != null) tr("Preuzmi i instaliraj najnoviju Stable verziju.") else tr("✓ Imaš najnoviju verziju"),
+                if (u != null) tr("OK · Ažuriraj") else null, cards)
+            "auto" -> RotorInfo(ri.icon, ri.label, tr("Nova verzija se preuzme u pozadini i instalira pri sljedećem pokretanju (nikad za vrijeme gledanja)."), tr("OK · Uključi / isključi"))
+            else -> RotorInfo(ri.icon, ri.label, tr(curLabel), tr("OK · Otvori"))
+        }
+    }
+}
+
+object UpdMem { var sel: String? = null }
+
 @Composable
 internal fun UpdateV2() {
     val ctx = LocalContext.current
