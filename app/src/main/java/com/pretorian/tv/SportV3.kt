@@ -1,5 +1,7 @@
 package com.pretorian.tv
 
+import kotlinx.coroutines.launch
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -302,6 +304,9 @@ fun SportSettingsRotary() {
 
 private const val MC_PREFIX = "MEDIA CENTER / "  // i18n-ignore
 
+object SportCat { var cur by mutableStateOf("live"); val isMy get() = cur == "my" }  // i18n-ignore
+private const val SPORT_TITLE = "MEDIA CENTER / SPORT"  // i18n-ignore
+
 object SportMem { var top: String? = null; var child: String? = null }
 
 /** One search-and-select window for Country, National team, Favorites and Competitions: search on top, results with ✓, chosen below. */
@@ -452,18 +457,46 @@ fun SportDashboard(nav: Nav) {
         all.map { e -> val m = byId[e.id]; if (m == null || m.start != e.start) e else e.copy(channels = m.channels, ai = m.ai, maybe = m.maybe) }
             .sortedWith(compareBy({ SportPrefs.tier(it) }, { if (it.live) 0 else if (it.state == "pre") 1 else 2 }, { if (it.state == "post") -it.start else it.start }))
     }
+    val shown = remember(list, SportCat.cur, MatchFollow.rev) {
+        when (SportCat.cur) {
+            "live" -> list.filter { it.live }
+            "bc" -> list.filter { it.live && (it.channels.isNotEmpty() || it.ai.isNotEmpty() || it.maybe.isNotEmpty()) }
+            "soon" -> list.filter { it.state == "pre" }.sortedBy { it.start }
+            "done" -> list.filter { it.state == "post" }
+            "my" -> list.filter { MatchFollow.has(it.id) }
+            else -> list
+        }
+    }
     var confirmed by remember { mutableStateOf(SportsMemory.evId) }
     var menu by remember { mutableStateOf<SportEvent?>(null) }
-    val cur = list.firstOrNull { it.id == confirmed } ?: list.firstOrNull()
+    val cur = shown.firstOrNull { it.id == confirmed } ?: shown.firstOrNull()
     val frs = remember { HashMap<String, FocusRequester>() }
     val listState = rememberLazyListState()
     fun backToList() { cur?.let { frs[it.id] }?.let { runCatching { it.requestFocus() } } }
 
-    Box(Modifier.fillMaxSize().padding(start = 34.dp, end = 38.dp, top = 6.dp, bottom = 10.dp)) {
+    val sScope = androidx.compose.runtime.rememberCoroutineScope()
+    // ROTARY 2027 Sport (spec 07b): Search · My List · Live · Live Broadcasts · Upcoming · Finished · Settings on the shared rotor
+    Row(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxWidth(.26f).fillMaxHeight()) {
+        val cats = listOf(RotorItem("search", tr("Pretraga"), R.drawable.lc_search), RotorItem("my", tr("Moja lista"), R.drawable.lc_star),
+            RotorItem("live", tr("Uživo"), R.drawable.lc_radio), RotorItem("bc", tr("Prenosi uživo"), R.drawable.lc_play),
+            RotorItem("soon", tr("Predstojeće"), R.drawable.lc_calendar), RotorItem("done", tr("Završeno"), R.drawable.lc_circle_check),
+            RotorItem("set", tr("Postavke"), R.drawable.lc_settings))
+        Rotor(cats, SportCat.cur, onSelect = { SportCat.cur = it.id }, rowsWidth = .82f, title = SPORT_TITLE,
+            onActivate = { ri ->
+                when (ri.id) {
+                    "search" -> { SearchSession.reset(); SearchOnly.only = "sport"; SearchScope.cur = "sport"; SearchMem.q = ""; nav.push(Screen.Search) }
+                    "set" -> { SettingsNav.section = "sports"; nav.push(Screen.Settings) }
+                    else -> shown.firstOrNull()?.let { e -> sScope.launch { frs[e.id]?.tryFocus() } }
+                }
+            },
+            onRight = { shown.firstOrNull()?.let { e -> sScope.launch { frs[e.id]?.tryFocus() } }; shown.isNotEmpty() })
+    }
+    Box(Modifier.weight(1f).fillMaxHeight().padding(end = 38.dp, top = 6.dp, bottom = 10.dp)) {
         when {
             sports.isEmpty() -> Message("Nijedan sport nije izabran", "Izaberi sportove u Postavke › Sport")
-            list.isEmpty() && loading -> Loading("Učitavam utakmice…")
-            list.isEmpty() -> Message("Trenutno nema utakmica", "Za izabrane sportove danas i narednih dana nema utakmica")
+            shown.isEmpty() && loading -> Loading("Učitavam utakmice…")
+            shown.isEmpty() -> Message(if (SportCat.isMy) "Moja lista je prazna" else "Trenutno nema utakmica", "Za izabrane sportove danas i narednih dana nema utakmica")
             else -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 // LEFT: matches
                 Column(Modifier.weight(0.42f).fillMaxHeight().padding(14.dp)) {
@@ -476,7 +509,7 @@ fun SportDashboard(nav: Nav) {
                             T(favNext.second.joinToString(", ") + ": " + tr("nema zakazanih utakmica"), 13.sp, Color(0xFF9AA3AF), maxLines = 2,
                                 modifier = Modifier.padding(start = 6.dp, bottom = 2.dp))
                         }
-                        itemsIndexed(list, key = { _, e -> e.id }) { _, e ->
+                        itemsIndexed(shown, key = { _, e -> e.id }) { _, e ->
                             val fr = frs.getOrPut(e.id) { FocusRequester() }
                             MatchRow3(e, e.id == cur?.id, MatchFollow.has(e.id), fr, onMenu = { menu = e }) { confirmed = e.id; SportsMemory.evId = e.id }
                         }
@@ -496,11 +529,12 @@ fun SportDashboard(nav: Nav) {
             }
         }
     }
-    LaunchedEffect(list.isNotEmpty()) {
-        if (list.isEmpty()) return@LaunchedEffect
-        val i = list.indexOfFirst { it.id == cur?.id }.coerceAtLeast(0)
+    }
+    LaunchedEffect(shown.isNotEmpty()) {
+        if (shown.isEmpty()) return@LaunchedEffect
+        val i = shown.indexOfFirst { it.id == cur?.id }.coerceAtLeast(0)
         runCatching { listState.scrollToItem(i) }
-        frs[list[i].id]?.tryFocus()
+        frs[shown[i].id]?.tryFocus()
     }
     menu?.let { e ->
         val on = MatchFollow.has(e.id)

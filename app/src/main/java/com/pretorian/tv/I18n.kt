@@ -173,6 +173,8 @@ tihi klik pri svakom koraku menija|a quiet click on every menu step|leises Klick
 OK · Gledaj|OK · Watch|OK · Ansehen|OK · Gledaj|OK · Гледај|OK · Гледай|OK · Vizionează|OK · İzle|OK · Guarda|OK · مشاهدة
 Prijedlozi|Suggestions|Vorschläge|Prijedlozi|Предлози|Предложения|Sugestii|Öneriler|Suggerimenti|اقتراحات
 %s rezultata|%s results|%s Ergebnisse|%s rezultata|%s резултата|%s резултата|%s rezultate|%s sonuç|%s risultati|%s نتيجة
+Prenosi uživo|Live broadcasts|Live-Übertragungen|Prijenosi uživo|Преноси уживо|Предавания на живо|Transmisiuni live|Canlı yayınlar|Dirette|البث المباشر
+Moja lista je prazna|My List is empty|Meine Liste ist leer|Moj popis je prazan|Моја листа је празна|Моят списък е празен|Lista mea este goală|Listem boş|La mia lista è vuota|قائمتي فارغة
 Dodaj u favorite|Add to favourites|Zu Favoriten|Dodaj u favorite|Додај у омиљене|Добави в любими|Adaugă la favorite|Favorilere ekle|Aggiungi ai preferiti|إضافة إلى المفضلة
 Ukloni iz favorita|Remove from favourites|Aus Favoriten entfernen|Ukloni iz favorita|Уклони из омиљених|Премахни от любими|Elimină din favorite|Favorilerden çıkar|Rimuovi dai preferiti|إزالة من المفضلة
 Dodano u favorite|Added to favourites|Zu Favoriten hinzugefügt|Dodano u favorite|Додато у омиљене|Добавено в любими|Adăugat la favorite|Favorilere eklendi|Aggiunto ai preferiti|أضيف إلى المفضلة
