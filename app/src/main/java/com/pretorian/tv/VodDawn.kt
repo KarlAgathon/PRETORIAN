@@ -295,10 +295,11 @@ private fun VodGalleryBody(title: String, icon: Int, items: Load<List<VItem>>, m
         Spacer(Modifier.height(14.dp))
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val c4 = 4
-            val gap = 20.dp
+            // owner 29.11.: bigger posters, small gaps — each poster takes its whole column (2:3), the next row peeks below
+            val gap = 14.dp
             val titleH = 30.dp
             val byWidth = (maxWidth - gap * (c4 - 1)) / c4 * 1.5f
-            val posterH = minOf(byWidth, (maxHeight - gap) / 2 - titleH).coerceAtLeast(120.dp)
+            val posterH = minOf(byWidth, maxHeight * .78f - titleH).coerceAtLeast(120.dp)
             val posterW = posterH / 1.5f
             val g4 = androidx.compose.foundation.lazy.grid.rememberLazyGridState(initialFirstVisibleItemIndex = (start / c4) * c4)
             LazyVerticalGrid(GridCells.Fixed(c4), state = g4, modifier = Modifier.fillMaxSize().focusRestorer(),
