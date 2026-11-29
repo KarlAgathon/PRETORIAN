@@ -446,9 +446,9 @@ internal object DiagReportII {
             val up = rows("updates")  // i18n-ignore
             if (up.isEmpty()) o.line("$NO no update recorded since 3.0.0.7 (the first update after this version will be)") else up.takeLast(15).forEach {  // i18n-ignore
                 o.line("$M ${S(it, 0)}: ${S(it, 2)} (${S(it, 3)}) → ${S(it, 4)} (${S(it, 5)}) · commit ${S(it, 6).take(12)} · first screen ${S(it, 7).ifBlank { "not measured" }} ms · device ID kept ${S(it, 8)} · data ${S(it, 11)}")  // i18n-ignore
-                o.line("      counts before: ${S(it, 9).replace(';', ' · ')}")  // i18n-ignore
-                o.line("      counts after:  ${S(it, 10).replace(';', ' · ')}")  // i18n-ignore
-                if (S(it, 12).isNotBlank()) o.line("      status per field: ${S(it, 12).replace(';', ' · ')} · before-counts taken ${S(it, 13).toLongOrNull()?.takeIf { m -> m >= 0 }?.let { m -> "$m min before this start" } ?: "at the start of the old version"}")  // i18n-ignore
+                o.line("      counts before: ${S(it, 9).replace(";", " · ")}")  // i18n-ignore
+                o.line("      counts after:  ${S(it, 10).replace(";", " · ")}")  // i18n-ignore
+                if (S(it, 12).isNotBlank()) o.line("      status per field: ${S(it, 12).replace(";", " · ")} · before-counts taken ${S(it, 13).toLongOrNull()?.takeIf { m -> m >= 0 }?.let { m -> "$m min before this start" } ?: "at the start of the old version"}")  // i18n-ignore
             }
             o.line("Preserved data is verified by aggregate counts only (playlists, favourites, recent channels, progress, finished titles, settings) — never by exporting the content. Database migrations: section 62 ('migration' rows). Preference migration: $UA separately. Diagnostics migration: schema ${DiagII.SCHEMA}, new tables added next to the old ones, nothing reset.")  // i18n-ignore
             o.line("APK integrity: not verified by the app (Android checks the signature at install; the app does not repeat or claim it).")  // i18n-ignore

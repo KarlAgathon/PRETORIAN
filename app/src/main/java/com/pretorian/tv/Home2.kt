@@ -266,7 +266,7 @@ fun HomeV2(nav: Nav) {
         ) {
             // ---- the Home rows on the right of the rotor
             BoxWithConstraints(Modifier.fillMaxSize()) {
-                val w = maxWidth; val gap = 14.dp
+                val w = maxWidth; val mh = maxHeight; val gap = 14.dp
                 val pw = (w - gap * 3) / 4
                 val ph = (pw * 1.5f).coerceAtMost(maxHeight * (if (showLower) .52f else .80f))
                 val pwFit = ph / 1.5f
@@ -283,7 +283,7 @@ fun HomeV2(nav: Nav) {
                     }
                     if (showLower) {
                         HomeRowHead(lowerTitle) { rowsMenu = true }
-                        val th = (maxHeight * .16f).coerceIn(56.dp, 110.dp); val tw = th * 1.45f
+                        val th = (mh * .16f).coerceIn(56.dp, 110.dp); val tw = th * 1.45f
                         val list = tiles.map { it.first }
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             items(tiles.size, key = { "t" + tiles[it].first.url }) { i ->
