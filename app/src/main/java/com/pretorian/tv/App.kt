@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
         if (StartInfo.activityUptime == 0L) StartInfo.activityUptime = android.os.SystemClock.uptimeMillis()
         super.onCreate(savedInstanceState)
         Prefs.init(this)
+        Parental.migrate()
         CrashLog.install(this)
         ChannelHealth.init(this); LogoResolver.init(this); DeviceIdentity.init(this)
         // a report left from a run that ended during export is removed (one download session, never stale files)

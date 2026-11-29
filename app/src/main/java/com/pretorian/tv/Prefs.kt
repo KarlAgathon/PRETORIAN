@@ -154,10 +154,14 @@ class Ovr(private val ctx: Context, private val pid: String) {
     /** custom groups + provider groups, renamed and in your order; hidden ones only when [all] */
     fun groups(kind: String, raw: List<Category>, all: Boolean = false): List<Category> {
         // new installs: adult groups start hidden (once per playlist and kind); show them again in the group manager
-        if (raw.isNotEmpty() && Prefs.bool("hide_adult_default") && !list("adultDone").contains(kind)) {
-            val adult = raw.filter { ADULT.containsMatchIn(it.name) }.map { it.id }
-            if (adult.isNotEmpty()) setHidden(kind, adult, true)
-            setList("adultDone", list("adultDone") + kind)
+        // 3.0.1.0 (spec 13 §12, root cause of "hidden after OFF"): the old first-start rule wrote the adult groups into the
+        // MANUAL hidden list, so switching the adult filter OFF could never show them. Those auto entries are removed once;
+        // the Adult / 18+ / XXX switches hide them now (while ON), and the user's own hides stay untouched.
+        if (raw.isNotEmpty() && list("adultDone").contains(kind) && !list("autoHideFixed").contains(kind)) {
+            val auto = raw.filter { ADULT.containsMatchIn(it.name) }.map { it.id }.toSet()
+            val cur = list("gHidden_$kind")
+            if (cur.any { it in auto }) setList("gHidden_$kind", cur.filter { it !in auto })
+            setList("autoHideFixed", list("autoHideFixed") + kind)
         }
         // adult groups (XXX, Adult, 18+…) are locked with the PIN by themselves, once per playlist and kind; unlock them in the group menu
         val tag = kind + ":" + Prefs.long("adult_lock_gen", 0)
@@ -245,23 +249,48 @@ val ADULT = Regex("(?i)\\b(xxx|adults?|porn\\w*|erotic\\w*|for adults|za odrasle
 
 /** Settings › Parental controls: whole kinds of categories hidden by their names (adult, LGBT, trans), opened only with the PIN. */
 object Parental {
+    /** 3.0.1.0 (spec 13 §6): one independent switch per provider category label; no switch changes another */
     val KINDS = listOf(
-        Triple("adult", "Filmovi i kanali za odrasle", "XXX, Adult, 18+, [X], Rated R, Rated X"),
-        Triple("lgbt", "LGBT kategorije", "LGBT, LGBTQ, gay, queer"),
-        Triple("trans", "Trans kategorije", "trans, transgender"),
-        Triple("india", "Sadržaj iz Indije", "IN|, India, Indian, Bollywood, Hindi, Tamil, Telugu, Punjabi…"),
+        Triple("adult", "Sadržaj za odrasle", "Adult, za odrasle, porn, erotic"),  // i18n-ignore
+        Triple("18plus", "18+", "18+, +18"),  // i18n-ignore
+        Triple("xxx", "XXX", "XXX, [X]"),  // i18n-ignore
+        Triple("trans", "Trans", "trans, transgender"),  // i18n-ignore
+        Triple("lgbt", "LGBT", "LGBT, LGBTQ"),  // i18n-ignore
+        Triple("lgbtplus", "LGBT+", "LGBT+, LGBTQ+, LGBTQIA+"),  // i18n-ignore
+        Triple("gay", "Gay", "gay"),  // i18n-ignore
+        Triple("lesbian", "Lesbian", "lesbian, lezbijke"),  // i18n-ignore
+        Triple("india", "Sadržaj iz Indije", "IN|, India, Indian, Bollywood, Hindi, Tamil, Telugu, Punjabi…"),  // i18n-ignore
     )
+    // bounded label matching: "Trans" never matches "Transport", "Gay" never a longer word; LGBT and LGBT+ are distinct
     private val RX = mapOf(  // i18n-ignore
-        "adult" to ADULT,
-        "lgbt" to Regex("(?i)\\b(lgbt\\w*|gay|lesbian\\w*|lezb\\w*|queer)\\b"),
+        "adult" to Regex("(?i)\\b(adults?|for adults|za odrasle|porn\\w*|erotic\\w*|nc-?17|rated[ _-]*[rx])\\b"),
+        "18plus" to Regex("(?i)(^|[^0-9])18\\s*\\+|\\+\\s*18\\b"),
+        "xxx" to Regex("(?i)xxx|\\[\\s*x\\s*]|\\(\\s*x\\s*\\)"),  // i18n-ignore
         "trans" to Regex("(?i)\\b(trans|transgender\\w*|transsexual\\w*|transseksual\\w*|tgirl\\w*|shemale\\w*)\\b"),
+        "lgbt" to Regex("(?i)\\blgbtq?\\b(?!\\s*\\+)"),
+        "lgbtplus" to Regex("(?i)\\blgbt\\w*\\s*\\+"),
+        "gay" to Regex("(?i)\\bgay\\b"),
+        "lesbian" to Regex("(?i)\\b(lesbian\\w*|lezb\\w*)\\b"),
         // groups and titles from India: the provider's country tag ("IN|", "IN:", "[IN]") and the usual words
         "india" to Regex("(?i)(^\\s*[\\[(]?IN\\s*[|:\\])-]|\\b(india|indian|indija|bollywood|tollywood|kollywood|hindi|tamil|telugu|malayalam|kannada|punjabi|marathi|bengali|gujarati|desi|zee\\s?tv|star\\s?plus|sony\\s?sab|colors\\s?tv)\\b)"),
     )
+    /** a new policy revision for every consumer (TV, Home, Movies, Series, Search) */
+    var rev by androidx.compose.runtime.mutableIntStateOf(0)
+    /** the old wide switches become the new narrow ones with the SAME effect (once): adult → adult + 18+ + XXX, lgbt → LGBT + LGBT+ + Gay + Lesbian */
+    fun migrate() {
+        if (Prefs.bool("par_v2")) return
+        val adult = Prefs.bool("par_adult", true)
+        if (!Prefs.has("par_18plus")) Prefs.put("par_18plus", adult)
+        if (!Prefs.has("par_xxx")) Prefs.put("par_xxx", adult)  // i18n-ignore
+        if (!Prefs.has("par_adult")) Prefs.put("par_adult", adult)
+        val lg = Prefs.bool("par_lgbt", false)
+        listOf("lgbtplus", "gay", "lesbian").forEach { if (!Prefs.has("par_$it")) Prefs.put("par_$it", lg) }
+        Prefs.put("par_v2", true)
+    }
     /** shown again until PRETORIAN is closed (after the PIN) */
     var unlocked by androidx.compose.runtime.mutableStateOf(false)
-    fun on(k: String) = Prefs.bool("par_$k", k == "adult")
-    fun set(k: String, v: Boolean) { Prefs.put("par_$k", v); Repo.clear(); SearchIndex.reset() }
+    fun on(k: String) = Prefs.bool("par_$k", k == "adult" || k == "18plus" || k == "xxx")  // i18n-ignore
+    fun set(k: String, v: Boolean) { Prefs.put("par_$k", v); Repo.clear(); SearchIndex.reset(); Repo.forgetCatalogs(); rev++ }
     fun hides(name: String): Boolean = !unlocked && KINDS.any { (k, _, _) -> on(k) && RX[k]!!.containsMatchIn(name) }
     val active get() = !unlocked && KINDS.any { on(it.first) }
     /** ids of the provider categories that are hidden (TV "live", "vod", "series") */

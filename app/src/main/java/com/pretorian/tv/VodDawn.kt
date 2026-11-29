@@ -164,7 +164,7 @@ fun DawnVod(nav: Nav, series: Boolean) {
         key(top.key) {
             when (top) {
                 VL.Menu -> {
-                    val groups by load(p.id, rev) { if (p.type == SourceType.M3U) emptyList() else ovr.groups(kind, if (series) Repo.seriesGroups(p) else Repo.vodGroups(p)) }
+                    val groups by load(p.id, rev, Parental.rev) { if (p.type == SourceType.M3U) emptyList() else ovr.groups(kind, if (series) Repo.seriesGroups(p) else Repo.vodGroups(p)) }
                     val totals = remember(p.id) { CatalogDb.counts(p.id, kind) }
                     LaunchedEffect(groups) { (groups as? Load.Ok)?.value?.let { cats = it } }
                     // spec 13: rows on the left, the focused category on the right, one button, the module's own illustration

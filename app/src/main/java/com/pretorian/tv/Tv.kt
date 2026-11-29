@@ -436,7 +436,7 @@ fun openGroup(ctx: android.content.Context, st: TvState, g: GroupRef) {
 private fun TvList(nav: Nav) {
     val ctx = LocalContext.current
     val st = remember { TvState() }
-    val rows by load(st.rev, Favs.rev, Recent.rev, keep = true) { groupRows(ctx) }
+    val rows by load(st.rev, Favs.rev, Recent.rev, Parental.rev, keep = true) { groupRows(ctx) }
     val gState = rememberLazyListState()
     WrapEffect(st.wrap, gState)
     // groups never stop half cut at the top edge of the panel: after a scroll the list settles on a whole row

@@ -432,6 +432,14 @@ internal fun ParentalV2() {
             Parental.KINDS.forEach { (k, label, sub) ->
                 SetSwitch(label, sub, Parental.on(k)) { Parental.set(k, it); rev++ }
             }
+            // spec 13 §12: one action that switches every hide filter OFF (PIN first when one is set); locks and limits stay
+            var restoreAsk by remember { mutableStateOf(false) }
+            SetRow("Vrati sve sakriveno", trf("Aktivnih filtera: %s", Parental.KINDS.count { Parental.on(it.first) }), "↺") { restoreAsk = true }
+            if (restoreAsk) {
+                if (Lock.hasPin()) PinDialog("Vrati sve sakriveno", tr("Unesi PIN"), onDismiss = { restoreAsk = false }) { pin ->
+                    val err = Lock.check(pin); if (err == null) { Parental.KINDS.forEach { Parental.set(it.first, false) }; restoreAsk = false; rev++ }; err }
+                else LaunchedEffect(Unit) { Parental.KINDS.forEach { Parental.set(it.first, false) }; restoreAsk = false; rev++ }
+            }
             SetSection("Pregled")
             SetSwitch("Privremeno otključaj", if (Lock.allOpen) "Otključano do izlaska iz aplikacije" else "Zaključano", Lock.allOpen) { Lock.allOpen = it; rev++ }
             SetSwitch("Prikaži sakriveno do izlaska iz aplikacije", "bez ponovnog PIN-a", Parental.unlocked) { Parental.unlocked = it; Repo.clear(); SearchIndex.reset(); rev++ }

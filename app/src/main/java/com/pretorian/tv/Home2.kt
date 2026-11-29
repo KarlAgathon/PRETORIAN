@@ -214,7 +214,7 @@ fun HomeV2(nav: Nav) {
     val cont = remember(Watch.rev) {
         Watch.continueList(ctx).filter { !ContinueHidden.hidden(it.url, it.ts) }.distinctBy { it.series ?: it.url }.take(12)
     }
-    val newest by produceState(emptyList<CatalogDb.Row>(), p?.id, Import.finished, cont.isEmpty()) {
+    val newest by produceState(emptyList<CatalogDb.Row>(), p?.id, Import.finished, cont.isEmpty(), Parental.rev) {
         value = if (p == null || cont.isNotEmpty()) emptyList() else withContext(Dispatchers.IO) {
             val rows = CatalogDb.newest(p.id, "vod", 40)
             val ok = Parental.catalog(p, "vod", rows.map { JSONObject().put("c", it.c).put("n", it.n).put("id", it.id) }).map { it.optString("id") }.toSet()
@@ -227,7 +227,7 @@ fun HomeV2(nav: Nav) {
 
     // ---- lower row: recently watched channels (max 10), else the newest channels of the playlist
     val recent = remember(Recent.rev) { Recent.list().map { it.ch to it.pid }.distinctBy { it.first.url }.take(10) }
-    val newCh by produceState(emptyList<Channel>(), p?.id, recent.isEmpty()) {
+    val newCh by produceState(emptyList<Channel>(), p?.id, recent.isEmpty(), Parental.rev) {
         value = if (p == null || recent.isNotEmpty()) emptyList() else try {
             val all = Repo.allChannels(p).filter { !isSeparatorName(it.name) }
             if (all.isNotEmpty() && all.all { it.id.toLongOrNull() != null }) all.sortedByDescending { it.id.toLong() }.take(10) else all.reversed().take(10)
