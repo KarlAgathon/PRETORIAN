@@ -95,7 +95,7 @@ fun SetPage(title: String, sub: String? = null, content: @Composable () -> Unit)
 @Composable
 fun SetSection(t: String) {
     androidx.compose.material3.Text(tr(t).uppercase(), style = androidx.compose.ui.text.TextStyle(fontFamily = Inter, fontSize = 12.sp, color = C.Muted,
-        fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp), modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+        fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp), modifier = Modifier.arcItem().padding(top = 10.dp, bottom = 2.dp))
 }
 
 /** One settings row: title and a short line under it, the value on the right in a pill. */
@@ -106,7 +106,7 @@ fun SetRow(title: String, sub: String? = null, value: String? = null, arrow: Str
     val fr = setFocusFr(id, focusRequester)
     val d = LocalSetDims.current
     // Phase A: New Dawn row – no box or border, the pale focus pill over the whole row, readable from the couch
-    Focusable(modifier = Modifier.fillMaxWidth().heightIn(min = if (sub != null) d.row else d.row - 10.dp),
+    Focusable(modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = if (sub != null) d.row else d.row - 10.dp),
         onClick = { SetFocus.last = id; SetFocus.pending = true; onClick() }, onMenu = onLong, onFocus = { SetFocus.last = id },
         focusRequester = fr, shape = Rnd(8.dp), normal = Color.Transparent, focused = Dawn.pill, focusBorderColor = Rot.SelLine, zoom = 1f) { f ->
         val fg = if (f) Dawn.onPill else C.Text
@@ -181,7 +181,7 @@ fun SetSwitch(title: String, sub: String? = null, on: Boolean, new: Boolean = fa
     val id = "sw:$title"
     val fr = setFocusFr(id)
     var cur by remember(on) { mutableStateOf(on) }
-    Focusable(modifier = Modifier.fillMaxWidth().heightIn(min = if (sub != null) 54.dp else 46.dp).border(1.dp, C.Line, Rnd(12.dp)),
+    Focusable(modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = if (sub != null) 54.dp else 46.dp).border(1.dp, C.Line, Rnd(12.dp)),
         onClick = { SetFocus.last = id; cur = !cur; onChange(cur) }, onMenu = onLong, onFocus = { SetFocus.last = id }, focusRequester = fr,
         shape = Rnd(8.dp), normal = SolidRow, focused = C.Red, focusBorderColor = Rot.SelLine, zoom = 1f) { f ->
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

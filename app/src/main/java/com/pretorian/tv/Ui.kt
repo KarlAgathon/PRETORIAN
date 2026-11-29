@@ -326,7 +326,7 @@ fun Popup(title: String, onDismiss: () -> Unit, width: Dp = 560.dp, content: @Co
 fun OptionRow(label: String, icon: Int? = null, sub: String? = null, value: String? = null, selected: Boolean = false,
               focusRequester: FocusRequester? = null, color: Color? = null, valueColor: Color? = null, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     Focusable(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+        modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = 54.dp),
         onClick = onClick,
         onMenu = onLong,
         focusRequester = focusRequester,

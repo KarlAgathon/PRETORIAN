@@ -179,7 +179,7 @@ fun LivePanel(title: String, icon: Int?, wide: Boolean, first: FocusRequester, c
 fun LiveRow(label: String, on: Boolean = false, sub: String? = null, value: String? = null, fr: FocusRequester? = null, icon: Int? = null,
             dimValue: Boolean = false, onClick: () -> Unit) {
     Focusable(onClick = onClick, focusRequester = fr, shape = Rnd(10.dp), normal = Color.Transparent, focused = Dawn.pill, zoom = 1f,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) { _ ->
+        modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = 44.dp)) { _ ->
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (icon != null) Ico(icon, 18.dp, Color(0xFFDDE1E6))

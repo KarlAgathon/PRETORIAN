@@ -33,6 +33,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.composed
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -338,15 +341,12 @@ fun RotaryFrame(modifier: Modifier = Modifier, title: String? = null, widthFract
             drawPath(p, Rot.Arc, style = Stroke(1.2.dp.toPx()))
         }
         title?.let { RotorKicker(it, Modifier.align(Alignment.TopEnd).padding(top = H * .04f, end = W * .045f)) }
-        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides CenterBring) {
+        val frame = remember { ArcFrame() }
+        val dens = androidx.compose.ui.platform.LocalDensity.current
+        frame.apex = with(dens) { apex.toPx() }
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides CenterBring, LocalArcFrame provides frame) {
             Box(Modifier.absoluteOffset(apex - H * .03f, 0.dp).width(W * widthFraction).fillMaxSize()
-                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-                    drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = .08f), .2f to Color.Black.copy(alpha = .28f), .36f to Color.Black.copy(alpha = .6f),
-                        .5f to Color.Black, .64f to Color.Black.copy(alpha = .6f), .8f to Color.Black.copy(alpha = .28f), 1f to Color.Black.copy(alpha = .08f)),
-                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
-                }) {
+                .onGloballyPositioned { c -> frame.top = c.positionInWindow().y; frame.height = c.size.height.toFloat() }) {
                 content(androidx.compose.foundation.layout.PaddingValues(top = H * .40f, bottom = H * .44f))
             }
         }
@@ -456,3 +456,26 @@ fun RotorBar(
         T(items[index].label, 17.sp, Rot.Text, FontWeight.SemiBold, modifier = Modifier.align(Alignment.TopCenter).padding(top = cy + sel / 2 + 8.dp), maxLines = 1)
     }
 }
+
+
+/** where the current rotary frame sits on screen (window px), so its rows can follow the arc */
+class ArcFrame { var top by androidx.compose.runtime.mutableFloatStateOf(0f); var height by androidx.compose.runtime.mutableFloatStateOf(0f); var apex by androidx.compose.runtime.mutableFloatStateOf(0f) }
+val LocalArcFrame = androidx.compose.runtime.compositionLocalOf<ArcFrame?> { null }
+
+/**
+ * A row inside a rotary frame (menus, settings, sub-menus): it follows the curve of the arc and fades by its distance
+ * from the middle, exactly like a rotor entry (100 / 55 / 25 / 9 %). Outside a rotary frame it does nothing.
+ */
+fun Modifier.arcItem(): Modifier = this.then(Modifier.composed {
+    val f = LocalArcFrame.current ?: return@composed Modifier
+    var y by remember { androidx.compose.runtime.mutableFloatStateOf(Float.NaN) }
+    Modifier.onGloballyPositioned { c -> y = c.positionInWindow().y + c.size.height / 2f }
+        .graphicsLayer {
+            val h = f.height
+            if (!y.isNaN() && h > 0f) {
+                val u = ((y - (f.top + h / 2f)) / (h / 2f)).coerceIn(-1.3f, 1.3f)
+                translationX = -f.apex * .85f * u * u
+                alpha = Rot.alpha(abs(u) * 3.4f).coerceAtLeast(.05f)
+            }
+        }
+})

@@ -53,14 +53,14 @@ fun MediaIcon(icon: Int, label: String, open: Boolean, fr: FocusRequester? = nul
 /** A small heading inside a floating menu. */
 @Composable
 fun MenuHead(t: String) {
-    T(t, 12.sp, Silver.TextSoft, FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp, top = 4.dp))
+    T(t, 12.sp, Silver.TextSoft, FontWeight.SemiBold, modifier = Modifier.arcItem().padding(start = 8.dp, top = 4.dp))
 }
 
 /** A row of a floating menu: the focus is the pill, the active choice has a ✓. OK applies at once (no Save / Cancel). */
 @Composable
 fun MenuRow(label: String, on: Boolean = false, sub: String? = null, fr: FocusRequester? = null, onClick: () -> Unit) {
     Focusable(onClick = onClick, focusRequester = fr, shape = Rnd(12.dp), normal = Color.Transparent, focused = Dawn.pill, zoom = 1f,
-        modifier = Modifier.fillMaxWidth().height(if (sub != null) 54.dp else 44.dp)) { _ ->
+        modifier = Modifier.arcItem().fillMaxWidth().height(if (sub != null) 54.dp else 44.dp)) { _ ->
         Row(Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {

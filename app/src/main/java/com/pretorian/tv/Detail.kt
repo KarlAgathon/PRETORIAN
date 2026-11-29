@@ -374,8 +374,8 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
         }
         val scope2 = androidx.compose.runtime.rememberCoroutineScope()
         Row(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(0.40f).fillMaxHeight()) {
-                Rotor(left, DetailMem.seriesLeft ?: "s:$cur", focusRequester = playFr, rowsWidth = .78f, autoFocus = false,
+            Box(Modifier.weight(0.32f).fillMaxHeight()) {
+                Rotor(left, DetailMem.seriesLeft ?: "s:$cur", focusRequester = playFr, rowsWidth = .80f, autoFocus = false,
                     title = null,
                     onSelect = { a -> DetailMem.seriesLeft = a.id; a.id.removePrefix("s:").toIntOrNull()?.takeIf { a.id.startsWith("s:") }?.let { n -> if (all.any { it.season == n }) { season = n; SeriesJump.id = "" } } },
                     onActivate = { a ->
@@ -390,7 +390,20 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
                     onLong = { a -> a.id.removePrefix("s:").toIntOrNull()?.takeIf { a.id.startsWith("s:") }?.let { seasonMenu = it } },
                     onRight = { scope2.launch { jumpFr.tryFocus() }; true })
             }
-            Box(Modifier.weight(0.60f).fillMaxHeight()) {
+            // owner 29.11.: the episodes start further left; the episode's description sits ABOVE the episode rotor
+            Column(Modifier.weight(0.68f).fillMaxHeight()) {
+                val curEp = rows.firstOrNull { it.num == lastFocusNum } ?: rows.firstOrNull { "e:${it.num}" == (if (jump != null && jump.first == cur) "e:${jump.second}" else null) } ?: rows.firstOrNull()
+                Column(Modifier.fillMaxWidth().weight(0.34f).padding(start = 24.dp, end = 48.dp, top = 28.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    RotorKicker(listOfNotNull(tr("Serije"), title).joinToString(" / "))
+                    if (curEp != null) {
+                        val nm = curEp.e?.let { episodeTitle(it.title, it.num) } ?: curEp.t?.name ?: trf("Epizoda %s", curEp.num)
+                        T(trf("Sezona %s", curEp.season) + " · " + trf("Epizoda %s", curEp.num) + " — " + nm, 20.sp, Color.White, FontWeight.SemiBold, maxLines = 1)
+                        val story = curEp.t?.overview?.ifBlank { null } ?: (m?.overview ?: s.plot?.ifBlank { null } ?: fr?.plot)
+                        translated(story)?.let { T(it, 14.sp, Color(0xFFDDE1E6), maxLines = 3) }
+                        curEp.t?.air?.let { d -> T(fmtDate(d), 12.sp, Silver.TextSoft) }
+                    }
+                }
+            Box(Modifier.fillMaxWidth().weight(0.66f)) {
                 val epItems = rows.map { r ->
                     val e = r.e
                     val watched = e != null && Watch.get(ctx, e.url)?.watched == true
@@ -402,8 +415,7 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
                 if (epItems.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     T(when (eps) { is Load.Loading -> "Učitavam epizode…"; is Load.Err -> "Epizode se nisu učitale"; else -> "Nema epizoda" }, 15.sp, C.Soft)
                 } else key(cur) {
-                    Rotor(epItems, jumpId, focusRequester = jumpFr, rowsWidth = .52f, autoFocus = false,
-                        title = listOfNotNull(tr("Serije"), title).joinToString(" / "),
+                    Rotor(epItems, jumpId, focusRequester = jumpFr, rowsWidth = .78f, autoFocus = false,
                         onSelect = { a -> lastFocusNum = a.id.removePrefix("e:").toIntOrNull() ?: -1 },
                         onActivate = { a -> rows.firstOrNull { "e:${it.num}" == a.id }?.e?.let { playEp(it) } },
                         onLong = { a -> rows.firstOrNull { "e:${it.num}" == a.id }?.e?.let { e ->
@@ -411,22 +423,9 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
                             Watch.setWatched(ctx, e.url, epTitle(e), s.cover, !w)
                         } },
                         onLeft = { scope2.launch { playFr.tryFocus() }; true },
-                    ) { a ->
-                        val r = rows.firstOrNull { "e:${it.num}" == a.id }
-                        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
-                            T(title, 22.sp, Color.White, FontWeight.Bold, maxLines = 2)
-                            if (r != null) T(trf("Sezona %s", r.season) + " · " + trf("Epizoda %s", r.num), 13.sp, Silver.TextSoft)
-                            val story = r?.t?.overview?.ifBlank { null } ?: (m?.overview ?: s.plot?.ifBlank { null } ?: fr?.plot)
-                            translated(story)?.let { T(it, 14.sp, Color(0xFFDDE1E6), maxLines = 6) }
-                            r?.t?.air?.let { d -> T(fmtDate(d), 12.sp, Silver.TextSoft) }
-                            r?.e?.let { e -> Watch.get(ctx, e.url)?.takeIf { it.started && it.dur > 0 }?.let { pr ->
-                                Box(Modifier.fillMaxWidth().height(3.dp).clip(Rnd(2.dp)).background(Color(0x40FFFFFF))) {
-                                    Box(Modifier.fillMaxWidth(pr.fraction.coerceIn(0.02f, 1f)).fillMaxHeight().background(Color.White))
-                                }
-                            } }
-                        }
-                    }
+                    )
                 }
+            }
             }
         }
         val first = next ?: all.firstOrNull()
