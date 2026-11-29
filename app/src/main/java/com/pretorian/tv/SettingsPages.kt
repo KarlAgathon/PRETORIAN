@@ -373,6 +373,10 @@ internal fun GeneralV2() {
     }
     key(rev) {
         SetPage("Opće", "Sve je isključeno dok ga ne uključiš.") {
+            // spec 02 §12: the two Home rows can be hidden and brought back here (hiding never deletes anything)
+            SetSection("Početni ekran")
+            SetSwitch("Gornji red (Nastavi gledati / novi filmovi)", null, HomeRows.upper) { HomeRows.upper = it; rev++ }
+            SetSwitch("Donji red (TV kanali)", null, HomeRows.lower) { HomeRows.lower = it; rev++ }
             SetSection("Pokretanje")
             SetDrop("Kad se aplikacija otvori, prvo vidiš", "Nazad s tog ekrana vodi na Početnu",
                 listOf("Početna", "TV", "Filmovi", "Serije", "Sports Center", "Zadnji kanal"), General.start) { Prefs.put("start_screen", it.toLong()); rev++ }
@@ -731,6 +735,7 @@ internal fun AppearanceV2() {
         SetPage("Izgled", "Jedan izgled za sve. Ovdje biraš samo veličinu teksta i način rada.") {
             SetSlider("Veličina teksta", "za gledanje s daljeg kauča · 90 – 120 %", Tune.textSize, 90, 120, 5, { "$it %" }) { Tune.textSize = it; Tune.save() }
             WeatherPlaceRow()
+            SetSwitch("Zvuk rotora", "tihi klik pri svakom koraku menija", RotorSound.enabled) { RotorSound.enabled = it; rev++ }
             LookOptions()
             SetSection("Rad")
             SetDrop("Način rada", trf("Ocjena uređaja %s/100 · %s GB RAM", Perf.score, String.format("%.1f", Perf.ramGb)),

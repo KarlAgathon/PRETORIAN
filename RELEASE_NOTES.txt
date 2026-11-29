@@ -1,3 +1,16 @@
+Media Center 3.0.1.1 Stable – ROTARY 2027 in every section (nothing removed, no data reset)
+- One navy palette for the whole app (the graphite picture is gone); selection = navy with a thin silver line.
+- TV: the groups (Search channels, Sport, Catch Up, favourites, recently watched, provider groups) are the shared rotor; the channel list keeps the focused channel in the middle and fades both ends; ◀ from the groups goes back to Home.
+- Movies and Series: the categories are the rotor (one OK opens). Movie view: Watch/Resume · From the beginning · Trailer · My List · Subtitles · Audio · Playback · Picture on the rotor, the facts beside it, the picture bright on the right.
+- Series view: the approved dual rotor — left the actions and the seasons, right the episodes of the centred season; ◀ ▶ switch between them; long OK on an episode marks it watched / not watched at once (✓), long OK on a season opens the season menu.
+- Search, Sport and Catch Up: results and matches stay centred and fade toward both ends.
+- Initial Setup: language and "How do you want to start?" are rotors.
+- Settings: the main menu and the category menus are the rotor; every settings page sits on the same arc with the focused row in the middle.
+- Settings › Updates: Restore Version · Check for Updates · Update Now · Auto Update · Check Frequency (new: every 6 h, every 12 h, weekly, manual only).
+- Settings › Sport: Sports · Countries · National Teams · Favorites · Competitions · Notifications (now a positive ON/OFF; Show During and Events as checkboxes; duration 2/3/5/10 s) · Background Updates (status and last refresh).
+- Parental controls – fixed: categories stayed hidden after their switch was turned OFF. Cause: an old first-start rule had written the adult groups into the manual hidden list, which no filter switch could undo. Those automatic entries are removed once (your own hides stay); the filters now publish a change to TV, Home, Movies, Series and Search at once. Separate switches: Adult content · 18+ · XXX · Trans · LGBT · LGBT+ · Gay · Lesbian · Content from India (old settings carried over with the same effect). New: "Restore all hidden content" (PIN if one is set).
+- Settings › Start & network: show/hide the two Home rows. Appearance: rotor sound on/off.
+
 Media Center 3.0.1.0 Stable – ROTARY 2027 part 1: the shared rotor and the new Home, plus the approved audit fixes (nothing removed, no data reset)
 - New shared rotor (one component for the whole app): a thin arc from the upper-left to the lower-left corner, the entries slide along it, one fixed selector in the middle, fading 100 / 55 / 25 / 9 %. Quiet click on every step (Codex sample; off while something plays).
 - Home: navy background, rotor TV · Movies · Series · Sport · Search · Settings (no Home entry). On the right: Continue Watching as up to 4 whole posters per view (2:3, title, S·E, progress, minutes left), else the newest films; below it recently watched channels (max 10), else the newest channels. RIGHT enters the rows, LEFT from the first card returns to the rotor. Long OK on a poster: Continue / From the beginning / Remove; on a channel: Watch / Favourites / Remove from recently watched. The ⋯ next to a row heading hides/shows rows and clears Continue Watching or the channel history (with confirmation).
