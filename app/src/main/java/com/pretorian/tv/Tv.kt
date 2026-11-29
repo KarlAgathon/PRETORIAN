@@ -495,7 +495,7 @@ private fun TvList(nav: Nav) {
         Dawn.crumb = if (inChannels) st.group?.cat?.name ?: "" else ""
         if (!inChannels) Dawn.pos = ""
         Dawn.hints = if (inChannels && TvFocus.inDock) listOf("◀▶" to "Opcije", "OK" to "Odaberi", "Back" to "Lista kanala")
-            else if (inChannels) listOf("▲▼" to "Izaberi kanal", "1× OK" to "Pregled", "2× OK" to "Cijeli ekran", "Back" to "Grupe")
+            else if (inChannels) listOf("▲▼" to "Izaberi kanal", "OK" to "Gledaj", "Back" to "Grupe")
             else listOf("▲▼" to "Izaberi grupu", "OK" to "Otvori grupu", "Back" to "Meni")
     }
     DisposableEffect(Unit) { onDispose { Dawn.crumb = ""; Dawn.pos = ""; Dawn.hints = emptyList() } }
@@ -575,27 +575,21 @@ private fun TvList(nav: Nav) {
             val i = focusedCh?.let { c -> list.indexOfFirst { it.url == c.url } } ?: -1
             Dawn.pos = if (i >= 0) "${i + 1} / ${list.size}" else ""
         }
-        Row(Modifier.fillMaxSize().padding(start = 34.dp, end = 28.dp, top = 4.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            // ◀ from the preview or the options comes back to the same channel, never to the one that happens to sit beside them
-            Box(Modifier.weight(0.46f).fillMaxHeight().focusRestorer().focusGroup().padding(vertical = 4.dp)) {
-                if (g != null) key(g.key, st.rev) {
-                    ChannelList(g, nav, st.gate, rows, enterTick, onFocusCh = { focusedCh = it; ChannelHealth.focus(it.url) },
-                        onBackToGroups = { PreviewSel.ch = null; Preview.stop(); backToGroups() }, onChanged = { st.rev++ }, focusOnStart = true)
-                }
-            }
-            // one fixed layout for every channel (approved): picture, programme box and icons are always the same size
-            // and exactly as wide as each other, with or without a programme guide
-            // BUG 06A: the right group (preview, name + NOW/NEXT, icons) takes the full width of its column; the preview
-            // is 16:9 of that width; only if the three together do not fit the height does the whole group shrink
-            // proportionally. Same left edge and the same width for all three.
-            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(0.54f).fillMaxHeight(), contentAlignment = Alignment.TopStart) {
-                val infoH = 84.dp; val optH = 56.dp; val gaps = 20.dp
-                val w = minOf(maxWidth, (maxHeight - infoH - optH - gaps) * 16f / 9f)
-                Column(Modifier.width(w).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    DawnPreview(Modifier.fillMaxWidth())
-                    DawnNowNext(focusedCh ?: PreviewSel.ch, Modifier.fillMaxWidth().height(infoH))
-                    DawnOptions(PreviewSel.ch ?: focusedCh, nav, modifier = Modifier.fillMaxWidth().height(optH))
-                }
+        // ROTARY 2027 (owner 29.11., Codex Rotor Beta layout): one full-screen channel rotor; on its right the preview,
+        // the channel name with NOW / NEXT — options by long OK, full screen by the second OK
+        Box(Modifier.fillMaxSize()) {
+            if (g != null) key(g.key, st.rev) {
+                ChannelList(g, nav, st.gate, rows, enterTick, onFocusCh = { focusedCh = it; ChannelHealth.focus(it.url) },
+                    onBackToGroups = { PreviewSel.ch = null; Preview.stop(); backToGroups() }, onChanged = { st.rev++ }, focusOnStart = true,
+                    side = { c ->
+                        // owner reference: group in small capitals, the channel big, NOW / NEXT, "OK · Gledaj" — no preview
+                        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+                            RotorKicker(g.cat.name)
+                            T(c?.name ?: "", 34.sp, Rot.Text, FontWeight.Normal, maxLines = 2)
+                            DawnNowNext(c, Modifier.fillMaxWidth().height(84.dp))
+                            T(tr("OK · Gledaj"), 13.sp, Rot.Soft)
+                        }
+                    })
             }
         }
         opts?.let { ch ->
@@ -730,8 +724,11 @@ fun playChannels(nav: Nav, list: List<Channel>, index: Int) {
     nav.push(Screen.Player(list.map { PlayItem(it.name, it.url, it.logo, "${it.num}", it) }, index, live = true))
 }
 
+private const val MC_TV = "MEDIA CENTER / TV"  // i18n-ignore
+
 @Composable
-private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GRow>>, enterTick: Int = 0, onFocusCh: (Channel) -> Unit = {}, onBackToGroups: () -> Unit, onChanged: () -> Unit, focusOnStart: Boolean = false) {
+private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GRow>>, enterTick: Int = 0, onFocusCh: (Channel) -> Unit = {}, onBackToGroups: () -> Unit, onChanged: () -> Unit, focusOnStart: Boolean = false,
+                        side: (@Composable (Channel?) -> Unit)? = null) {
     val ctx = LocalContext.current
     var listRev by remember { mutableIntStateOf(0) }
     val isFav = g.pid == null
@@ -787,12 +784,13 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                         val ovr = Ovr(ctx, ch.pid.ifBlank { g.pid ?: Store.active(ctx)?.id ?: "" })
                         val locked = ovr.isChLocked(ch)
                         RotorItem(ch.url, "%02d   ".format(i + 1) + ch.name + if (ch.url in gone) " · " + tr("Uklonjeno · dugi OK vrati") else "",  // i18n-ignore
-                            lead = { d -> Box(Modifier.size(d * 1.25f, d)) { ChannelLogo(ch.logo, ch.name) } },
+                            lead = { d -> Box(Modifier.size(d), contentAlignment = Alignment.Center) { ChannelLogo(ch.logo, ch.name) } },
                             value = listOfNotNull(qualityTag(ch.name), if (locked) "PIN" else null).joinToString(" ").ifBlank { null },  // i18n-ignore
                             badge = PreviewSel.ch?.url == ch.url)
                     }
                     LaunchedEffect(rotSel) { list.firstOrNull { it.url == rotSel }?.let { lastUrl = it.url; if (!edit) onFocusCh(it) } }
-                    Rotor(items, rotSel, focusRequester = chRotorFr, autoFocus = false, rowsWidth = .80f,
+                    Rotor(items, rotSel, focusRequester = chRotorFr, autoFocus = false, rowsWidth = if (side != null) .34f else .80f, round = true,
+                        title = MC_TV + " / " + g.cat.name,
                         onSelect = { ri -> rotSel = ri.id },
                         onActivate = { ri ->
                             val i = list.indexOfFirst { it.url == ri.id }; val ch = list.getOrNull(i) ?: return@Rotor
@@ -802,13 +800,10 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                             gate.run("c:${ch.url}", ovr.isChLocked(ch)) {
                                 ovr.countWatch(ch)
                                 TvMemory.channel = i; TvMemory.group = g
-                                // first OK: the channel in the preview; second OK on the same channel: full screen
-                                if (PreviewSel.ch?.url != ch.url) PreviewSel.ch = ch
-                                else {
-                                    TvMemory.restore = true
-                                    val live = list.filter { it.url !in gone }
-                                    playChannels(nav, live, live.indexOfFirst { it.url == ch.url }.coerceAtLeast(0))
-                                }
+                                // owner reference (LISTA KANALA – FINAL): OK watches the channel full screen at once
+                                TvMemory.restore = true
+                                val live = list.filter { it.url !in gone }
+                                playChannels(nav, live, live.indexOfFirst { it.url == ch.url }.coerceAtLeast(0))
                             }
                         },
                         onLong = { ri ->
@@ -819,6 +814,7 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                             } else if (!edit) { menuUrl = ch.url; quickMenu = ch }
                         },
                         onLeft = { if (!edit) onBackToGroups(); true },
+                        side = side?.let { sd -> { ri -> sd(list.firstOrNull { it.url == ri.id }) } },
                     )
                 }
                 // the options under the preview come back here explicitly: the channel in the preview, else the last row, else the first

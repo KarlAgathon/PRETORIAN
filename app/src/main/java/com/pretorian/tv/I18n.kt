@@ -170,6 +170,7 @@ Gornji red (Nastavi gledati / novi filmovi)|Upper row (Continue Watching / new m
 Donji red (TV kanali)|Lower row (TV channels)|Untere Reihe (TV-Sender)|Donji red (TV kanali)|Доњи ред (ТВ канали)|Долен ред (ТВ канали)|Rândul de jos (canale TV)|Alt satır (TV kanalları)|Riga inferiore (canali TV)|الصف السفلي (القنوات التلفزيونية)
 Zvuk rotora|Rotor sound|Rotor-Klang|Zvuk rotora|Звук ротора|Звук на ротора|Sunetul rotorului|Rotor sesi|Suono del rotore|صوت الدوّار
 tihi klik pri svakom koraku menija|a quiet click on every menu step|leises Klicken bei jedem Menüschritt|tihi klik pri svakom koraku izbornika|тихи клик при сваком кораку менија|тихо щракване при всяка стъпка в менюто|un clic discret la fiecare pas din meniu|her menü adımında sessiz bir tık|un clic discreto a ogni passo del menu|نقرة هادئة عند كل خطوة في القائمة
+OK · Gledaj|OK · Watch|OK · Ansehen|OK · Gledaj|OK · Гледај|OK · Гледай|OK · Vizionează|OK · İzle|OK · Guarda|OK · مشاهدة
 Dodaj u favorite|Add to favourites|Zu Favoriten|Dodaj u favorite|Додај у омиљене|Добави в любими|Adaugă la favorite|Favorilere ekle|Aggiungi ai preferiti|إضافة إلى المفضلة
 Ukloni iz favorita|Remove from favourites|Aus Favoriten entfernen|Ukloni iz favorita|Уклони из омиљених|Премахни от любими|Elimină din favorite|Favorilerden çıkar|Rimuovi dai preferiti|إزالة من المفضلة
 Dodano u favorite|Added to favourites|Zu Favoriten hinzugefügt|Dodano u favorite|Додато у омиљене|Добавено в любими|Adăugat la favorite|Favorilere eklendi|Aggiunto ai preferiti|أضيف إلى المفضلة

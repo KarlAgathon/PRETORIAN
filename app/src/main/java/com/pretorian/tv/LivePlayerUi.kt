@@ -39,6 +39,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -140,41 +142,33 @@ fun LiveInfoOverlay(item: PlayItem, number: Int, quality: String?, epg: List<Epg
 
 /** STATE C: the six small actions, grouped and centred (not stretched across the screen). */
 @Composable
-fun LiveActionBar(fav: Boolean, catchupOk: Boolean, frs: Map<String, FocusRequester>, onAction: (String) -> Unit) {
-    Row(Modifier.reveal().clip(Rnd(18.dp)).background(Color(0xE0151A22)).border(1.dp, Color(0x29FFFFFF), Rnd(18.dp)).padding(horizontal = 10.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        LiveUi.ACTIONS.forEachIndexed { k, (id, icon, label) ->
-            if (k > 0) Box(Modifier.width(1.dp).height(30.dp).background(Color(0x1FFFFFFF)))
-            val off = id == LiveUi.CATCHUP && !catchupOk
-            Focusable(onClick = { onAction(id) }, focusRequester = frs[id], shape = Rnd(12.dp), normal = Color.Transparent, focused = Color(0x33FFFFFF),
-                focusBorderColor = Color(0xE6FFFFFF), zoom = 1f, modifier = Modifier.width(80.dp).height(62.dp)) { f ->
-                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    val tint = when { off -> Color(0x66FFFFFF); f -> Color.White; else -> Color(0xFFE6E8EB) }
-                    Ico(if (id == "fav" && fav) R.drawable.lc_star else icon, 22.dp, if (id == "fav" && fav) C.Amber else tint)
-                    Spacer(Modifier.height(5.dp))
-                    T(label, 12.sp, tint, if (f) FontWeight.SemiBold else FontWeight.Normal)
-                }
-            }
-        }
+fun LiveActionBar(fav: Boolean, catchupOk: Boolean, frs: Map<String, FocusRequester>, playing: Boolean = true, onAction: (String) -> Unit) {
+    // ROTARY 2027 (owner 29.11., reference CH_OPT): the live actions are the horizontal rotor at the bottom, Pause in the middle first
+    val items = listOf(RotorItem("pause", tr(if (playing) "Pauza" else "Pusti"), if (playing) R.drawable.lc_pause else R.drawable.lc_play)) + LiveUi.ACTIONS.filter { (id, _, _) -> id != LiveUi.CATCHUP || catchupOk }.map { (id, icon, label) ->
+        RotorItem(id, tr(label), icon, badge = id == "fav" && fav)
+    }
+    Box(Modifier.reveal().fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 1f to Rot.Bg2.copy(alpha = .92f)))) {
+        RotorBar(items, LiveBarMem.sel ?: "pause", onSelect = { LiveBarMem.sel = it.id }, onActivate = { onAction(it.id) },
+            focusRequester = frs.values.firstOrNull())
     }
 }
+
+object LiveBarMem { var sel: String? = null }
 
 /** The shared floating panel: centred on the screen, above the actions, stays put — only its content scrolls.
  *  The focus cannot leave it with the arrows (Back closes it and the focus goes back to its icon). */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun LivePanel(title: String, icon: Int?, wide: Boolean, first: FocusRequester, content: @Composable ColumnScope.() -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-        val w = if (wide) (maxWidth * 0.56f).coerceIn(420.dp, 820.dp) else (maxWidth * 0.26f).coerceIn(260.dp, 380.dp)
-        Column(Modifier.reveal().width(w).clip(Rnd(16.dp)).background(PanelBg).border(1.dp, PanelLine, Rnd(16.dp))
-            .focusProperties { exit = { FocusRequester.Cancel } }.focusGroup().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                if (icon != null) { Ico(icon, 18.dp, Color.White); Spacer(Modifier.width(10.dp)) }
-                T(title, 16.sp, Color.White, FontWeight.SemiBold)
-            }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x1FFFFFFF)))
-            content()
+    // ROTARY 2027 (owner reference EPG_ADAPT): every live sub-menu is the same rotary sheet on the left, the picture stays
+    // visible on the right through a soft fade; the focused row sits in the middle
+    val h = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * .74f).dp
+    Box(Modifier.reveal().fillMaxWidth().height(h)
+        .background(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Rot.Bg1.copy(alpha = .96f), .45f to Rot.Bg1.copy(alpha = .88f), .8f to Color.Transparent))
+        .focusProperties { exit = { FocusRequester.Cancel } }.focusGroup()) {
+        @Suppress("UNUSED_VARIABLE") val unused = icon to wide
+        RotaryFrame(title = title, widthFraction = .46f) { pad ->
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(pad), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
         }
     }
     LaunchedEffect(Unit) { delay(60); first.tryFocus() }

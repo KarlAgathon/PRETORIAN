@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -162,6 +163,8 @@ fun Rotor(
     onRight: (() -> Boolean)? = null,
     onLeft: (() -> Boolean)? = null,
     side: (@Composable BoxScope.(RotorItem) -> Unit)? = null,
+    /** channel lists (owner reference LISTA_KANALA): round logos and a round selector around the centred logo */
+    round: Boolean = false,
 ) {
     if (items.isEmpty()) return
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -228,7 +231,12 @@ fun Rotor(
             drawPath(p, Rot.Arc, style = Stroke(1.2.dp.toPx()))
         }
         // the fixed selector
-        Box(Modifier.absoluteOffset(selX, H / 2 - rowH / 2).size(selW, rowH)
+        if (round) {
+            val r = rowH * .62f
+            val gx = apex + H * .012f + glyph / 2
+            Box(Modifier.absoluteOffset(gx - r, H / 2 - r).size(r * 2)
+                .border(1.5.dp, if (focused) Rot.SelLine else Rot.SelLine.copy(alpha = .45f), CircleShape))
+        } else Box(Modifier.absoluteOffset(selX, H / 2 - rowH / 2).size(selW, rowH)
             .background(Rot.Sel, Rnd(8.dp)).border(1.dp, if (focused) Rot.SelLine else Rot.SelLine.copy(alpha = .45f), Rnd(8.dp)))
 
         val a = pos.value
@@ -247,8 +255,10 @@ fun Rotor(
                 Row(Modifier.absoluteOffset(x.coerceAtLeast(W * .01f), y - rowH / 2).width(selW - (x - selX) - H * .03f).height(rowH)
                     .graphicsLayer { alpha = Rot.alpha(steps) },
                     verticalAlignment = Alignment.CenterVertically) {
-                    RotorGlyph(it, glyph)
-                    Spacer(Modifier.width(H * .025f))
+                    if (round) Box(Modifier.size(glyph).graphicsLayer { val sc = if (on) 1.12f else 1f; scaleX = sc; scaleY = sc }
+                        .clip(CircleShape).background(Rot.Sel), contentAlignment = Alignment.Center) { it.lead?.invoke(glyph * .8f) ?: it.icon?.let { ic -> Ico(ic, glyph * .6f, Rot.Text) } }
+                    else RotorGlyph(it, glyph)
+                    Spacer(Modifier.width(H * (if (round) .04f else .025f)))
                     T(it.label, (font * (if (on) 1.04f else 1f)).sp, Rot.Text, if (on) FontWeight.SemiBold else FontWeight.Normal,
                         modifier = Modifier.weight(1f), maxLines = 1)
                     if (it.badge) Box(Modifier.padding(end = 8.dp).size(7.dp).background(Rot.Text, CircleShape))
@@ -356,3 +366,92 @@ fun Modifier.rotaryFade(): Modifier = this.graphicsLayer { compositingStrategy =
 @Composable
 fun CenterFocus(content: @Composable () -> Unit) =
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides CenterBring, content = content)
+
+/**
+ * The horizontal variant of the same rotor (player bars): the items slide along a shallow arc at the bottom,
+ * one fixed round selector in the middle with the name of the centred action under it. ◀ ▶ rotate, OK activates.
+ */
+@Composable
+fun RotorBar(
+    items: List<RotorItem>,
+    selectedId: String?,
+    onSelect: (RotorItem) -> Unit,
+    onActivate: (RotorItem) -> Unit,
+    modifier: Modifier = Modifier,
+    focusRequester: FocusRequester? = null,
+    onLong: ((RotorItem) -> Unit)? = null,
+) {
+    if (items.isEmpty()) return
+    var cur by remember(selectedId) { mutableStateOf(selectedId ?: items[0].id) }
+    if (items.none { it.id == cur }) cur = items[0].id
+    val index = items.indexOfFirst { it.id == cur }.coerceAtLeast(0)
+    val pos = remember { Animatable(index.toFloat()) }
+    LaunchedEffect(index) { if (LookOpts.motion) pos.animateTo(index.toFloat(), tween(Rot.MS, easing = FastOutSlowInEasing)) else pos.snapTo(index.toFloat()) }
+    val fr = focusRequester ?: remember { FocusRequester() }
+    var focused by remember { mutableStateOf(false) }
+    var pressed by remember { mutableStateOf<String?>(null) }
+    var longDone by remember { mutableStateOf(false) }
+    BoxWithConstraints(modifier.fillMaxWidth().height(150.dp)
+        .focusRequester(fr)
+        .onFocusChanged { focused = it.isFocused }
+        .onPreviewKeyEvent { e ->
+            if (!focused) return@onPreviewKeyEvent false
+            val n = e.nativeKeyEvent; val down = n.action == AKey.ACTION_DOWN
+            when (n.keyCode) {
+                AKey.KEYCODE_DPAD_LEFT, AKey.KEYCODE_DPAD_RIGHT -> {
+                    if (down) {
+                        val i = items.indexOfFirst { it.id == cur }.coerceAtLeast(0)
+                        val t = (i + if (n.keyCode == AKey.KEYCODE_DPAD_LEFT) -1 else 1).coerceIn(items.indices)
+                        if (t != i) { cur = items[t].id; onSelect(items[t]); RotorSound.step() }
+                    }
+                    true
+                }
+                AKey.KEYCODE_DPAD_CENTER, AKey.KEYCODE_ENTER, AKey.KEYCODE_NUMPAD_ENTER -> {
+                    if (down && n.repeatCount == 0) { pressed = cur; longDone = false }
+                    else if (down && !longDone && pressed == cur && (n.isLongPress || n.repeatCount >= 4) && onLong != null) {
+                        longDone = true; items.firstOrNull { it.id == cur }?.let(onLong)
+                    }
+                    if (n.action == AKey.ACTION_UP) {
+                        val t = items.firstOrNull { it.id == cur && it.id == pressed }?.takeUnless { n.isCanceled || longDone }
+                        pressed = null; longDone = false
+                        if (t != null) onActivate(t)
+                    }
+                    true
+                }
+                else -> false
+            }
+        }
+        .focusable()) {
+        val W = maxWidth
+        val cx = W / 2; val cy = 56.dp
+        val step = 112.dp; val depth = 26.dp
+        val sel = 66.dp
+        Canvas(Modifier.fillMaxSize()) {
+            val x = cx.toPx(); val y = cy.toPx(); val span = (step * Rot.VISIBLE).toPx(); val d = depth.toPx()
+            val p = Path().apply { moveTo(x - span, y + d); quadraticTo(x, y - d, x + span, y + d) }
+            drawPath(p, Rot.Arc, style = Stroke(1.2.dp.toPx()))
+        }
+        Box(Modifier.absoluteOffset(cx - sel / 2, cy - sel / 2).size(sel)
+            .background(Rot.Sel, CircleShape).border(1.dp, if (focused) Rot.SelLine else Rot.SelLine.copy(alpha = .45f), CircleShape))
+        val a = pos.value
+        val first = floor(a - Rot.VISIBLE).toInt().coerceAtLeast(0)
+        val last = ceil(a + Rot.VISIBLE).toInt().coerceAtMost(items.lastIndex)
+        for (i in first..last) {
+            val it = items[i]
+            val d = i - a
+            val steps = abs(d)
+            if (steps >= Rot.VISIBLE) continue
+            val u = d / Rot.VISIBLE
+            val x = cx + step * d
+            val y = cy + depth * (u * u * 2f - .0f)
+            key(it.id) {
+                Box(Modifier.absoluteOffset(x - 22.dp, y - 22.dp).size(44.dp).graphicsLayer { alpha = Rot.alpha(steps); val sc = if (steps < .5f) 1.15f else 1f; scaleX = sc; scaleY = sc },
+                    contentAlignment = Alignment.Center) {
+                    it.icon?.let { ic -> Ico(ic, 28.dp, Rot.Text) }
+                    if (it.badge) Box(Modifier.align(Alignment.TopEnd).size(7.dp).background(Rot.Text, CircleShape))
+                }
+            }
+        }
+        T(items[index].label, 17.sp, Rot.Text, FontWeight.SemiBold, modifier = Modifier.align(Alignment.TopCenter).padding(top = cy + sel / 2 + 8.dp), maxLines = 1)
+    }
+}

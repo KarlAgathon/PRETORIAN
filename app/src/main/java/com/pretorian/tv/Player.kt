@@ -335,7 +335,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     var vmenu by remember { mutableStateOf<String?>(null) }
     // live TV (spec 07): ONE overlay state — none, channel info, the six actions, or exactly one floating panel
     var lv by remember { mutableStateOf(LiveUi.NONE) }
-    val liveFrs = remember { LiveUi.ACTIONS.associate { it.first to FocusRequester() } }
+    // one rotor = one focus target: every action id points at the same requester
+    val liveFrs = remember { val one = FocusRequester(); (LiveUi.ACTIONS.map { it.first } + "pause").associateWith { one } }
     val panelFr = remember { FocusRequester() }
     var lastAct by remember { mutableStateOf("fav") }
     var clearAsk by remember { mutableStateOf(false) }
@@ -1295,9 +1296,10 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 }
                 if (lv != LiveUi.OPTIONS && !epgDirect) Spacer(Modifier.height(14.dp))
                 @Suppress("UNUSED_VARIABLE") val favRev = Favs.rev
-                if (!(lv == LiveUi.EPG && epgDirect)) LiveActionBar(fav = ch != null && Favs.inAny(ctx, ch), catchupOk = catchupOk, frs = liveFrs) { id ->
+                if (!(lv == LiveUi.EPG && epgDirect)) LiveActionBar(fav = ch != null && Favs.inAny(ctx, ch), catchupOk = catchupOk, frs = liveFrs, playing = playing) { id ->
                     lastAct = id
                     when (id) {
+                        "pause" -> if (player.isPlaying) player.pause() else player.play()
                         "fav" -> ch?.let { c -> Toast.makeText(ctx, tr(if (Favs.flip(ctx, c)) "Dodano u favorite" else "Uklonjeno iz favorita"), Toast.LENGTH_SHORT).show() }
                         LiveUi.CATCHUP -> if (!catchupOk) Toast.makeText(ctx, tr("Catch-Up nije dostupan za ovaj kanal"), Toast.LENGTH_SHORT).show() else lv = id
                         else -> { epgDirect = false; lv = id }
