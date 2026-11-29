@@ -500,76 +500,74 @@ private fun DawnTracks(type: Int, onDismiss: () -> Unit) {
 fun DawnSearchResults(
     query: String, tv: List<Hit>, movies: List<Hit>, shows: List<Hit>, sport: List<SportEvent>, settings: List<SettingHit>, first: FocusRequester,
     onHit: (Hit) -> Unit, onMenu: (Hit) -> Unit, onSport: (SportEvent) -> Unit, onSetting: (SettingHit) -> Unit, modifier: Modifier,
-    only: String? = null,
+    only: String? = null, onSuggest: (String) -> Unit = {},
 ) {
-    // one category at a time, never a mixed "all" list (approved decision): the last one is remembered
-    var filt by remember { mutableStateOf(only ?: SearchMem.open?.takeIf { it in listOf("tv", "vod", "series", "sport", "settings") } ?: "tv") }
-    LaunchedEffect(filt) { SearchMem.open = filt }
-    // the chosen category has nothing for this word: show the first one that has results (the list on the left still shows all counts)
-    val counts = listOf("tv" to tv.size, "vod" to movies.size, "series" to shows.size, "sport" to sport.size, "settings" to settings.size)
-    LaunchedEffect(query, counts) { if (only == null && counts.first { it.first == filt }.second == 0) counts.firstOrNull { it.second > 0 }?.let { filt = it.first } }
-    val filters = listOf(
-        Triple("tv", "TV", tv.size), Triple("vod", "Filmovi", movies.size),
-        Triple("series", "Serije", shows.size), Triple("sport", "Sport", sport.size), Triple("settings", "Postavke", settings.size),
-    )
-    val icons = mapOf("tv" to R.drawable.lc_tv, "vod" to R.drawable.lc_film, "series" to R.drawable.lc_layers, "sport" to R.drawable.lc_trophy, "settings" to R.drawable.lc_settings)
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (only == null) Column(Modifier.width(270.dp).fillMaxHeight().dawnGlass().padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            filters.forEach { (id, label, n) ->
-                Focusable(onClick = { filt = id }, onFocus = { filt = id }, shape = Rnd(12.dp), normal = if (filt == id) Color(0x26FFFFFF) else Color.Transparent,
-                    focused = Dawn.pill, focusBorderColor = Color.Transparent, zoom = 1f, modifier = Modifier.fillMaxWidth().height(50.dp)) { f ->
-                    Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Ico(icons[id] ?: R.drawable.lc_search, 22.dp, if (f) Dawn.onPill else C.Text)
-                        T(label, 16.sp, if (f) Dawn.onPill else C.Text, if (f || filt == id) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
-                        T("($n)", 14.sp, if (f) Dawn.onPill else C.Muted)
+    // ROTARY 2027 Smart Search: one category at a time — chosen on the Search rotor (or locked by the section); never mixed
+    val filt = only ?: SearchScope.cur
+    val rows: List<Any> = when (filt) { "vod" -> movies; "series" -> shows; "sport" -> sport; "settings" -> settings; else -> tv }
+    Column(modifier) {
+        // suggestions: up to four real titles of this category, OK puts one into the search field
+        val sugg = rows.mapNotNull { r -> when (r) { is Hit.Ch -> r.ch.name; is Hit.Movie -> cleanTitle(r.v.name).first; is Hit.Show -> cleanTitle(r.s.name).first
+            is SportEvent -> if (r.home != null && r.away != null) r.home.name + " – " + r.away.name else r.title; is SettingHit -> r.title; else -> null } }
+            .distinct().filter { !it.equals(query, true) }.take(4)
+        if (sugg.isNotEmpty()) Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            RotorKicker(tr("Prijedlozi"))
+            sugg.forEach { t -> Focusable(onClick = { onSuggest(t) }, shape = Rnd(8.dp), normal = Rot.Sel.copy(alpha = .5f), focused = Dawn.pill, zoom = 1f,
+                modifier = Modifier.height(34.dp)) { _ -> T(t, 13.sp, Rot.Text, modifier = Modifier.align(Alignment.Center).padding(horizontal = 12.dp), maxLines = 1) } }
+        }
+        val label = when (filt) { "vod" -> "Filmovi"; "series" -> "Serije"; "sport" -> "Sport"; "settings" -> "Postavke"; else -> "TV" }
+        T(tr(label).uppercase() + " · " + trf("%s rezultata", rows.size), 15.sp, Rot.Text, FontWeight.SemiBold, modifier = Modifier.padding(start = 2.dp, bottom = 10.dp))  // i18n-ignore
+        if (rows.isEmpty()) { T("Ništa nije pronađeno", 15.sp, C.Soft); return@Column }
+        when (filt) {
+            // TV (spec 06c): compact channel rows, two columns when there is room — logo, name, group
+            "tv" -> androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                val cols = if (maxWidth > 640.dp && rows.size > 4) 2 else 1
+                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Fixed(cols), Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    items(rows.size) { i ->
+                        val h = rows[i] as Hit
+                        val ch = when (h) { is Hit.Ch -> h.ch; is Hit.Prog -> h.ch; else -> null }
+                        Focusable(onClick = { onHit(h) }, onMenu = { onMenu(h) }, focusRequester = if (i == 0) first else null, shape = Rnd(8.dp),
+                            normal = Rot.Sel.copy(alpha = .45f), focused = Dawn.pill, zoom = 1f, modifier = Modifier.fillMaxWidth().height(64.dp)) { _ ->
+                            Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Box(Modifier.size(64.dp, 44.dp).clip(Rnd(6.dp)).background(Rot.Bg2), contentAlignment = Alignment.Center) { if (ch != null) ChannelLogo(ch, 36.dp) }
+                                Column(Modifier.weight(1f)) {
+                                    T(if (h is Hit.Prog) h.e.title else ch?.name ?: "", 15.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)
+                                    T(if (h is Hit.Prog) (ch?.name ?: "") + " · " + h.e.times() else ch?.group ?: "", 12.sp, Rot.Soft, maxLines = 1)
+                                }
+                            }
+                        }
                     }
                 }
             }
-        }
-        Column(Modifier.weight(1f).fillMaxHeight()) {
-            T(trf("Rezultati za: „%s“", query), 16.sp, C.Soft, FontWeight.SemiBold, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp))
-            val rows: List<Any> = when (filt) {
-                "vod" -> movies; "series" -> shows; "sport" -> sport; "settings" -> settings
-                else -> tv
+            // Movies / Series: whole 2:3 posters, four in a row
+            "vod", "series" -> androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                val gap = 16.dp; val titleH = 30.dp
+                val pw = (maxWidth - gap * 3) / 4; val ph = minOf(pw * 1.5f, maxHeight - titleH - 8.dp).coerceAtLeast(100.dp)
+                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Fixed(4), Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) {
+                    items(rows.size) { i ->
+                        val h = rows[i] as Hit
+                        val v = when (h) { is Hit.Movie -> VItem(h.v.id, h.v.name, h.v.poster, h.v.rating, h.v.url, false, ""); is Hit.Show -> VItem(h.s.id, h.s.name, h.s.cover, h.s.rating, "", true, ""); else -> null }
+                        if (v != null) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                            PosterCell(v, Modifier.width(ph / 1.5f).height(ph + titleH), ph, if (i == 0) first else null, onFocus = {}) { onHit(h) }
+                        }
+                    }
+                }
             }
-            if (rows.isEmpty()) { T("Ništa nije pronađeno", 15.sp, C.Soft); return@Column }
-            // ROTARY 2027: the focused result sits in the middle, the others fade toward both ends
-            val half = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * .26f).dp
-            CenterFocus { androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize().rotaryFade(), verticalArrangement = Arrangement.spacedBy(6.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(top = half, bottom = half)) {
+            // Sport and Settings: one readable row each
+            else -> CenterFocus { androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(rows.size) { i ->
                     val r = rows[i]
-                    Focusable(onClick = { if (r is Hit) onHit(r) else if (r is SportEvent) onSport(r) else if (r is SettingHit) onSetting(r) }, onMenu = { if (r is Hit) onMenu(r) },
-                        focusRequester = if (i == 0) first else null, shape = Rnd(12.dp), normal = Color(0x59141416), focused = Dawn.pill,
-                        focusBorderColor = Color.Transparent, zoom = 1f, modifier = Modifier.fillMaxWidth().height(76.dp)) { f ->
-                        val main = if (f) Dawn.onPill else Color.White
-                        val sub = if (f) Dawn.onPill.copy(alpha = 0.7f) else C.Soft
-                        Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            val (title, line, type) = when (r) {
-                                is Hit.Show -> Triple(cleanTitle(r.s.name).first, tr("Serija"), "Serija")
-                                is Hit.Movie -> Triple(cleanTitle(r.v.name).first, tr("Film"), "Film")
-                                is Hit.Ch -> Triple(r.ch.name, nowOf(r.ch, 600)?.title ?: (tr("Kanal") + " ${r.ch.num}"), "TV")
-                                is Hit.Prog -> Triple(r.e.title, r.ch.name + " · " + r.e.times(), "TV")
-                                is SportEvent -> Triple(if (r.home != null && r.away != null) r.home.name + " – " + r.away.name else r.title, r.league, "Sport")
-                                is SettingHit -> Triple(r.title, r.path, tr("Postavke"))
-                                else -> Triple("", "", "")
-                            }
-                            val img = when (r) { is Hit.Show -> r.s.cover; is Hit.Movie -> r.v.poster; else -> null }
-                            Box(Modifier.width(104.dp).height(60.dp).clip(Rnd(8.dp)).background(Color(0x33000000)), contentAlignment = Alignment.Center) {
-                                when {
-                                    img != null -> OnyxImage(img, title, Modifier.fillMaxSize(), maxW = 220)
-                                    r is Hit.Ch -> ChannelLogo(r.ch, 40.dp)
-                                    r is Hit.Prog -> ChannelLogo(r.ch, 40.dp)
-                                    r is SettingHit -> Ico(R.drawable.lc_settings, 26.dp, main)
-                                    else -> Ico(R.drawable.lc_trophy, 26.dp, main)
+                    Focusable(onClick = { if (r is SportEvent) onSport(r) else if (r is SettingHit) onSetting(r) }, focusRequester = if (i == 0) first else null,
+                        shape = Rnd(8.dp), normal = Rot.Sel.copy(alpha = .45f), focused = Dawn.pill, zoom = 1f, modifier = Modifier.fillMaxWidth().height(64.dp)) { _ ->
+                        Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Ico(if (r is SettingHit) R.drawable.lc_settings else R.drawable.lc_trophy, 22.dp, Rot.Text)
+                            Column(Modifier.weight(1f)) {
+                                when (r) {
+                                    is SportEvent -> { T(if (r.home != null && r.away != null) r.home.name + " – " + r.away.name else r.title, 15.sp, Rot.Text, FontWeight.SemiBold); T(r.league, 12.sp, Rot.Soft) }
+                                    is SettingHit -> { T(r.title, 15.sp, Rot.Text, FontWeight.SemiBold); T(r.path, 12.sp, Rot.Soft) }
                                 }
-                            }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                T(title, 16.sp, main, FontWeight.SemiBold)
-                                T(line, 13.sp, sub)
-                            }
-                            Box(Modifier.clip(Rnd(10.dp)).border(1.dp, if (f) Dawn.onPill.copy(alpha = 0.5f) else Color(0x4DFFFFFF), Rnd(10.dp)).padding(horizontal = 12.dp, vertical = 5.dp)) {
-                                T(type, 12.sp, main, FontWeight.Medium)
                             }
                         }
                     }
@@ -578,3 +576,6 @@ fun DawnSearchResults(
         }
     }
 }
+
+/** the category chosen on the Search rotor (TV first, the last one is remembered) */
+object SearchScope { var cur by mutableStateOf(SearchMem.open?.takeIf { it in listOf("tv", "vod", "series", "sport", "settings") } ?: "tv") }

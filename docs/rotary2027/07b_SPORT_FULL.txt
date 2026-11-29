@@ -1,0 +1,96 @@
+PRETORIAN / MEDIA CENTER — SPORT MODULE
+COMPLETE IMPLEMENTATION SPECIFICATION
+
+1. OBJECTIVE
+Implement a fast, intelligent, remote-friendly SPORT module connecting sports information to channels in the user's configured playlists. Find a match, see its status, identify available broadcasts and start fullscreen playback without leaving the app. Supplied screenshots are approved visual references; their sample data is illustrative, never hardcoded.
+
+2. STRICT DEVELOPMENT RULES
+Preserve approved TV, MOVIES, SERIES and SEARCH interfaces, playback and navigation. Reuse existing components and logo. No new neon design, unnecessary menus or regressions. Create a Git checkpoint first. Work autonomously wherever permissions allow. SPORT must feel native to PRETORIAN.
+
+3. GLOBAL ROTARY DESIGN
+Reuse the existing shared rotor, not a separate implementation. Arc extends from upper-left to lower-left screen corner, adapting to screen dimensions. Items physically move along the curved rail, not a vertical list. Text and icons remain upright, undistorted. Fixed central selector, approved medium proportions and selector designs, symmetric smooth lightweight dim-in/out. Selected 100%, neighbors approximately 55%, 25%, 9%, outermost toward zero; preserve approved implementation.
+
+4. RESPONSIVE PROPORTIONS
+Support 720p, 1080p, 4K, older Fire TV Stick, Android TV and Google TV, different densities. No cropped cards or text containers, distorted logos or stretched jerseys. Maintain safe margins, especially right edge. Efficient use of space, readable from couch, no oversized or tiny typography. Arc may reach corners but interactive content stays safe. Long titles reduce font proportionally, then controlled horizontal fade if necessary. Descriptions wrap vertically within bounds.
+
+5. SPORT MAIN ROTOR
+Search / My List / Live / Live Broadcasts / Upcoming / Finished / Settings. Use existing icons. LIVE is sporting events in progress; LIVE BROADCASTS is channels in user's playlists currently associated with live events. One active menu at a time; previous menu must not remain an interactive layer.
+
+6. LIVE
+Existing rotor, featured match at top, associated available channels, responsive match cards below. Featured match includes competition name/logo, teams, crests, jerseys when available, score, minute, status, broadcasts and important events. Example Real Madrid 2:1 Liverpool, 67', second half, three broadcasts — illustrative only.
+
+7. LIVE MATCH CARDS
+Four or eight complete cards depending on space; fewer if fewer events. Never force eight or crop any card. Competition logo, teams, crests, score, minute, LIVE and broadcast availability. Green only when matching playlist channel exists; neutral otherwise. Do not confuse external broadcaster listings with playback availability. LEFT/RIGHT between cards, UP/DOWN between rows/content, downward to reveal further matches. Preserve selection and scroll.
+
+8. DYNAMIC FEATURED MATCH
+On focus of another card, automatically update teams, crests, jerseys, score, minute, competition, events and channels. No extra detail screen required. Smooth partial updates, cached data, cancel obsolete requests; avoid repeated network calls during rapid navigation.
+
+9. MATCH EVENTS
+Football: goals, scorer, minute, own goals, penalty goals, missed penalties, yellow/red cards, substitutions, VAR, half-time, extra time, shootouts and final result. Compact recognizable icons; red for LIVE/red cards, yellow for yellow cards, green for confirmed channel availability, neutral completed status. Never fabricate missing events. Other sports use appropriate sport-specific data.
+
+10. ARTWORK
+Team crests, jerseys, competition/channel logos and match artwork. Investigate existing provider, Wikimedia Commons, official club/competition sources, TheSportsDB or other licensed services. Verify rights, API and caching restrictions; no blind Google Images scraping. Fallback: available jersey, crest, cached artwork, neutral team-colored placeholder. Preserve aspect ratio, no cropping/stretching. Cache where permitted.
+
+11. INTELLIGENT BROADCAST MATCHING
+Search complete locally indexed TV catalogue across all groups (German, Bosnian, Croatian, Serbian, English, international, sports and other groups). Never restrict to SPORT group. Use channel names/aliases, EPG IDs, programme titles/descriptions, event times, competitions, teams and external broadcaster information. Normalize prefixes/suffixes such as DE, RS, HR, BA, UK, HD, FHD, UHD, VIP, RAW, 4K. Match broadcaster aliases intelligently but do not assume all channels of one brand show same event. Prefer programme-level EPG evidence. Distinguish EPG-confirmed, broadcaster match without EPG confirmation, and no match. Never label uncertain matches confirmed.
+
+12. CHANNELS INSIDE LIVE MATCH DETAILS
+Show available channels directly in featured area: logo, recognizable name, quality and matching status. Compact proportional area, no large popup. Remote navigation directly from match to channels. Short OK immediately starts existing fullscreen player. Long OK adds/removes TV Favorites. BACK from fullscreen restores SPORT submenu, selected match/channel and scroll position, not TV homepage.
+
+13. LIVE BROADCASTS
+Dynamic list of channels associated with live events, not static sports channel list. LEFT existing rotor, CENTER responsive broadcast rows, RIGHT selected event details. Rows: channel logo/name, competition logo, match name, LIVE, score, minute, quality. Four to eight complete rows depending on space. Right panel updates automatically: competition, jerseys, crests, teams, score, status, events. UP/DOWN navigate, OK watch immediately, LONG OK add/remove Favorites, BACK one level. Multiple channels for same match shown separately. Exclude unrelated channels.
+
+14. UPCOMING
+Same design and proportions as LIVE. Competition, teams, crests, jerseys when available, date, local start time, scheduled broadcasters and availability. Chronological default. Focus updates featured information. Add/remove My List, set/remove reminder, inspect scheduled broadcasters. If unavailable show 'Broadcast information not available.' Automatically move event to LIVE when it starts.
+
+15. FINISHED
+LEFT rotor, CENTER completed event rows, RIGHT selected event details. Rows include competition logo/name, home/away crests and names, final score/status. Four to eight complete rows, scroll or paginate additional results. Right panel: competition, jerseys, crests, final score/status, Match Events, Lineups, Stats. Events include goals/cards/penalties; lineups include starters/substitutes; stats include possession, shots, shots on target, corners, fouls, cards where available. Never invent statistics. Support FT, AET, PEN; distinguish postponed/cancelled/abandoned from completed. Focus updates details automatically, no extra screen. Catch-up/replay only when genuinely available through existing provider system.
+
+16. SPORT MY LIST
+Save upcoming, live and completed events; display current status and update automatically. No duplicate events. Long OK removal. Persist across restarts. Separate from movies/series watchlists; channel Favorites use existing TV Favorites.
+
+17. SPORT SEARCH
+Strictly SPORT only: teams, competitions, events, available broadcasts and relevant channel names. Suggestions after 2–3 characters, progressively narrow, case-insensitive, partial names, common abbreviations, spelling correction and DID YOU MEAN. Last ten SPORT searches, oldest replaced, Clear Searches. Use local cache, no full remote request per keystroke. BACK dismisses keyboard without clearing query/results, restores focus; never require Next/Done. Reuse corrected search architecture.
+
+18. SPORT SETTINGS
+Existing rotor. Suggested functional settings: sports selection, preferred competitions, favorite teams, broadcasting preferences, reminders, live refresh, results history, data source, clear sports cache. Only expose implemented functionality, no placeholders. Existing app language, local timezone, no separate profile.
+
+19. DATA PROVIDER ARCHITECTURE
+Inspect repository for existing sports integration first. Evaluate TheSportsDB, API-Football, football-data.org or other legitimate APIs if needed. Check supported sports/competitions, scores, events, lineups, stats, fixtures, results, jerseys/logos, broadcasting data, rate limits, licensing, commercial restrictions, cost and authentication. Free providers may not support all features. Modular replaceable provider architecture. Never hardcode secrets in repo/APK. No paid subscriptions without authorization. Document unavailable credentials or paid dependencies and provide unavailable states.
+
+20. LOCAL CACHE AND PERFORMANCE
+Older Fire TV performance is priority. Reuse local playlist index; no playlist redownload on opening SPORT or full scan on each selection. Efficient indexes and cached broadcast associations. Cache events, fixtures, results, artwork, associations, details, search history, My List subject to provider restrictions. Background network/database work, never block UI thread. Avoid expensive blur, excessive animation, screen rebuilding, duplicate requests, repeated image downloads, unbounded caches and repeated scans. Partial live updates; refresh according to provider limits; reduce/pause when SPORT hidden. Fullscreen playback first.
+
+21. OFFLINE AND ERRORS
+No crashes for unavailable API, interrupted internet, incomplete data, missing logos/jerseys/EPG/broadcasters, rate limits or playlist changes. Show cached data when available and clearly mark stale information. Messages: No live events available; No matching channels found; Match information unavailable; Sports data temporarily unavailable. No fabricated scores or LIVE status.
+
+22. REMOTE NAVIGATION
+UP/DOWN vertical, LEFT/RIGHT horizontal and between areas, OK activate, LONG OK contextual actions, BACK exactly one level. Natural movement between rotor, cards, channels, match details, search controls, events, lineups and stats. No forced sequential focus order, traps, lost focus or hidden focusable elements. Restore last valid focus on return.
+
+23. IMPLEMENTATION ORDER
+Phase 1: inspect architecture, reusable components, playlist/EPG indexes, playback/Favorites; checkpoint.
+Phase 2: provider interface, event models, local/artwork caching, broadcast matching.
+Phase 3: rotor, Live, featured match, channel selection, Live Broadcasts, Upcoming, Finished.
+Phase 4: My List, Search, reminders, Settings, events, lineups, stats.
+Phase 5: fullscreen player, Favorites, catch-up, search, navigation and focus integration.
+Phase 6: functional, navigation, performance, regression and device compatibility tests.
+
+24. ACCEPTANCE CHECKLIST
+[ ] TV, MOVIES, SERIES unchanged; SEARCH intact.
+[ ] Existing shared rotor, corner-to-corner arc, items physically on rail, upright proportional text, dim-in/out, no neon.
+[ ] No cropped cards; responsive four/eight layouts; artwork aspect ratios preserved.
+[ ] Automatic featured updates, correct live scores/events.
+[ ] All playlist groups searched; uncertainty clearly distinguished.
+[ ] OK starts fullscreen; BACK restores SPORT and focus; long OK TV Favorites.
+[ ] Live Broadcasts relevant; Upcoming chronological; Finished final scores.
+[ ] Events/Lineups/Stats handle missing data.
+[ ] My List persists; category-specific search; ten history entries; Clear Searches.
+[ ] BACK dismisses keyboard preserving query; all remote directions natural; no traps or stacked menus.
+[ ] No fabricated data, exposed secrets or crashes when provider unavailable.
+[ ] Playback performance not degraded.
+
+25. FINAL BUILD AND REPORT
+Run automated and regression tests. Build private test APK. Create dedicated SPORT Git checkpoint and preserve approved checkpoints. Do not publish directly to Stable. Provide exact APK path, ADB install command, concise implementation report, external API dependencies, missing credentials and limitations. Do not claim physical hardware testing unless performed. Follow supplied visual references while preserving established design language.
+
+ONE MENU AT A TIME. ONE SHARED ROTARY SYSTEM. REMOTE-FIRST. PLAYBACK FIRST. NO CROPPING. NO UNNECESSARY MENUS. NO REGRESSIONS.
+SPORT MUST FEEL LIKE AN INTEGRAL PART OF PRETORIAN.

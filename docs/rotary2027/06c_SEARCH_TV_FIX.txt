@@ -1,0 +1,35 @@
+MEDIA CENTER / PRETORIAN — TARGETED SEARCH PATCH
+
+SCOPE
+The current Search implementation is approved except for TV result presentation and Suggestions D-pad navigation. Do not redesign Search, change the approved theme, modify Movies/Series poster layouts, or replace the working search engine, indexing, history, category scoping or voice search. Inspect current code first. Apply TV result presentation to both global Search with TV selected and TV-local Search. Apply the focus bug fix wherever the existing Suggestions component exhibits the same defect.
+
+FIX 1 — TV RESULTS: COMPACT CHANNEL LIST
+Replace the four large TV result cards with compact horizontal channel rows. The four-poster limit belongs to Movies and Series, not TV channels. Use one column for small result sets; use two columns for larger sets when the available width permits readable channel names and metadata. Fall back to one column on narrow layouts. Determine row capacity from measured available height, existing typography and safe margins. Fill the available screen with complete rows; never clip a row at the viewport boundary. Allow vertical scrolling through every result, using lazy rendering and stable channel IDs. Maintain deterministic ordering and predictable spatial focus between columns. Do not introduce an arbitrary result cap.
+
+Each row contains a consistent logo frame, actual channel name and actual playlist group/category. Preserve provider logos with contain scaling, no stretching or cropping. Reuse the approved channel-logo fallback pipeline; no empty artwork frames. Use a tasteful generated channel identity when a logo is unavailable. Optional current EPG title at the far right only when real data exists and there is enough space. Do not fetch EPG synchronously or sacrifice channel-name readability to show it. Hide optional EPG when space is insufficient. Preserve existing search relevance, result counts and category isolation. Use the existing colors, typography, subtle translucent surfaces and approved focus border. No neon or new visual language. This result list is intentionally a list, not a poster grid or a new rotor.
+
+Short OK on a channel: immediately open the existing channel playback route. BACK from playback restores query, result scroll position and focused channel. Long OK: show the existing contextual action for Add to Favorites or Remove from Favorites according to actual membership. Use existing favorites persistence and stable playlist/channel identity. Long press must not also trigger short-press playback. BACK dismisses the context menu and restores focus. Update favorite state immediately after successful action.
+
+FIX 2 — SUGGESTIONS FOCUS GRAPH
+Current observed defect: suggestions are difficult to reach directly from the search input or result area; navigation detours through Clear Search and Voice Search. Inspect focus requesters, focus groups, lazy-list focus restoration and key-event handlers. Implement explicit spatial focus relationships where automatic focus search fails.
+- Search field DOWN -> nearest visible suggestion, if present; otherwise first/nearest result.
+- Suggestion UP -> corresponding search header control or search field.
+- Suggestion DOWN -> nearest result in the column below.
+- Top visible result row UP -> nearest suggestion, or search header if no suggestions exist. Within the list, UP/DOWN move naturally through rows.
+- LEFT/RIGHT -> adjacent visible suggestion or result column as appropriate. Header controls remain reachable directly. Do not force traversal through unrelated controls.
+- OK on a suggestion applies the suggested query using the existing search pipeline, refreshes results and retains valid focus. Do not require keyboard Next to activate suggestions.
+- While the system IME is open, first BACK dismisses only the IME, preserves query and results, and restores app focus. Next BACK follows existing one-level navigation. Never clear search implicitly. Test Fire TV and Android TV keyboard behavior; do not intercept system IME directional keys in a way that breaks typing.
+- Handle zero suggestions, zero results, asynchronous updates, disappearing focused items, and changing result counts without focus traps or crashes. Keep focus on the same stable item when possible, otherwise choose a nearby valid target.
+
+ACCEPTANCE TESTS
+1. TV query 'den' and other large result sets: compact scrollable rows, one/two columns as space permits, no cropped rows, accurate counts, actual logos/names/groups.
+2. One result, a few results, many results, missing logos, long channel names, absent EPG: readable and consistent.
+3. Navigate directly Search -> Suggestions -> Results and back with D-pad, without Clear Search/Voice detours.
+4. Select suggestion with OK; verify updated query and results.
+5. Open keyboard, type, BACK without Next; verify keyboard closes and query remains.
+6. Short OK plays channel; BACK restores search state. Long OK adds/removes favorite without starting playback; verify persistence.
+7. Test global TV search and TV-local search. Regression-test Movies, Series, Sport and Settings search; preserve their approved presentation and behavior.
+8. Test on actual Fire TV/Android TV where available. Report untested device behavior explicitly.
+
+DELIVERY
+Make the smallest targeted patch. Build and run relevant tests. Report modified files, test results and any unresolved issue. Do not claim device verification without evidence. Keep current private build/release workflow; do not publish a release. No unrelated refactoring.

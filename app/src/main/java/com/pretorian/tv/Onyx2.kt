@@ -143,7 +143,17 @@ fun OnyxSearch(nav: Nav) {
         if (h is Hit.Ch) chMenu = h.ch else pick = h
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val sScope = androidx.compose.runtime.rememberCoroutineScope()
+    // ROTARY 2027 Smart Search (spec 06/06c): the five categories on the shared rotor on the left (not inside a section search)
+    Row(Modifier.fillMaxSize()) {
+    if (only == null) Box(Modifier.fillMaxWidth(.27f).fillMaxHeight()) {
+        val scopes = listOf(RotorItem("tv", tr("TV"), R.drawable.lc_tv), RotorItem("vod", tr("Filmovi"), R.drawable.lc_film),
+            RotorItem("series", tr("Serije"), R.drawable.lc_layers), RotorItem("sport", tr("Sport"), R.drawable.lc_trophy),
+            RotorItem("settings", tr("Postavke"), R.drawable.lc_settings))
+        Rotor(scopes, SearchScope.cur, onSelect = { SearchScope.cur = it.id; SearchMem.open = it.id }, autoFocus = false, rowsWidth = .80f,
+            onActivate = { sScope.launch { fr.tryFocus() } }, onRight = { sScope.launch { fr.tryFocus() }; true })
+    }
+    Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // the big search field, with the microphone
         Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(52.dp).clip(Pill).background(C.Rail).border(1.dp, C.Line, Pill),
             verticalAlignment = Alignment.CenterVertically) {
@@ -198,8 +208,10 @@ fun OnyxSearch(nav: Nav) {
             onMenu = { longOk(it) },
             onSport = { e -> val ch = (e.channels + e.ai + e.maybe).firstOrNull(); if (ch != null) playMatch(nav, e, ch) else nav.push(Screen.Sports) },
             onSetting = { h -> SettingsNav.section = h.id; nav.push(Screen.Settings) },
-            modifier = Modifier.fillMaxWidth().weight(1f).padding(bottom = 8.dp), only = only)
+            modifier = Modifier.fillMaxWidth().weight(1f).padding(bottom = 8.dp), only = only,
+            onSuggest = { t -> q = t; query = t; SearchHistory.add(t) })
         if (busy) T(tr("učitavam…"), 11.sp, C.Muted)
+    }
     }
     pick?.let { h -> HitActions(h, nav) { pick = null } }
     chMenu?.let { c ->

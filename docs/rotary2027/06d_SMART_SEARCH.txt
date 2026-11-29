@@ -1,0 +1,70 @@
+PRETORIAN / MEDIA CENTER — ROTARY 2027
+SMART SEARCH SYSTEM — FULL IMPLEMENTATION INSTRUCTIONS FOR CODEX
+
+1. SCOPE AND REGRESSION PROTECTION
+Implement the complete Search system described below. Preserve all approved TV, Movies, Series, playback, rotor geometry, default M sizing, navigation and visual styling outside Search. Do not redesign unrelated screens. Use the supplied approved screenshots as visual references, not as literal data or new branding. Keep the existing application logo, colors, typography and two approved selector styles. Do not introduce neon arcs, new themes or extra menus. Work autonomously within available permissions. Do not publish a Stable release; produce a private test checkpoint.
+
+2. ONE SHARED SEARCH ENGINE — STRICT CATEGORY ISOLATION
+Build one reusable search engine and shared UI with an explicit required category scope: TV, MOVIES, SERIES, SPORT, SETTINGS. Never implement ALL SEARCH, mixed-category results or cross-category suggestions. In main SEARCH, show these five categories on the existing rotor; selecting one activates that scope. Search launched directly from Movies searches only Movies; likewise Series, TV, Sport and Settings. Direct section search must remain locked to that section. Changing scope in main Search may retain the query but must immediately replace results and suggestions with those from the new scope. Cancel or ignore stale results from previous scopes. Search the entire indexed catalog within the active scope, not just the currently loaded group or visible page. Preserve existing provider and playlist visibility restrictions.
+
+3. AUDIT LAST STABLE BEFORE IMPLEMENTATION
+Locate the actual last approved Stable tag/commit/checkpoint and inspect its playlist import, persistent catalog storage, indexing, search and refresh code. The owner recalls that Stable downloaded the complete playlist during initial setup and stored it locally, making searches instant. Verify this against source rather than assuming the implementation details. Reuse proven components wherever compatible with Rotary 2027. Report the exact Stable reference and files inspected, what was reused, and any necessary migration or replacement. If Stable cannot be located, report that limitation and implement equivalent behavior without inventing findings.
+
+4. PERSISTENT LOCAL CATALOG AND INSTANT SEARCH
+During initial playlist setup/import, retrieve the complete available catalog for supported providers, including TV, Movies, Series and Sport where applicable. Persist searchable metadata and indexes on disk. Do not download video streams or every poster. Index Settings locally from the actual settings navigation registry. Use stable IDs, category, title, normalized title, aliases and relevant metadata. Avoid per-keystroke network requests. Restore the index after restart; refresh it when playlists are added, updated or removed. Handle partial failures, stale data and offline use. Do not expose deleted entries or another playlist's restricted content. Use atomic updates where practical. Distinguish indexing/loading, empty query, no results and errors. Never display Nothing found while the relevant catalog is still being indexed. Keep UI responsive on older Fire TV hardware; use background work, bounded queries, paging, asynchronous cached artwork and cancellation of obsolete searches. Target local result latency below 100 ms where practical; measure rather than claim it. Avoid loading the entire catalog into UI memory.
+
+5. INTELLIGENT LIVE SEARCH
+Start searching automatically after two meaningful characters. Update results as each character is added or removed, without requiring Enter, Next or keyboard submission. Match case-insensitively, normalize diacritics and whitespace, support partial words, multi-word queries and common punctuation differences. Rank exact titles first, then prefix/token matches, then substring and relevant fuzzy matches. Use bounded fuzzy matching to handle typos without flooding results. Examples: Mat -> Matrix; Matrx -> Matrix; Discovry -> Discovery; Interstelar -> Interstellar; Playbak -> Playback; Zeljko -> Željko. Examples are illustrative, not hardcoded catalog entries. All matches must remain inside the active category.
+
+6. AUTOCOMPLETE AND DID YOU MEAN
+Display up to 3–4 relevant selectable title suggestions beneath the search field, updated live from the local index. Provide a selectable Did you mean? correction when confidence is sufficient. Do not silently overwrite the query or force a correction. Exact matches take priority. Selecting a suggestion fills the query and refreshes results; selecting a result opens the actual content. Suggestions must work with the TV remote independently of Gboard or other system keyboards. No external AI, Google API or external search service is needed. Do not transmit search queries outside the device for autocomplete or typo correction.
+
+7. VISUAL LAYOUT AND ROTOR
+Use the supplied Search sketches as the approved design direction, while retaining the existing production Rotary 2027 palette and components. Main Search has the five category options on the left rotor and the search field, suggestions, history and results on the right. Direct category Search uses the same search experience with its category locked. Reuse the existing shared rotor: arc enters the upper-left screen corner and exits the lower-left corner, fixed central selector, items genuinely move along the curved rail, smooth symmetric dim-in/dim-out, upright text and icons (no twisting), proportional default M sizing. Do not substitute a straight vertical list with a decorative arc. Use responsive screen-relative geometry and safe content margins. Decorative arc may reach the corners; text and interactive controls must not be clipped. Keep one menu at a time. Avoid unnecessary overlays and nested dialogs. Preserve the existing approved selection styles.
+
+8. VISUAL SEARCH RESULTS
+Show actual visual results below suggestions. MOVIES and SERIES: original 2:3 posters, title and year where available. Fit up to four posters in a single row when space permits, fewer when necessary; never squeeze, stretch or crop artwork to force four. Center short result sets where consistent with existing layout. Reuse approved poster styling and focus indication. For more results, reuse the approved four-poster paging behavior: LEFT/RIGHT within the page, UP/DOWN between result pages where applicable, with clear access to other Search controls at boundaries. Provide result count and unobtrusive page indicators when needed. TV: proportional channel logos, channel names and channel numbers when available. SPORT: appropriate channel logo or sports artwork and title. SETTINGS: setting icon, label and readable destination path. Use existing artwork fallback and cache system; no blank artwork, fake posters or fabricated metadata. Keep long labels readable with proportional sizing and graceful truncation/fade where needed. Do not let results extend beyond safe margins.
+
+9. RESULT ACTIVATION AND LONG OK
+Short OK on TV result opens the corresponding channel in the existing TV flow. Movies opens existing movie details; Series opens existing series details; Sport opens its corresponding existing content destination. Settings must deep-link to the exact matching setting, not just the Settings home screen: e.g. Playback -> Settings / Playback. Preserve the Search query, scope, result page and focus when returning from a destination. Long OK on TV channel offers Add to Favorites or Remove from Favorites according to current state. Long OK on Movies/Series offers Add to My List or Remove from My List. Reuse existing favorites/My List persistence and action components. Update state immediately after a successful operation; avoid duplicate entries. Do not trigger short OK after a recognized long press. For Sport use existing supported actions only; do not invent unsupported favorites functionality. Settings results need no favorites menu.
+
+10. BACK AND SYSTEM KEYBOARD — CRITICAL BUG FIX
+Current Fire TV behavior: BACK while the system keyboard is visible may move focus to Previous rather than dismiss the keyboard; the user must press Next before returning to results. Fix this. First BACK dismisses only the keyboard, without clearing the query, scope, results or history. Restore meaningful focus to Search. Subsequent BACK returns one navigation level at a time. If a result action menu is open, BACK closes that menu first. Returning from a result restores the previous Search state. Never require Next or Enter merely to dismiss the keyboard. Inspect actual Android/Fire OS IME and key handling; avoid double consumption of BACK or interference with normal text editing. Test on the real Fire TV device as well as Android TV. If a platform limitation prevents the desired behavior, document it with evidence and implement the best supported alternative rather than claiming success.
+
+11. REMOTE-FIRST FOCUS NAVIGATION
+All actionable controls must be reachable using UP, DOWN, LEFT, RIGHT and OK: category rotor, search field, clear button, suggestions, history, results and supported actions. Do not force a sequential focus chain or require keyboard submission to reach results. Directional focus should follow spatial layout; preserve intuitive transitions between rotor and right panel, suggestions and results, and result pages. Define deterministic boundary behavior so paging does not trap focus or make the search field unreachable. No focus traps, dead ends, unexpected jumps or off-screen focus. Restore focus after keyboard dismissal, category changes, data updates and return from details. Keep existing remote conventions and one-step BACK behavior. Do not steal focus while live results update.
+
+12. RECENT SEARCHES AND CLEAR CONTROLS
+Persist the last 10 meaningful searches locally across restarts. Store query and category together. New searches go first; when an eleventh is added, remove the oldest. Deduplicate identical normalized query/category combinations and move reused entries to the top. Do not save every intermediate keystroke: record a meaningful committed search, suggestion selection or result activation. Show history relevant to the active scope; never execute a different category's query as mixed search. Selecting history restores its query and runs Search in its allowed scope. Provide a clearly focusable Clear Search button to empty the current query without deleting history, and Clear Search History / Clear Searches to erase stored history. Use the existing simple confirmation pattern for destructive history clearing if needed. Keep category and navigation state intact. No cloud sync required.
+
+13. IMPLEMENTATION ORDER
+A. Inspect Stable and current Search code; identify shared components and regression boundaries.
+B. Implement or reuse persistent catalog/index and category-scoped search API.
+C. Add live matching, ranking, autocomplete and typo correction.
+D. Integrate shared Search UI and visual results with existing rotor and artwork components.
+E. Implement destination routing, long OK actions, history and clear controls.
+F. Fix keyboard BACK and directional focus; validate all entry points.
+G. Run builds, automated tests where available, and device checks; produce private checkpoint APK.
+
+14. ACCEPTANCE TESTS
+[ ] All five main Search scopes return only their own category.
+[ ] Direct TV/Movies/Series/Sport/Settings Search cannot leak another category.
+[ ] Search finds content outside the currently visible group/page.
+[ ] Complete local catalog survives restart; search works offline after successful indexing.
+[ ] Playlist refresh/removal updates results without stale or restricted entries.
+[ ] Two characters trigger live results; rapid typing/deletion and scope changes do not show stale results.
+[ ] Exact, partial, case-insensitive, diacritic and typo examples behave correctly.
+[ ] Autocomplete and Did you mean are selectable and category-scoped.
+[ ] Posters/logos are proportional, uncropped, cached and have valid fallbacks; no more than four posters per row.
+[ ] All controls and result pages are reachable by remote in four directions.
+[ ] BACK dismisses keyboard without Next and preserves query/results; subsequent BACK goes one level back.
+[ ] Result routing opens the correct destination, including exact Settings deep links.
+[ ] Long OK toggles Favorites/My List correctly without also opening content.
+[ ] Returning from a destination restores Search state and focus.
+[ ] History persists, deduplicates, retains only ten entries and can be cleared independently of query.
+[ ] Rotor follows existing corner-to-corner geometry, M proportions and animated fade; no neon or straight-list replacement.
+[ ] Test older Fire TV, Android TV and available screen sizes/resolutions; report actual tested configurations.
+[ ] Approved TV, Movies, Series, playback and other menus remain unchanged and functional.
+
+15. FINAL DELIVERY
+Provide a concise implementation report, exact Stable reference inspected, changed files, tests run and results, measured search performance where available, unresolved limitations, checkpoint commit and exact APK path. Provide the ADB installation command for the existing test device 192.168.178.125:5555 using the actual generated APK path. Do not claim unperformed device tests. Do not publish Stable. Stop after the Search checkpoint so the owner can test it before the next task.
