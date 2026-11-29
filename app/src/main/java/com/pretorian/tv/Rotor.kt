@@ -162,9 +162,9 @@ fun Rotor(
     onLong: ((RotorItem) -> Unit)? = null,
     onRight: (() -> Boolean)? = null,
     onLeft: (() -> Boolean)? = null,
-    side: (@Composable BoxScope.(RotorItem) -> Unit)? = null,
     /** channel lists (owner reference LISTA_KANALA): round logos and a round selector around the centred logo */
     round: Boolean = false,
+    side: (@Composable BoxScope.(RotorItem) -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
     val ctx = androidx.compose.ui.platform.LocalContext.current
