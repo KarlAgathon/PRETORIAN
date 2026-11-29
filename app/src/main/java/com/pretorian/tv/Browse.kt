@@ -67,7 +67,7 @@ fun TwoColBrowser(
         rows.map { r ->
             RotorItem(r.id, tr(r.title), icon = if (r.ch == null) r.icon else null, value = listOfNotNull(r.badge, r.count).joinToString("  ").ifBlank { null },
                 chevron = r.count == null && r.badge == null,
-                lead = r.ch?.let { c -> { d: androidx.compose.ui.unit.Dp -> Box(Modifier.size(d * 1.25f, d)) { ChannelLogo(c.logo, c.name) } } })
+                lead = r.ch?.let { c -> @Composable { d: androidx.compose.ui.unit.Dp -> Box(Modifier.size(d * 1.25f, d)) { ChannelLogo(c.logo, c.name) } } })
         }
     }
     val byId = remember(rows) { rows.associateBy { it.id } }

@@ -304,6 +304,7 @@ fun RotorSeparator(modifier: Modifier) = Canvas(modifier) {
 }
 
 /** centred scrolling: the focused element always comes to the vertical middle — the fixed selector line of the rotor */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 object CenterBring : androidx.compose.foundation.gestures.BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = offset + size / 2f - containerSize / 2f
 }
@@ -313,6 +314,7 @@ object CenterBring : androidx.compose.foundation.gestures.BringIntoViewSpec {
  * the same arc on the left, the focused control always scrolled to the middle, the others fading toward both ends,
  * the page title in small capitals top-right. [content] gets the padding that lets the first and last control reach the middle.
  */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun RotaryFrame(modifier: Modifier = Modifier, title: String? = null, widthFraction: Float = .64f,
                 content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit) {
