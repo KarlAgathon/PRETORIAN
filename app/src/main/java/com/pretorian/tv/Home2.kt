@@ -212,11 +212,12 @@ fun HomeV2(nav: Nav) {
     // ---- upper row: Continue Watching (one card per series), else the newest films of the catalogue
     val p = remember { Store.active(ctx) }
     val cont = remember(Watch.rev) {
-        Watch.continueList(ctx).filter { !ContinueHidden.hidden(it.url, it.ts) }.distinctBy { it.series ?: it.url }.take(12)
+        // owner 29.11.: Home shows no rows any more (nothing is loaded for them); Continue Watching lives in Movies / Series
+        emptyList<Progress>()
     }
     val newest by produceState(emptyList<CatalogDb.Row>(), p?.id, Import.finished, cont.isEmpty(), Parental.rev) {
-        value = if (p == null || cont.isNotEmpty()) emptyList() else withContext(Dispatchers.IO) {
-            val rows = CatalogDb.newest(p.id, "vod", 40)
+        value = if (true) emptyList() else withContext(Dispatchers.IO) {
+            val rows = CatalogDb.newest(p!!.id, "vod", 40)
             val ok = Parental.catalog(p, "vod", rows.map { JSONObject().put("c", it.c).put("n", it.n).put("id", it.id) }).map { it.optString("id") }.toSet()
             rows.filter { it.id in ok }.take(12)
         }
@@ -226,10 +227,10 @@ fun HomeV2(nav: Nav) {
     val upperTitle = if (cont.isNotEmpty()) "Nastavi gledati" else "Nedavno dodani filmovi"
 
     // ---- lower row: recently watched channels (max 10), else the newest channels of the playlist
-    val recent = remember(Recent.rev) { Recent.list().map { it.ch to it.pid }.distinctBy { it.first.url }.take(10) }
+    val recent = remember(Recent.rev) { emptyList<Pair<Channel, String?>>() }
     val newCh by produceState(emptyList<Channel>(), p?.id, recent.isEmpty(), Parental.rev) {
-        value = if (p == null || recent.isNotEmpty()) emptyList() else try {
-            val all = Repo.allChannels(p).filter { !isSeparatorName(it.name) }
+        value = if (true) emptyList() else try {
+            val all = Repo.allChannels(p!!).filter { !isSeparatorName(it.name) }
             if (all.isNotEmpty() && all.all { it.id.toLongOrNull() != null }) all.sortedByDescending { it.id.toLong() }.take(10) else all.reversed().take(10)
         } catch (_: Exception) { emptyList() }
     }
@@ -262,42 +263,9 @@ fun HomeV2(nav: Nav) {
             onLong = { ri -> items.first { n -> n.label == ri.id }.let { if (it.badge > 0 && it.kind != null && it.kind != "system") clear = it } },
             title = "MEDIA CENTER", rowsWidth = .26f,  // i18n-ignore
             focusRequester = rotorFr, autoFocus = false,
-            onRight = { enterContent() },
-        ) {
-            // ---- the Home rows on the right of the rotor
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                val w = maxWidth; val mh = maxHeight; val gap = 14.dp
-                val pw = (w - gap * 3) / 4
-                val ph = (pw * 1.5f).coerceAtMost(maxHeight * (if (showLower) .52f else .80f))
-                val pwFit = ph / 1.5f
-                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
-                    if (showUpper) {
-                        HomeRowHead(upperTitle) { rowsMenu = true }
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                            items(cards.size, key = { "c" + it + cards[it].title }) { i ->
-                                val c = cards[i]; val k = "card:$i"
-                                HomePoster(c, Modifier.width(pwFit).height(ph).focusProperties { if (i == 0) left = rotorFr }, k, fr(k),
-                                    { openHomeCard(ctx, nav, c.pr, c.row) }, { menu = it })
-                            }
-                        }
-                    }
-                    if (showLower) {
-                        HomeRowHead(lowerTitle) { rowsMenu = true }
-                        val th = (mh * .16f).coerceIn(56.dp, 110.dp); val tw = th * 1.45f
-                        val list = tiles.map { it.first }
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            items(tiles.size, key = { "t" + tiles[it].first.url }) { i ->
-                                val ch = tiles[i].first; val k = "tile:$i"
-                                Focusable(onClick = { HomeMem.key = k; playChannels(nav, list, i) }, onFocus = { HomeMem.key = k },
-                                    onMenu = { HomeMem.key = k; chMenu = ch to recent.isNotEmpty() }, focusRequester = fr(k),
-                                    shape = Rnd(10.dp), normal = Rot.Sel.copy(alpha = .55f), focused = Rot.Sel, focusBorderColor = Rot.SelLine,
-                                    borderColor = Color(0x22FFFFFF), zoom = 1f,
-                                    modifier = Modifier.width(tw).height(th).focusProperties { if (i == 0) left = rotorFr }) { _ -> HomeTile(ch) }
-                            }
-                        }
-                    }
-                }
-            }
+        ) { ri ->
+            // owner (29.11.): Home shows nothing but the rotor — the centred section, big, on the right; content only inside a section
+            RotorInfo(ri.icon, ri.label, null, tr("OK · Otvori"))
         }
         HomeStatus(nav, Modifier.align(Alignment.BottomEnd).padding(end = 40.dp, bottom = 22.dp).height(30.dp))
     }
