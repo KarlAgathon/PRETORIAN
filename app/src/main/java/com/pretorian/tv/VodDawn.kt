@@ -287,84 +287,29 @@ private fun VodGalleryBody(title: String, icon: Int, items: Load<List<VItem>>, m
     // one open per 1.5 s, whether it came from Watch or from a double OK: never two views from one gesture
     fun openOnce() { val now = System.currentTimeMillis(); if (now - lastOpen > 1500) { lastOpen = now; shown.open(nav) } }
     LaunchedEffect(toWatch) { if (toWatch > 0) { delay(30); watchFr.tryFocus() } }
-    Box(Modifier.fillMaxSize()) {
-        // the confirmed title's landscape picture: its own 16:9 shape on the right (never a cropped portrait poster), fading into graphite
-        (meta?.backdrop ?: pi?.backdrop?.takeIf { it.isNotBlank() })?.let { bd ->
-            Box(Modifier.align(Alignment.TopEnd).fillMaxWidth(0.62f).aspectRatio(16f / 9f)) {
-                androidx.compose.animation.Crossfade(bd, label = "bd", animationSpec = androidx.compose.animation.core.tween(350)) { img ->
-                    OnyxImage(img, "bd:" + img, Modifier.fillMaxSize(), maxW = 1280, scale = ContentScale.Fit, highQuality = true, wide = true)
-                }
-                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to GRAPHITE, 0.35f to GRAPHITE.copy(alpha = 0.55f), 0.7f to GRAPHITE.copy(alpha = 0f))))
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.40f to GRAPHITE.copy(alpha = 0f), 1f to GRAPHITE)))
-            }
-        }
-        Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 4.dp)) {
-            // upper part: the confirmed title — only as tall as its content
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                T(titleCase(meta?.title ?: cleanTitle(shown.name).first), 30.sp, Color.White, FontWeight.Bold, maxLines = 1, modifier = Modifier.widthIn(max = 760.dp))
-                val facts = listOfNotNull(meta?.year?.take(4) ?: pi?.year?.take(4) ?: cleanTitle(shown.name).second, meta?.runtime ?: pi?.duration?.ifBlank { null },
-                    translated(meta?.genres ?: pi?.genre)?.split(", ")?.take(2)?.joinToString(" · "))
-                if (facts.isNotEmpty()) T(facts.joinToString("  •  "), 14.sp, Silver.TextSoft)  // i18n-ignore
-                T(translated(meta?.overview ?: pi?.plot?.ifBlank { null }) ?: "", 14.sp, Color(0xFFDDE1E6), maxLines = 2, modifier = Modifier.widthIn(max = 640.dp))
-                val dir = meta?.people?.firstOrNull { it.role == "Režija" }?.name ?: pi?.director?.trim()?.ifBlank { null }
-                val cast = meta?.people?.filter { it.role != "Režija" && it.role != "Autor" }?.take(3)?.joinToString(", ") { it.name }?.ifBlank { null }
-                    ?: pi?.cast?.split(',')?.map { it.trim() }?.filter { it.isNotBlank() }?.take(3)?.joinToString(", ")?.ifBlank { null }
-                val credits = listOfNotNull(cast?.let { tr("Glumci") + ": " + it }, dir?.let { tr("Režija") + ": " + it })
-                if (credits.isNotEmpty()) T(credits.joinToString("   ·   "), 13.sp, Silver.TextSoft, maxLines = 1, modifier = Modifier.widthIn(max = 760.dp))  // i18n-ignore
-                Spacer(Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    HeroBtn("Gledaj", R.drawable.lc_play, primary = true, fr = watchFr) { openOnce() }
-                    HeroBtn("Trailer", R.drawable.ic_trailer_red, colored = true) { openTrailer(ctx, shown.name, meta?.trailerKey) }
-                    val on = remember(MyList.rev, shown.id) { MyList.has(shown.kind, shown.id) }
-                    HeroBtn(if (on) "Na mojoj listi" else "Moja lista", if (on) R.drawable.lc_check else R.drawable.lc_plus) { myListToggle(ctx, shown) }
-                    Spacer(Modifier.weight(1f))
-                    T("${focusIdx + 1} / ${list.size}", 14.sp, Silver.TextSoft, modifier = Modifier.align(Alignment.Bottom))  // i18n-ignore
-                }
-            }
-            // lower part (BUG 02B / 03A): the poster size comes from the height that is really left, so one whole row
-            // (poster, title, focus border) always fits; the grid is exactly one row tall and every ▲ ▼ glides a whole row
-            // into the same place — never a half row, never a poster under the hints
-            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-                val gap = 18.dp
-                val padV = 14.dp
-                val titleH = 30.dp
-                val byWidth = (maxWidth - gap * (cols - 1)) / cols * 1.5f
-                val posterH = minOf(byWidth, maxHeight - padV * 2 - titleH).coerceAtLeast(90.dp)
-                val posterW = posterH / 1.5f
-                val cellH = posterH + titleH
-                val padPx = with(androidx.compose.ui.platform.LocalDensity.current) { padV.toPx() }
-                val spec = remember(padPx) { RowSnap(padPx) }
-                // BUG 07: the grid is two rows tall but only the first is shown, so the next row is always ready (▼ never waits
-                // for it to be built); held keys are paced (≈150 ms, then ≈100 ms) and extra repeats are dropped, so nothing
-                // queues up and the movement stops the moment the key is released
-                var lastMove by remember { mutableStateOf(0L) }
-                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides spec) {
-                  Box(Modifier.fillMaxWidth().height(cellH + padV * 2).clipToBounds()) {
-                    LazyVerticalGrid(GridCells.Fixed(cols), state = gs, modifier = Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).height(cellH * 2 + padV * 4).focusRestorer()
-                        .onPreviewKeyEvent { e ->
-                            val dir = e.key == Key.DirectionUp || e.key == Key.DirectionDown || e.key == Key.DirectionLeft || e.key == Key.DirectionRight
-                            if (!dir || e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                            val now = System.currentTimeMillis()
-                            val rep = e.nativeKeyEvent.repeatCount
-                            if (rep == 0) { lastMove = now; return@onPreviewKeyEvent false }
-                            val gapMs = if (rep < 8) 150 else 100
-                            if (now - lastMove < gapMs) return@onPreviewKeyEvent true
-                            lastMove = now; false
-                        },
-                        horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(padV * 2),
-                        contentPadding = PaddingValues(top = padV, bottom = cellH + padV * 3)) {
-                        itemsIndexed(list, key = { _, it -> it.id + it.url }) { i, it ->
-                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                                PosterCell(it, Modifier.width(posterW).height(cellH), posterH, if (i == start) fr else null, onFocus = { mem[key] = i; focusIdx = i }) {
-                                    // BUG 09: a second OK on the same poster within ~400 ms = Watch (opens the title's view), once
-                                    val now = System.currentTimeMillis()
-                                    if (shown == it && now - lastPosterOk < 400) { lastPosterOk = 0L; openOnce() }
-                                    else { lastPosterOk = now; mem[key] = i; mem[key + ":c"] = i; shown = it; toWatch++ }
-                                }
-                            }
+    @Suppress("UNUSED_VARIABLE") val unusedHero = Triple(meta, pi, cols)
+    // ROTARY 2027 (owner 29.11., reference MOVIES_POSTERS): only the category name with its count and big posters,
+    // four in a row; the rows glide; OK on a poster opens the title (no hero, no Watch / Trailer buttons here)
+    Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 4.dp)) {
+        T(title + " (" + list.size + ")", 28.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)  // i18n-ignore
+        Spacer(Modifier.height(14.dp))
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            val c4 = 4
+            val gap = 20.dp
+            val titleH = 30.dp
+            val byWidth = (maxWidth - gap * (c4 - 1)) / c4 * 1.5f
+            val posterH = minOf(byWidth, (maxHeight - gap) / 2 - titleH).coerceAtLeast(120.dp)
+            val posterW = posterH / 1.5f
+            val g4 = androidx.compose.foundation.lazy.grid.rememberLazyGridState(initialFirstVisibleItemIndex = (start / c4) * c4)
+            LazyVerticalGrid(GridCells.Fixed(c4), state = g4, modifier = Modifier.fillMaxSize().focusRestorer(),
+                horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap),
+                contentPadding = PaddingValues(top = 10.dp, bottom = maxHeight / 2)) {
+                itemsIndexed(list, key = { _, it -> it.id + it.url }) { i, it ->
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                        PosterCell(it, Modifier.width(posterW).height(posterH + titleH), posterH, if (i == start) fr else null, onFocus = { mem[key] = i; focusIdx = i }) {
+                            mem[key] = i; mem[key + ":c"] = i; shown = it; openOnce()
                         }
                     }
-                  }
                 }
             }
         }
