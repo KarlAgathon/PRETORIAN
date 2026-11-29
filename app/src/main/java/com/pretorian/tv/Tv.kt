@@ -579,8 +579,10 @@ private fun TvList(nav: Nav) {
             // ◀ from the preview or the options comes back to the same channel, never to the one that happens to sit beside them
             Box(Modifier.weight(0.46f).fillMaxHeight().focusRestorer().focusGroup().padding(vertical = 4.dp)) {
                 if (g != null) key(g.key, st.rev) {
+                    Box(Modifier.fillMaxSize().rotaryFade()) { CenterFocus {
                     ChannelList(g, nav, st.gate, rows, enterTick, onFocusCh = { focusedCh = it; ChannelHealth.focus(it.url) },
                         onBackToGroups = { PreviewSel.ch = null; Preview.stop(); backToGroups() }, onChanged = { st.rev++ }, focusOnStart = true)
+                    } }
                 }
             }
             // one fixed layout for every channel (approved): picture, programme box and icons are always the same size
@@ -802,7 +804,9 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                         },
                         state = cState,
                         verticalArrangement = Arrangement.spacedBy(4.dp),
-                        contentPadding = PaddingValues(bottom = 30.dp)
+                        // ROTARY 2027: room above and below so the focused channel can sit in the middle
+                        contentPadding = PaddingValues(top = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * .30f).dp,
+                            bottom = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * .34f).dp)
                     ) {
                         itemsIndexed(list, key = { _, ch -> "${ch.pid}|${ch.id}|${ch.url}" }) { i, ch ->
                             val ovr = remember(ch.pid, g.pid) { Ovr(ctx, ch.pid.ifBlank { g.pid ?: Store.active(ctx)?.id ?: "" }) }

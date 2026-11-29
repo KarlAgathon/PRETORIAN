@@ -533,7 +533,10 @@ fun DawnSearchResults(
                 else -> tv
             }
             if (rows.isEmpty()) { T("Ništa nije pronađeno", 15.sp, C.Soft); return@Column }
-            androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // ROTARY 2027: the focused result sits in the middle, the others fade toward both ends
+            val half = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * .26f).dp
+            CenterFocus { androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize().rotaryFade(), verticalArrangement = Arrangement.spacedBy(6.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(top = half, bottom = half)) {
                 items(rows.size) { i ->
                     val r = rows[i]
                     Focusable(onClick = { if (r is Hit) onHit(r) else if (r is SportEvent) onSport(r) else if (r is SettingHit) onSetting(r) }, onMenu = { if (r is Hit) onMenu(r) },
@@ -571,7 +574,7 @@ fun DawnSearchResults(
                         }
                     }
                 }
-            }
+            } }
         }
     }
 }

@@ -341,3 +341,18 @@ fun RotaryFrame(modifier: Modifier = Modifier, title: String? = null, widthFract
         }
     }
 }
+
+/** fade toward both ends (100 % in the middle), for lists that scroll their focused row to the middle */
+fun Modifier.rotaryFade(): Modifier = this.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = .10f), .22f to Color.Black.copy(alpha = .35f), .38f to Color.Black.copy(alpha = .7f),
+            .5f to Color.Black, .62f to Color.Black.copy(alpha = .7f), .78f to Color.Black.copy(alpha = .35f), 1f to Color.Black.copy(alpha = .10f)),
+            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+    }
+
+/** lists inside [content] keep their focused row in the middle (the rotor's fixed selector line) */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun CenterFocus(content: @Composable () -> Unit) =
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides CenterBring, content = content)

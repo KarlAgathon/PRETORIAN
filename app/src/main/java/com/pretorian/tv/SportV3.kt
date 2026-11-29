@@ -389,11 +389,12 @@ fun SportDashboard(nav: Nav) {
             list.isEmpty() -> Message("Trenutno nema utakmica", "Za izabrane sportove danas i narednih dana nema utakmica")
             else -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 // LEFT: matches
-                Column(Modifier.weight(0.42f).fillMaxHeight().clip(Rnd(18.dp)).background(Color(0x66151920)).border(1.dp, Color(0x1FFFFFFF), Rnd(18.dp)).padding(14.dp)) {
+                Column(Modifier.weight(0.42f).fillMaxHeight().padding(14.dp)) {
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(start = 6.dp, bottom = 10.dp)) {
                         T(tr("UTAKMICE"), 18.sp, Color.White, FontWeight.Bold); T(tr("uživo i uskoro"), 14.sp, Color(0xFF9AA3AF))
                     }
-                    LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
+                    CenterFocus { BoxWithConstraints(Modifier.fillMaxSize()) { val half = maxHeight * .42f
+                    LazyColumn(Modifier.fillMaxSize().rotaryFade(), state = listState, verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(top = half, bottom = half)) {
                         if (favNext.second.isNotEmpty()) item(key = "none") {
                             T(favNext.second.joinToString(", ") + ": " + tr("nema zakazanih utakmica"), 13.sp, Color(0xFF9AA3AF), maxLines = 2,
                                 modifier = Modifier.padding(start = 6.dp, bottom = 2.dp))
@@ -403,6 +404,7 @@ fun SportDashboard(nav: Nav) {
                             MatchRow3(e, e.id == cur?.id, MatchFollow.has(e.id), fr, onMenu = { menu = e }) { confirmed = e.id; SportsMemory.evId = e.id }
                         }
                     }
+                    } }
                 }
                 // RIGHT: the confirmed match on top, its broadcasts (or stats and events) below
                 Column(Modifier.weight(0.58f).fillMaxHeight().onPreviewKeyEvent { k ->
@@ -420,7 +422,7 @@ fun SportDashboard(nav: Nav) {
     LaunchedEffect(list.isNotEmpty()) {
         if (list.isEmpty()) return@LaunchedEffect
         val i = list.indexOfFirst { it.id == cur?.id }.coerceAtLeast(0)
-        runCatching { listState.scrollToItem((i - 2).coerceAtLeast(0)) }
+        runCatching { listState.scrollToItem(i) }
         frs[list[i].id]?.tryFocus()
     }
     menu?.let { e ->

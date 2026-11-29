@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -63,7 +64,10 @@ fun OnboardingScreen(nav: Nav) {
             verticalArrangement = Arrangement.spacedBy(14.dp)) { DeviceIdentityStep { } } }; return }
     BackHandler(enabled = step > 0 && !first) { step-- }
     @Suppress("UNUSED_VARIABLE") val dRev = DeviceIdentity.rev
-    Box(Modifier.fillMaxSize().background(Color(0x99000000)).padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+    // ROTARY 2027 Initial Setup: choosing the language and how to begin are rotors; the name and the notice stay text steps
+    if (step == 0 && !first) { SetupLanguageRotor { step = 1 }; return }
+    if (step >= 3) { SetupSourceRotor(nav, showSkip = !Onboard.done(ctx)); return }
+    Box(Modifier.fillMaxSize().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
         // the panel scrolls when the screen is small (phones, big text): Continue is always reachable
         Column(Modifier.widthIn(max = 900.dp).fillMaxWidth(0.78f).dawnGlass(22.dp).verticalScroll(rememberScrollState()).padding(horizontal = 36.dp, vertical = 26.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -188,5 +192,41 @@ private fun SourceStep(nav: Nav, showSkip: Boolean) {
     }
     LaunchedEffect(Unit) { first.tryFocus() }
 }
+
+/** Setup 01: the languages on the shared rotor; moving changes nothing, OK applies the language and continues. */
+@Composable
+private fun SetupLanguageRotor(onNext: () -> Unit) {
+    val ctx = LocalContext.current
+    val langs = remember { Langs.APP.sortedBy { when (it.code) { "en" -> 0; "de" -> 1; else -> 2 } } }
+    var rev by remember { mutableIntStateOf(0) }
+    key(rev) {
+        Rotor(langs.map { l -> RotorItem(l.code, l.native, lead = { d -> androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(l.flag), null,
+                Modifier.size(d * 1.2f, d * .8f).clip(Rnd(3.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop) },
+                check = l.code == Look.code) },
+            Look.code, onSelect = {}, rowsWidth = .44f, title = SETUP_TITLE + " · 01 / 04",
+            onActivate = { ri -> if (ri.id != Look.code) { setAppLang(ctx, ri.id); rev++ } else onNext() },
+        ) { _ ->
+            RotorInfo(R.drawable.lc_globe, tr("Dobrodošli u vaš media centar."), tr("Nova era zabave počinje ovdje."), tr("OK · izaberi jezik, OK još jednom · nastavi"))
+        }
+    }
+}
+
+/** Setup 04: how to begin — Xtream, M3U, Stalker (and Skip on a first start) on the shared rotor. */
+@Composable
+private fun SetupSourceRotor(nav: Nav, showSkip: Boolean) {
+    val items = listOfNotNull(
+        RotorItem("0", "Xtream Codes", R.drawable.lc_server, chevron = true),
+        RotorItem("1", tr("M3U playlista"), R.drawable.lc_list, chevron = true),
+        RotorItem("2", "Stalker portal", R.drawable.lc_tv, chevron = true),
+        if (showSkip) RotorItem("skip", tr("Preskoči za sada"), R.drawable.lc_chevron_right) else null,
+    )
+    val sub = mapOf("0" to tr("Server · korisničko ime · lozinka"), "1" to tr("Link playliste · EPG po želji"), "2" to tr("Adresa portala · MAC adresa"),
+        "skip" to tr("Playlistu možeš dodati kasnije u Postavke › Playliste."))
+    Rotor(items, "0", onSelect = {}, rowsWidth = .44f, title = SETUP_TITLE + " · 04 / 04",
+        onActivate = { ri -> if (ri.id == "skip") { Onboard.finish(); nav.root(Screen.Home) } else Welcome.tab = ri.id.toInt() },
+    ) { ri -> RotorInfo(ri.icon, if (ri.id == "skip") ri.label else tr("Kako želite početi?"), sub[ri.id], tr("OK · Otvori")) }
+}
+
+private const val SETUP_TITLE = "MEDIA CENTER"  // i18n-ignore
 
 private fun Modifier.clip12(): Modifier = this.then(Modifier.background(Color(0x14FFFFFF), Rnd(12.dp)))
