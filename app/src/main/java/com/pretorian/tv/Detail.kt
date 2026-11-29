@@ -467,7 +467,8 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
         onMark = { e, on -> Watch.setWatched(ctx, e.url, epTitle(e), s.cover, on); epDlg = null },
         onExt = { e -> epDlg = null; ext = e }) }
     ext?.let { e -> ExternalPicker(e.url, epTitle(e), Watch.get(ctx, e.url)?.pos ?: 0, onDismiss = { ext = null }) }
-    LaunchedEffect(eps is Load.Ok, rows.size) {
+    LaunchedEffect(eps is Load.Ok, eps is Load.Err, rows.size) {
+        if (eps is Load.Err) { playFr.tryFocus(); return@LaunchedEffect }
         if (eps !is Load.Ok) return@LaunchedEffect
         // back from the player: the focus waits on that episode; else on Watch
         if (jump != null && jump.first == cur) {
