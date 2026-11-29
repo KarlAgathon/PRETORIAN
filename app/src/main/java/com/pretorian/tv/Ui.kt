@@ -302,26 +302,21 @@ fun Popup(title: String, onDismiss: () -> Unit, width: Dp = 560.dp, content: @Co
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val armed = remember { booleanArrayOf(false) }
         Box(
-            Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (C.IsLight) 0.35f else 0.6f))
+            Modifier.fillMaxSize()
                 .onPreviewKeyEvent { e ->
                     val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
                     if (!ok || armed[0]) return@onPreviewKeyEvent false
                     // a fresh press arms the card; leftovers of the press that opened it are dropped
                     if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) { armed[0] = true; false } else true
                 },
-            contentAlignment = Alignment.Center,
         ) {
-            Column(
-                Modifier.widthIn(max = width).fillMaxWidth(0.9f).clip(Rnd(26.dp))
-                    .background(C.Overlay)
-                    .border(1.dp, C.Line, Rnd(26.dp))
-                    .heightIn(max = 640.dp)
-                    .padding(28.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                T(title, 22.sp, C.Text, FontWeight.Bold, maxLines = 2)
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+            // ROTARY 2027 (owner 29.11.): every menu window is the same rotary sheet — navy surface, the arc,
+            // the focused choice in the middle, the others fading; the title in small capitals top-right
+            Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Rot.Bg1.copy(alpha = .97f), Rot.Bg2.copy(alpha = .97f)))))
+            RotaryFrame(title = tr(title), widthFraction = .60f) { pad ->
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(pad), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
             }
+            @Suppress("UNUSED_VARIABLE") val w = width
         }
     }
 }
@@ -335,16 +330,18 @@ fun OptionRow(label: String, icon: Int? = null, sub: String? = null, value: Stri
         onClick = onClick,
         onMenu = onLong,
         focusRequester = focusRequester,
-        normal = if (selected) C.CardFocus else C.Card,
-        zoom = 1.01f,
+        // ROTARY 2027: one look — transparent rows, the navy selector with the silver line, silver-white text and icons
+        shape = Rnd(8.dp), normal = Color.Transparent, focused = Dawn.pill,
+        zoom = 1f,
     ) { _ ->
+        @Suppress("UNUSED_VARIABLE") val unusedColor = color
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (icon != null) Box(Modifier.size(34.dp).clip(Rnd(10.dp)).background(C.Card), contentAlignment = Alignment.Center) {
-                Ico(icon, 18.dp, color ?: C.Text)
+            if (icon != null) Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+                Ico(icon, 20.dp, Rot.Text)
             }
             Column(Modifier.weight(1f)) {
-                T(label, 15.sp, color ?: C.Text, FontWeight.Medium)
+                T(label, 16.sp, Rot.Text, FontWeight.Medium)
                 if (sub != null) T(sub, 12.sp, C.Muted, maxLines = 2)
             }
             if (value != null) T(value, 14.sp, valueColor ?: C.Soft, if (valueColor != null) FontWeight.Bold else FontWeight.Medium, modifier = Modifier.widthIn(max = 260.dp))
