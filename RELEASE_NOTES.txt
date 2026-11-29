@@ -1,3 +1,8 @@
+Media Center 3.0.1.3 Stable – ROTARY 2027 polish after the owner's review (nothing removed, no data reset)
+- Movies, Series and My List: bigger posters with smaller gaps, rows glide smoothly.
+- Every menu (Playback, Picture, Subtitles, Audio, settings…) now follows the arc: the chosen row in the middle, the others fade by distance.
+- Series view: one menu at a time. First the actions and seasons; OK on a season shows only its episodes far left, with the episode title and description filling the screen; Back returns to the seasons, Trailer and the other options.
+
 Media Center 3.0.1.2 Stable – ROTARY 2027 corrections after the owner's TV review (nothing removed, no data reset)
 - Home: only the rotor; the section name big on the right; one status bar at the top (MEDIA CENTER · time · playlist · days · bell); no rows.
 - TV: the channels are the rotor with round logos and a round selector; on the right group, channel, NOW / NEXT; OK watches at once; long OK = channel menu.
