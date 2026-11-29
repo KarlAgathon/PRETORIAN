@@ -178,13 +178,13 @@ fun LivePanel(title: String, icon: Int?, wide: Boolean, first: FocusRequester, c
 @Composable
 fun LiveRow(label: String, on: Boolean = false, sub: String? = null, value: String? = null, fr: FocusRequester? = null, icon: Int? = null,
             dimValue: Boolean = false, onClick: () -> Unit) {
-    Focusable(onClick = onClick, focusRequester = fr, shape = Rnd(10.dp), normal = Color.Transparent, focused = Dawn.pill, zoom = 1f,
-        modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = 44.dp)) { _ ->
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+    Focusable(onClick = onClick, focusRequester = fr, shape = Rnd(3.dp), normal = Color.Transparent, focused = Color.Transparent, focusBorderColor = Color.White, zoom = 1f,
+        modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = 44.dp)) { f ->
+        Row(Modifier.fillMaxWidth().padding(start = ARC_ROW_START, end = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (icon != null) Ico(icon, 18.dp, Color(0xFFDDE1E6))
             Column(Modifier.weight(1f)) {
-                T(label, 15.sp, Color.White, if (on) FontWeight.SemiBold else FontWeight.Normal)
+                T(label, 15.sp, Color.White, if (f) FontWeight.Bold else if (on) FontWeight.SemiBold else FontWeight.Normal)
                 if (sub != null) T(sub, 12.sp, Color(0xFFB8BEC6), maxLines = 2)
             }
             if (value != null) T(value, 13.sp, if (dimValue) Color(0x80DDE1E6) else Color(0xFFDDE1E6))

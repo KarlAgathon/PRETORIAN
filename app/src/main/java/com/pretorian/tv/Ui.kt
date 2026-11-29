@@ -331,17 +331,17 @@ fun OptionRow(label: String, icon: Int? = null, sub: String? = null, value: Stri
         onMenu = onLong,
         focusRequester = focusRequester,
         // ROTARY 2027: one look — transparent rows, the navy selector with the silver line, silver-white text and icons
-        shape = Rnd(8.dp), normal = Color.Transparent, focused = Dawn.pill,
+        shape = Rnd(3.dp), normal = Color.Transparent, focused = Color.Transparent, focusBorderColor = Color.White,
         zoom = 1f,
-    ) { _ ->
+    ) { f ->
         @Suppress("UNUSED_VARIABLE") val unusedColor = color
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+        Row(Modifier.fillMaxWidth().padding(start = ARC_ROW_START, end = 16.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             if (icon != null) Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
                 Ico(icon, 20.dp, Rot.Text)
             }
             Column(Modifier.weight(1f)) {
-                T(label, 16.sp, Rot.Text, FontWeight.Medium)
+                T(label, 16.sp, if (f) Color.White else Rot.Text, if (f) FontWeight.Bold else FontWeight.Medium)
                 if (sub != null) T(sub, 12.sp, C.Muted, maxLines = 2)
             }
             if (value != null) T(value, 14.sp, valueColor ?: C.Soft, if (valueColor != null) FontWeight.Bold else FontWeight.Medium, modifier = Modifier.widthIn(max = 260.dp))

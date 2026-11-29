@@ -53,18 +53,18 @@ fun MediaIcon(icon: Int, label: String, open: Boolean, fr: FocusRequester? = nul
 /** A small heading inside a floating menu. */
 @Composable
 fun MenuHead(t: String) {
-    T(t, 12.sp, Silver.TextSoft, FontWeight.SemiBold, modifier = Modifier.arcItem().padding(start = 8.dp, top = 4.dp))
+    T(t, 12.sp, Silver.TextSoft, FontWeight.SemiBold, modifier = Modifier.arcItem(dot = false).padding(start = ARC_ROW_START, top = 4.dp))
 }
 
 /** A row of a floating menu: the focus is the pill, the active choice has a ✓. OK applies at once (no Save / Cancel). */
 @Composable
 fun MenuRow(label: String, on: Boolean = false, sub: String? = null, fr: FocusRequester? = null, onClick: () -> Unit) {
-    Focusable(onClick = onClick, focusRequester = fr, shape = Rnd(12.dp), normal = Color.Transparent, focused = Dawn.pill, zoom = 1f,
-        modifier = Modifier.arcItem().fillMaxWidth().height(if (sub != null) 54.dp else 44.dp)) { _ ->
-        Row(Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically,
+    Focusable(onClick = onClick, focusRequester = fr, shape = Rnd(3.dp), normal = Color.Transparent, focused = Color.Transparent, focusBorderColor = Color.White, zoom = 1f,
+        modifier = Modifier.arcItem().fillMaxWidth().height(if (sub != null) 54.dp else 44.dp)) { f ->
+        Row(Modifier.fillMaxWidth().fillMaxHeight().padding(start = ARC_ROW_START, end = 14.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
-                T(label, 15.sp, Color.White, if (on) FontWeight.SemiBold else FontWeight.Normal)
+                T(label, 15.sp, Color.White, if (f) FontWeight.Bold else if (on) FontWeight.SemiBold else FontWeight.Normal)
                 if (sub != null) T(sub, 12.sp, Silver.TextSoft)
             }
             if (on) Ico(R.drawable.lc_check, 18.dp, Color.White)

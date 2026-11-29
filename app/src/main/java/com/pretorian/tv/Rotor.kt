@@ -40,6 +40,8 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -66,8 +68,9 @@ import kotlin.math.floor
 object Rot {
     val Bg1 = Color(0xFF13223A)        // upper-left of the background
     val Bg2 = Color(0xFF0A1322)        // lower-right
-    val Arc = Color(0xFF4A5A70)
-    val Sel = Color(0xE6202E46)        // selector fill
+    val Arc = Color(0xFF9AA4B4)        // PRIME DIRECTIVE 29.11.: the arc is clearly visible, the dots sit on it
+    val Sel = Color(0xE6202E46)        // fill of round logo slots / bar selector (the list selector is only a white outline)
+    val Dot = Color(0xFFB4BCC8)        // a row's dot on the arc (white when it is the chosen row)
     val SelLine = Color(0xFFC9D1DD)    // selector hairline
     val Text = Color(0xFFE8ECF2)
     val Soft = Color(0xFF93A0B4)
@@ -223,7 +226,8 @@ fun Rotor(
         val apex = W * .13f                 // the arc's rightmost point (the selector sits on it)
         val step = H * .125f                // distance between two rows
         val rowH = H * .085f
-        val selX = apex - H * .045f
+        val selX = apex - H * .05f
+        val dotR = H * .009f
         val selW = W * rowsWidth
         val font = (H.value * .037f).coerceIn(13f, 26f)
         val glyph = (rowH * .62f)
@@ -241,7 +245,7 @@ fun Rotor(
             Box(Modifier.absoluteOffset(gx - r, H / 2 - r).size(r * 2)
                 .border(1.5.dp, if (focused) Rot.SelLine else Rot.SelLine.copy(alpha = .45f), CircleShape))
         } else Box(Modifier.absoluteOffset(selX, H / 2 - rowH / 2).size(selW, rowH)
-            .background(Rot.Sel, Rnd(8.dp)).border(1.dp, if (focused) Rot.SelLine else Rot.SelLine.copy(alpha = .45f), Rnd(8.dp)))
+            .border(2.dp, if (focused) Color.White else Color.White.copy(alpha = .45f), Rnd(3.dp)))
 
         val a = pos.value
         val first = floor(a - Rot.VISIBLE).toInt().coerceAtLeast(0)
@@ -252,18 +256,23 @@ fun Rotor(
             val steps = abs(d)
             if (steps >= Rot.VISIBLE) continue
             val y = H / 2 + step * d
-            val u = ((y - H / 2) / (H / 2)).coerceIn(-1.2f, 1.2f)
-            val x = apex * (1f - u * u) + H * .012f        // follows the arc
+            // exactly on the drawn arc (quadratic curve: x = apex·(1 − s²), s = (y − H/2) / (0.54·H))
+            val sArc = (y - H / 2) / (H * .54f)
+            val ax = apex * (1f - sArc * sArc)
             val on = steps < .5f
+            if (!round) Box(Modifier.absoluteOffset(ax - dotR * (if (on) 1.35f else 1f), y - dotR * (if (on) 1.35f else 1f))
+                .size(dotR * 2 * (if (on) 1.35f else 1f)).graphicsLayer { alpha = Rot.alpha(steps) }
+                .background(if (on) Color.White else Rot.Dot, CircleShape))
+            val x = if (round) ax + H * .012f else ax + dotR + H * .03f
             key(it.id) {
                 Row(Modifier.absoluteOffset(x.coerceAtLeast(W * .01f), y - rowH / 2).width(selW - (x - selX) - H * .03f).height(rowH)
                     .graphicsLayer { alpha = Rot.alpha(steps) },
                     verticalAlignment = Alignment.CenterVertically) {
                     if (round) Box(Modifier.size(glyph).graphicsLayer { val sc = if (on) 1.12f else 1f; scaleX = sc; scaleY = sc }
                         .clip(CircleShape).background(Rot.Sel), contentAlignment = Alignment.Center) { it.lead?.invoke(glyph * .8f) ?: it.icon?.let { ic -> Ico(ic, glyph * .6f, Rot.Text) } }
-                    else RotorGlyph(it, glyph)
-                    Spacer(Modifier.width(H * (if (round) .04f else .025f)))
-                    T(it.label, (font * (if (on) 1.04f else 1f)).sp, Rot.Text, if (on) FontWeight.SemiBold else FontWeight.Normal,
+                    else if (it.lead != null || it.flag != null || it.icon != null) { RotorGlyph(it, glyph); Spacer(Modifier.width(H * .022f)) }
+                    if (round) Spacer(Modifier.width(H * .04f))
+                    T(it.label, (font * (if (on) 1.04f else 1f)).sp, if (on) Color.White else Rot.Text, if (on) FontWeight.Bold else FontWeight.Normal,
                         modifier = Modifier.weight(1f), maxLines = 1)
                     if (it.badge) Box(Modifier.padding(end = 8.dp).size(7.dp).background(Rot.Text, CircleShape))
                     RotorTrail(it, glyph, font)
@@ -332,7 +341,8 @@ object CenterBring : androidx.compose.foundation.gestures.BringIntoViewSpec {
 @Composable
 fun RotaryFrame(modifier: Modifier = Modifier, title: String? = null, widthFraction: Float = .64f,
                 content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit) {
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    val frame = remember { ArcFrame() }
+    BoxWithConstraints(modifier.fillMaxSize().onGloballyPositioned { c -> frame.x0 = c.positionInWindow().x; frame.y0 = c.positionInWindow().y; frame.full = c.size.height.toFloat() }) {
         val W = maxWidth; val H = maxHeight
         val apex = W * .13f
         Canvas(Modifier.fillMaxSize()) {
@@ -341,7 +351,6 @@ fun RotaryFrame(modifier: Modifier = Modifier, title: String? = null, widthFract
             drawPath(p, Rot.Arc, style = Stroke(1.2.dp.toPx()))
         }
         title?.let { RotorKicker(it, Modifier.align(Alignment.TopEnd).padding(top = H * .04f, end = W * .045f)) }
-        val frame = remember { ArcFrame() }
         val dens = androidx.compose.ui.platform.LocalDensity.current
         frame.apex = with(dens) { apex.toPx() }
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides CenterBring, LocalArcFrame provides frame) {
@@ -459,23 +468,45 @@ fun RotorBar(
 
 
 /** where the current rotary frame sits on screen (window px), so its rows can follow the arc */
-class ArcFrame { var top by androidx.compose.runtime.mutableFloatStateOf(0f); var height by androidx.compose.runtime.mutableFloatStateOf(0f); var apex by androidx.compose.runtime.mutableFloatStateOf(0f) }
+class ArcFrame {
+    var top by androidx.compose.runtime.mutableFloatStateOf(0f); var height by androidx.compose.runtime.mutableFloatStateOf(0f); var apex by androidx.compose.runtime.mutableFloatStateOf(0f)
+    /** the canvas the arc is drawn on (window px) */
+    var x0 by androidx.compose.runtime.mutableFloatStateOf(0f); var y0 by androidx.compose.runtime.mutableFloatStateOf(0f); var full by androidx.compose.runtime.mutableFloatStateOf(0f)
+    /** window x of the arc at window y */
+    fun arcX(y: Float): Float { if (full <= 0f) return x0 + apex; val sv = (y - y0 - full / 2f) / (full * .54f); return x0 + apex * (1f - sv * sv) }
+}
 val LocalArcFrame = androidx.compose.runtime.compositionLocalOf<ArcFrame?> { null }
 
 /**
  * A row inside a rotary frame (menus, settings, sub-menus): it follows the curve of the arc and fades by its distance
  * from the middle, exactly like a rotor entry (100 / 55 / 25 / 9 %). Outside a rotary frame it does nothing.
  */
-fun Modifier.arcItem(): Modifier = this.then(Modifier.composed {
+fun Modifier.arcItem(dot: Boolean = true): Modifier = this.then(Modifier.composed {
     val f = LocalArcFrame.current ?: return@composed Modifier
     var y by remember { androidx.compose.runtime.mutableFloatStateOf(Float.NaN) }
-    Modifier.onGloballyPositioned { c -> y = c.positionInWindow().y + c.size.height / 2f }
+    var x by remember { androidx.compose.runtime.mutableFloatStateOf(Float.NaN) }
+    var focus by remember { mutableStateOf(false) }
+    val dens = androidx.compose.ui.platform.LocalDensity.current
+    val inset = with(dens) { ARC_DOT_INSET.toPx() }
+    Modifier.onGloballyPositioned { c -> y = c.positionInWindow().y + c.size.height / 2f; x = c.positionInWindow().x }
+        .onFocusEvent { focus = it.hasFocus }
         .graphicsLayer {
             val h = f.height
             if (!y.isNaN() && h > 0f) {
                 val u = ((y - (f.top + h / 2f)) / (h / 2f)).coerceIn(-1.3f, 1.3f)
-                translationX = -f.apex * .85f * u * u
+                // PRIME DIRECTIVE: the row's dot sits exactly on the drawn arc
+                translationX = f.arcX(y) - inset - x
                 alpha = Rot.alpha(abs(u) * 3.4f).coerceAtLeast(.05f)
             }
         }
+        .drawBehind {
+            if (dot) {
+                val r = (if (focus) 5.dp else 3.6.dp).toPx()
+                drawCircle(if (focus) Color.White else Rot.Dot, r, androidx.compose.ui.geometry.Offset(inset, size.height / 2f))
+            }
+        }
 })
+
+/** where a row's dot sits inside the row (rows start their text after [ARC_ROW_START]) */
+val ARC_DOT_INSET = 14.dp
+val ARC_ROW_START = 30.dp
