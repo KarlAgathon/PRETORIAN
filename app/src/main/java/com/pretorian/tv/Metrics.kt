@@ -39,14 +39,14 @@ object PerfLog {
         "streams" to "time,session,type,net,requests,completed,cancelled,failed,kb,req_ms_median,req_ms_p95,kbps_median,redirects,http_codes,stream_id,closed_by",  // i18n-ignore
         "overlap" to "time,session,ms,kind",  // i18n-ignore
         "mem" to "time,session,state,heap_used_mb,heap_total_mb,heap_max_mb,native_mb,pss_mb,rss_mb,graphics_mb,threads,fds,gc_count,gc_ms,avail_ram_mb,low_ram,players,uptime_min,image_cache_mb,diag_kb",  // i18n-ignore
-        "jank" to "time,session,screen,frames,slow,janky,frozen,p50_ms,p95_ms,max_ms,refresh_hz",  // i18n-ignore
+        "jank" to "time,session,screen,frames,slow,janky,frozen,p50_ms,p95_ms,max_ms,refresh_hz,hist_2ms,ui_thread_ms,render_gpu_ms,android_deadline_missed",  // i18n-ignore
         "net" to "time,session,category,code,ms,ttfb_ms,bytes,error,net",  // i18n-ignore
         "imgagg" to "time,session,category,n,median_ms,p95_ms,max_ms",  // i18n-ignore
         "db" to "time,session,op,ms,rows,outcome",  // i18n-ignore
         "playlist" to "time,session,source,kind,items,categories,duplicate_ids,missing_name,missing_category,missing_image,missing_epg_id,invalid,ms,previous_count,outcome",  // i18n-ignore
         "decfail" to "time,session,type,class,mime,codecs,resolution,fps,hdr,decoder,hw,device,sdk,firmware",  // i18n-ignore
         "exits" to "time,session,exit_time,reason,status,importance,pss_mb,rss_mb,description,previous_session,previous_version,classification",  // i18n-ignore
-        "updates" to "time,session,from_version,from_code,to_version,to_code,commit,first_screen_ms,device_id_same,before,after,verdict",  // i18n-ignore
+        "updates" to "time,session,from_version,from_code,to_version,to_code,commit,first_screen_ms,device_id_same,before,after,verdict,status_per_field,before_age_min",  // i18n-ignore
         "exports" to "time,session,kind,ms,bytes,outcome,sha256_16",  // i18n-ignore
     )
     /** 3.0.0.7: the new tables are kept small (each file and its one older copy), so all of them together stay under ~5 MB */
@@ -59,7 +59,7 @@ object PerfLog {
         if (!DiagStore.ready) return
         if (pending.get() > QUEUE_MAX || failures.get() > 20 || !DiagStore.spaceOk()) { dropped.incrementAndGet(); return }
         pending.incrementAndGet()
-        val line = DiagEvents.stamp() + "," + session + "," + cols.joinToString(",") { (it?.toString() ?: "").replace(',', ';').replace('\n', ' ').take(120) }
+        val line = DiagEvents.stamp() + "," + session + "," + cols.joinToString(",") { (it?.toString() ?: "").replace(',', ';').replace('\n', ' ').take(if (file == "jank") 2400 else if (file == "updates") 600 else 120) }
         exec.execute {
             try {
                 val d = dir() ?: return@execute

@@ -1,0 +1,90 @@
+06.07 — MEDIA CENTER / SETTINGS / DIAGNOSTICS — ROTARY STRICT
+
+Implementation contract for Codex. Apply only this section after the approved Prime Directive and earlier sections. References: FULL DIAGNOS.webp (full report) and attachment 1 (Stability & Performance). These are visual references, not live measurements. Audit the repository, existing diagnostics and baseline build first. Preserve existing capabilities, package identity, player and settings. No unrelated redesign, no new profiles, no fabricated functionality.
+
+1. Mandatory universal rotary navigation
+
+ONE MENU AT A TIME. ONE UNIVERSAL ARC. ONE FIXED CENTRAL SELECTOR. PLAYBACK FIRST.
+
+Use the existing UniversalArcNavigation or its actual equivalent. Every navigational category and nested navigation menu must use this same component, geometry, animation, focus and opacity rules. A decorative arc behind a straight list is a failure. The gentle vertical curve bulges right at the center and bends left at both ends. All item anchors actually follow the curve; labels stay horizontal. The selector is fixed at the vertical midpoint of the usable viewport, including first and last items. UP/DOWN moves the entire item sequence along the curve, bringing the next logical item to the stationary selector. Do not move the selector, highlight arbitrary rows or flatten the arc. Keep empty slots at boundaries rather than shifting the anchor. Preserve existing boundary policy; if undefined use non-wrapping settings navigation as a proposed default. Active icon and label are fully illuminated; other items progressively dim with distance, symmetrically, using shared opacity tokens. No new neon/glow, screen-specific arc or duplicated navigation logic. Match the shared dark navy background, outline icons, restrained white/silver focus, typography and safe areas.
+
+Entering Diagnostics replaces the parent Settings arc. Entering a deeper navigation menu replaces the current arc, never displays two active arcs. BACK restores exactly one level, including previous selected stable ID, scroll and focus. RIGHT enters the current category controls; LEFT returns to its centered arc selection. UP/DOWN in the control region navigates controls, not categories. OK activates the focused control; no accidental action on highlight. BACK first exits modal/input or control region, then returns to parent. Only one actual D-pad focus owner; distinguish selected category from focused control. Read-only information, report sections, statistic cards, buttons and form controls on the right are not navigation categories and may use the reference layout. If a control opens a navigational choice menu, use the universal arc. No focusable decorative arrows or duplicate focus targets. Preserve localization and appearance settings; test at 720p, 1080p and 4K.
+
+2. Category order
+
+About; Device Information; Network Diagnostics; VPN Diagnostics; Run Full Diagnostics; Stability & Performance; Crash Reports. The two supplied references disagree about the position of Run Full Diagnostics. This specification proposes the order from FULL DIAGNOS.webp, subject to confirmation if the existing approved order differs. Do not reorder when selection changes. Keep Diagnostics under Settings; do not add a main navigation item.
+
+3. About and device information
+
+Show Media Center, actual version/build, release channel and build date when known, playback engine/version, supported architecture. No PRETORIAN branding in user-facing About. Device: manufacturer/model, Android/API version, CPU/ABI/cores, GPU where exposed, total/available RAM, storage capacity/free space, resolution/refresh rate, HDR and codec capabilities, uptime and thermal status when accessible. Distinguish advertised capabilities from active playback format. Use public APIs and existing collectors; no root or broad permissions solely for diagnostics. Mark unavailable or permission-limited values explicitly. Do not infer hardware specifications from model names.
+
+4. Network diagnostics
+
+Show active transport (Ethernet/Wi-Fi/VPN), connectivity and validation, IPv4/IPv6 availability, Wi-Fi signal/link rate if available, configured DNS versus observed resolver (only if measured), DNS lookup latency, HTTPS reachability, download/upload throughput, latency, jitter and packet loss where a valid measurement exists. Label endpoint, protocol, timestamp, units, sample count, test duration and route. Do not equate Wi-Fi link speed with internet throughput or HTTP failure with packet loss. Distinguish general internet tests from provider reachability/response; never expose credential-bearing URLs. Avoid arbitrary third-party endpoints; reuse existing trusted endpoints or request approval. Network operations off main thread with timeouts, cancellation and bounded traffic. No continuous speed tests. Warn about bandwidth use and avoid disrupting playback. No invented DNS leak conclusion: observed resolver may be a forwarding or shared resolver. Report test scope and limitations.
+
+5. VPN diagnostics — dual comparison
+
+Retain the agreed side-by-side VPN ON / VPN OFF performance comparison. Both panels show actual download/upload, latency, jitter, packet loss where supported, timestamp and route verification. Run simultaneously only if Android and the active VPN explicitly permit both independently verified routes and the user authorizes direct traffic. Use equivalent endpoints, protocols and measurement windows. Shared bandwidth contention must be disclosed; concurrent throughput is not an isolated benchmark. If simultaneous routing is impossible, show Direct connection test unavailable; optionally offer an explicitly user-controlled sequential comparison, labeled as such, without silently changing VPN settings. Never disable Proton VPN, bypass always-on VPN/kill switch, or route private provider traffic outside the tunnel. Detect active VPN separately from actual reachability; if no VPN is detected show VPN not working — no active VPN detected, not a fabricated VPN speed. If detection is uncertain, show Unknown. Do not claim encrypted transport or DNS leak protection merely because a VPN interface exists. Calculate download overhead only for comparable verified measurements with positive direct throughput: (direct - VPN)/direct * 100. Negative results are possible; no artificial clamping. No sample numbers in production.
+
+6. Full diagnostics screen
+
+Use the supplied full report reference: centered active category on left arc, right title/icon and explanatory text, report coverage panel, primary Run Full Diagnostics action, View Last Report and Reset Diagnostics Data secondary actions. The seven report coverage indicators are read-only unless existing approved behavior explicitly allows selecting sections: App & Build Information; Device & Hardware Information; Network & DNS Diagnostics; VPN Status & Performance; Playback & Performance; Crash Reports (if available); Usage & Error Statistics. Checkmarks mean included in report scope, not successful test results. Use real per-section statuses during execution: Pending, Running, Complete, Unavailable, Failed, Cancelled. Do not mark skipped checks as passed.
+
+OK on Run starts one cancellable job; repeated OK must not launch duplicates. Show progress by section, allow cancel, retain partial results clearly labeled, isolate individual failures. Do not restart playback or block UI. Heavy active network tests should be deferred or explicitly authorized if playback is active. Preserve previous completed report until a new report is safely written. View Last Report opens the actual stored report or shows No report available. Reset Diagnostics Data requires confirmation, explains scope, cancels active jobs safely, removes only diagnostics records and reports, not playlists, favorites, history, parental settings, credentials or other preferences.
+
+7. TXT report and QR transfer
+
+Generate UTF-8 human-readable TXT with actual timestamps/time zone, app/build, device, test methodology, measured values/units, status and limitations per section, playback counters, redacted errors and crash details. Include report schema version and collection period. Use atomic local writes and bounded retention; preserve existing report format if compatible. Proposed filename MEDIA_CENTER_DIAGNOSTICS_YYYY-MM-DD_HHMMSS.txt. Never include passwords, access tokens, cookies, authorization headers, full playlist/stream URLs, device serials or unnecessary personal identifiers. Sanitize at collection and export including nested exceptions and stack traces. Mask network identifiers by default unless necessary and explicitly approved. No automatic upload or analytics service.
+
+After completion offer QR download to phone. Proposed implementation: user-initiated short-lived local transfer on the LAN with an unpredictable scoped token, serving only the sanitized report; no directory browsing, remote commands or access to other files. Bind to the intended local interface, expire token and stop server on exit/timeout; do not expose to WAN. Explain that phone must reach TV on the same network and local HTTP is not encrypted if used. If local transfer is unavailable (VPN LAN restriction, client isolation, firewall), provide existing supported export/share method; never weaken VPN settings automatically. QR must contain transfer URL, not the report or credentials. Show clear success/error states and allow regenerating an expired code. Do not claim transfer succeeded until verified. Exact transfer implementation and expiry require repository review.
+
+8. Stability & Performance — attachment 1
+
+Preserve its right-side two-row, three-column statistic cards: App Crashes, Channel Errors, Stream Errors, ANR Events, Buffering Events, Auto Reconnects. Below: Playback Statistics (Last 30 Days), Successful playback starts and Successful stream recovery with horizontal progress bars and actual percentages; View Detailed Report and Reset Statistics. The screenshot values 0, 3, 7, 0, 12, 9, 98.4% and 90.0% are illustrative only. Never hardcode them. Display observation window for counters; propose matching the 30-day window unless existing semantics differ. Show actual sample counts and coverage; zero observed is not proof of no errors if collection is incomplete.
+
+Define metrics consistently using existing instrumentation: playback start success = attempts reaching actual playing state / eligible start attempts; recovery success = recovery episodes returning to playing / eligible completed recovery episodes. Count reconnect attempts separately from recovery episodes. Exclude user cancellation from failure denominator and document exclusions. Zero denominator => N/A, not 0% or 100%. Count buffering transitions rather than callbacks, avoid initial startup double counting, track durations where available. Distinguish channel-specific failures from generic stream failures and document overlap. Do not count provider outage as app crash. Collect startup time, time to first frame, dropped frames, decoder errors and memory samples only when supported. Keep bounded rolling aggregates, timestamps and lightweight event records; avoid high-frequency disk writes and main-thread work. View Detailed Report shows actual underlying counts, period, denominators and redacted recent events. Reset Statistics requires confirmation and resets only performance counters; distinguish it from full diagnostics reset.
+
+9. Crash Reports
+
+Use existing app-local crash records and supported Android historical process exit information where available. Show timestamp, version/build, component, error category and sanitized stack trace. ANR visibility depends on OS/API and available evidence; do not promise full ANR detection. Distinguish crash, ANR, normal process death, playback error and provider error. No reports recorded is valid only when collection is available; otherwise show Unavailable. Bound retention and size, avoid crash-handler recursion and preserve normal OS crash handling. Allow viewing and existing supported export; no automatic external reporting. Nested navigation uses the same rotary arc, while report text is a scrollable content region.
+
+10. Acceptance tests — mandatory before completion
+
+-   Verify each of seven categories reaches the exact same fixed center on UP/DOWN, including first/last item and repeated fast input.
+-   Verify all anchors follow the shared curve and opacity decreases symmetrically with distance; no static straight list, moving selector or duplicate arc.
+-   Verify nested navigation replaces parent and BACK restores selected ID/focus; controls do not rotate the arc while focused.
+-   Verify long translated labels, font settings, safe areas and 720p/1080p/4K layout.
+-   Verify read-only cards and report coverage indicators are not focus traps; every action is reachable by remote.
+-   Verify real hardware values, missing APIs and permission denial; no mock values.
+-   Verify Ethernet/Wi-Fi, offline, DNS failure, timeout, IPv4/IPv6 and provider failure handling.
+-   Verify VPN absent, active, uncertain, lockdown and LAN-blocked states; no unauthorized direct traffic.
+-   Verify dual-route results only with verified routes, comparable endpoints and explicit consent; disclose contention or sequential testing.
+-   Verify cancellation, partial report, repeated OK, failed section, app lifecycle and low storage.
+-   Verify TXT contains actual values and statuses; inject fake credentials in nested errors and confirm redaction.
+-   Verify QR from phone, expired token, wrong token, blocked LAN, exit cleanup and no access to unrelated files.
+-   Verify 30-day stats, empty denominator, successful/failed start, buffering, reconnect, cancellation and recovery accounting.
+-   Verify crash/ANR availability and no false crash classification.
+-   Verify reset scopes and confirmation; unrelated user data survives.
+-   Verify no playback restart, focus theft, significant frame drops or blocking UI caused by diagnostics.
+-   Verify existing build and regression tests; report actual device tests separately from untested scenarios.
+
+11. Delivery
+
+Implement only this section. Report reused components, changed files, actual data sources, supported/unsupported metrics, VPN routing feasibility, QR security decisions, tests performed and failures. Do not claim completion for untested behavior. Ask before introducing new dependencies, external endpoints or changing previously approved behavior. The proposed order, local transfer details and metric definitions fill gaps in references and must be reconciled with existing approved implementation. Do not change other Settings sections.
+
+THE SELECTOR STAYS. THE ITEMS ROTATE. ONE MENU AT A TIME.
+
+
+12. MANDATORY STABLE BASELINE AUDIT AND DEEP DIAGNOSTICS EXPANSION
+
+Before changing code, locate the last approved Stable release using repository history, tags and release metadata. Record its commit and compare it with the current branch. Do not assume the historical count is 72 or 92. Enumerate actual individual checks, not just seven report headings. Produce a matrix: check ID, Stable implementation, current implementation, data source, status, restoration action and test evidence. Restore missing supported collectors and preserve working report and QR transfer behavior. Report exact counts of discovered, retained, restored, newly added, executed, unavailable and failed checks. Do not inflate counts with duplicated fields. If Stable source is unavailable, explicitly report the blocker and do not claim parity.
+
+Audit additional coverage for playlist import counts, last update and duration, local catalog/index health, search latency and errors, provider reachability, startup timings, player state, active codecs, bitrate, buffering durations, dropped frames, reconnects, memory pressure and thermal state where supported. Distinguish observed measurements from capabilities and unavailable data. Keep passive collection lightweight. No credentials, raw queries, content titles or sensitive stream URLs in exported reports.
+
+Crash diagnostics: preserve app-local crash records across restart; maintain a bounded sanitized breadcrumb buffer of screen IDs, action types, player state, recent errors and available memory samples. Include build, timestamp, exception chain and stack trace. Record evidence, not guessed root causes. Use supported process-exit APIs where available; older Fire TV Android versions may not expose them. Never deliberately crash production to test. Include retained crashes automatically in the next full report, with no automatic upload.
+
+QR: prioritize the existing Stable local phone-browser download flow. Scan, open, download TXT; no login, companion app or cloud. Keep session protection transparent to the user. Verify real QR on physical TV and phone, LAN failure, retry and cancellation. Keep previous report accessible.
+
+DESIGN CLARIFICATION: all selectable navigation options and nested choice menus must physically rotate on the universal arc, corner to corner, fixed center, symmetric dim-in/dim-out, existing colors, no neon. Read-only report values and statistics may be arranged as information panels; they are not selectable navigation rows. If actions need a submenu, replace the parent rotor rather than stacking menus. Use the supplied screenshots as visual references, not evidence of implemented functionality.
+
+Deliver a Stable-versus-current check inventory and regression test report with the actual build identifier. Preserve approved TV, Movies, Series, Search, Sport and unrelated Settings. Do not publish Stable automatically as part of this task.

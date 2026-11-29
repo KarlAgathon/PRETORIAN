@@ -79,10 +79,13 @@ object TvMemory {
 /** The small live preview: stopped before the real player starts, so the account never has two connections. */
 object Preview {
     var player: ExoPlayer? = null
+    /** 3.0.1.0 (audit): players this object already released; the preview box never touches them again */
+    val released: MutableSet<ExoPlayer> = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(java.util.WeakHashMap<ExoPlayer, Boolean>()))
     /** 3.0.0.4 (provider safety): fully closes the preview's connection, never just pauses it.
      *  Called before a fullscreen channel opens, so there is never a second connection open to the same provider. */
     fun stop() {
         val p = player; player = null
+        p?.let { released.add(it) }
         DiagCollect.playerReleasing(p)
         try { p?.stop(); p?.clearMediaItems(); p?.release() } catch (_: Exception) {}
     }
@@ -818,7 +821,7 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                             ) { f ->
                                 Row(Modifier.fillMaxSize().clipToBounds().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    T("%02d".format(ch.num), 16.sp, if (f) Color.White else C.Soft,
+                                    T("%02d".format(i + 1), 16.sp, if (f) Color.White else C.Soft,
                                         modifier = Modifier.width(36.dp))
                                     ChannelLogo(ch.logo, ch.name)
                                     T(ch.name, 16.sp, if (ch.url in gone) C.Muted else if (f) Dawn.onPill else C.Text, if (f) FontWeight.SemiBold else FontWeight.Normal,
@@ -1151,6 +1154,11 @@ fun PreviewBox(ch: Channel?, modifier: Modifier) {
     var realUrl by remember { mutableStateOf<String?>(null) }
     var retryTick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var tries by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    // 3.0.1.0 (audit): a generation number per channel start — a slow resolve or a reconnect of an older channel can never
+    // put its stream into the box after you moved on; and nothing is done with a player that is already released
+    val gen = remember { intArrayOf(0) }
+    val disposed = remember { booleanArrayOf(false) }
+    fun alive() = !disposed[0] && player !in Preview.released
     DisposableEffect(Unit) {
         Preview.player = player
         DiagCollect.session("preview", true)
@@ -1165,6 +1173,11 @@ fun PreviewBox(ch: Channel?, modifier: Modifier) {
                 }
                 var c: Throwable? = error.cause; var code = 0
                 while (c != null) { if (c is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException) { code = c.responseCode; break }; c = c.cause }
+                if (code == 458 || code == 429) {
+                    // the provider is limiting: the same pause as the channel checks (one shared cooldown per account)
+                    val u = realUrl ?: curCh?.url
+                    if (u != null) try { ProbeGuard.cool(ProbeGuard.account(u), 10 * 60_000L, "preview HTTP $code") } catch (_: Throwable) {}  // i18n-ignore
+                }
                 if (ready && code != 458 && code != 429 && tries < 3) { retryTick++; return }
                 failed = true; ready = false; ChannelHealth.mark(curCh?.url, false)
             }
@@ -1188,6 +1201,7 @@ fun PreviewBox(ch: Channel?, modifier: Modifier) {
         }
         life?.addObserver(lo)
         onDispose {
+            disposed[0] = true; gen[0]++
             DiagCollect.session("preview", false); ChannelHealth.previewOn = false; life?.removeObserver(lo); player.removeListener(l)
             if (Preview.player === player) Preview.player = null
             // Preview.stop() may already have released this same instance (provider-safety handoff to fullscreen); a second release is harmless, never fatal
@@ -1197,12 +1211,16 @@ fun PreviewBox(ch: Channel?, modifier: Modifier) {
     }
     LaunchedEffect(ch?.url) {
         ready = false; failed = false; realUrl = null; tries = 0
+        val my = ++gen[0]
         val c = ch
+        if (!alive()) return@LaunchedEffect
         if (c == null || (Ovr(ctx, c.pid).isChLocked(c) && !Lock.isOpen("c:${c.url}"))) { player.stop(); return@LaunchedEffect }
         player.stop()
         delay(250)   // while you move quickly over channels, only the one you stop on starts
+        if (gen[0] != my || !alive()) return@LaunchedEffect
         Preview.player = player
-        val real = try { Stalker.resolve(ctx, c.url) } catch (e: Exception) { failed = true; return@LaunchedEffect }
+        val real = try { Stalker.resolve(ctx, c.url) } catch (e: Exception) { if (gen[0] == my) failed = true; return@LaunchedEffect }
+        if (gen[0] != my || curCh?.url != c.url || !alive()) { DiagCollect.inc("preview stale channel start prevented"); return@LaunchedEffect }  // i18n-ignore
         realUrl = real
         // 3.0: a probe never runs while the preview stream opens
         ChannelHealth.previewOn = true; previewT0 = android.os.SystemClock.elapsedRealtime(); DiagCollect.inc("preview channel starts")
@@ -1212,13 +1230,15 @@ fun PreviewBox(ch: Channel?, modifier: Modifier) {
     LaunchedEffect(retryTick) {
         if (retryTick == 0) return@LaunchedEffect
         val real = realUrl ?: return@LaunchedEffect
-        val c = ch ?: return@LaunchedEffect
+        val c = curCh ?: return@LaunchedEffect
+        val my = gen[0]
+        if (!alive()) return@LaunchedEffect
         tries++
         DiagEvents.add("recover", "preview reconnect $tries/3 · " + c.name)  // i18n-ignore
         DiagCollect.inc("preview reconnects")  // i18n-ignore
         player.stop()
         delay(1500)
-        if (ch?.url != c.url) return@LaunchedEffect
+        if (gen[0] != my || curCh?.url != c.url || !alive()) return@LaunchedEffect
         player.setMediaItem(androidx.media3.common.MediaItem.fromUri(real)); player.prepare(); player.playWhenReady = true
     }
     // stall watch: only while the picture was shown and should be playing (the app on screen, not paused by Android)
@@ -1226,6 +1246,7 @@ fun PreviewBox(ch: Channel?, modifier: Modifier) {
         var last = -1L; var lastFrames = -1; var stuck = 0L; var good = 0L
         while (true) {
             delay(1000)
+            if (!alive()) return@LaunchedEffect
             val state = player.playbackState
             val shouldPlay = ready && player.playWhenReady && (state == androidx.media3.common.Player.STATE_READY || state == androidx.media3.common.Player.STATE_BUFFERING)
             if (!shouldPlay) { stuck = 0; last = -1; lastFrames = -1; continue }

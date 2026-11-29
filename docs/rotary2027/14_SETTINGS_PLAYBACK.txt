@@ -1,0 +1,180 @@
+MEDIA CENTER — ROTARY 2027 06.02 — SETTINGS / PLAYBACK IMPLEMENTATION SPECIFICATION FOR CODEX — ROTARY STRICT V2 REVISION Supersedes the previous 06.02 specification. The V2 addendum below takes precedence over conflicting earlier proposals. Reference: PLAYBACK SETTINGS (1672 x 941 PNG)
+
+1.  SCOPE AND PRIME DIRECTIVE Implement only Settings > Playback in this phase. Preserve all previously approved navigation, branding, shared design tokens, and playback behavior. The reference is a visual specification, not proof that every illustrated setting already exists. Inspect the current repository, player adapters, settings storage, and previous specifications before editing. Map each row to an existing setting where possible. Do not create a second playback engine, database, preference store, or parallel subtitle/audio implementation. Do not change unrelated settings categories, playlist parsing, authentication, networking, or player controls. Do not reintroduce profiles. Playback reliability takes precedence over cosmetic changes. Report unsupported features and conflicts instead of inventing functionality.
+
+2.  MANDATORY ROTARY ARC NAVIGATION — NON-NEGOTIABLE ROTARY is the functional navigation system, not a decorative curved rail behind a conventional list. This rule overrides conflicting layout details in the reference image and applies recursively to every Playback navigation level. Reuse the existing UniversalArcNavigation component or its actual source-code equivalent. Do not create a Playback-specific navigation engine.
+
+02.1 FIXED CENTRAL SELECTOR The selector stays anchored at the vertical midpoint of the navigation arc. UP/DOWN moves items along the actual curved path, including horizontal displacement, bringing the newly focused item into the stationary selector. Icons, labels and associated values move together. The central item is fully illuminated with the existing approved soft outline and restrained selection treatment (no neon). Other items are progressively dimmed by distance from the center, using shared opacity, spacing, scale and animation tokens. Keep inactive items readable. Never move a highlight up and down a stationary straight list. Preserve the existing shared boundary and key-repeat behavior.
+
+02.2 ONE MENU AT A TIME Settings category arc -> Playback options arc -> selected option’s value arc or actionable control. Entering Playback replaces the Settings category arc; entering a navigational submenu replaces the Playback options arc. Never show two independently navigable arcs or stacked navigation lists. The eight Playback options in section 03 are entries on the Playback arc, not eight fixed rows on the right. The right pane displays only the centered option’s icon, title, description, current value and relevant controls. A switch such as Resume Playback may be operated directly; ordinary switches, forms and confirmation buttons need not be curved. Any navigational list or multi-choice value selector must use the shared arc. Do not add unnecessary navigation levels.
+
+02.3 VISUAL STRUCTURE Retain MEDIA CENTER / SETTINGS branding, dark navy background, subtle divider, outline icons, shared typography and TV safe areas. Show Playback as the current section. The supplied reference establishes content and design language, not permission to reproduce its straight eight-row layout. Use the same geometry and central selector as the rest of Media Center. Exactly one element owns actionable D-pad focus. When a control owns focus, the arc retains selected context with subdued glow. Never hardcode screenshot values or coordinates.
+
+3.  EXACT ROW ORDER AND REFERENCE VALUES
+
+4.  Default Player — Internal Player
+
+5.  Video Quality — Auto
+
+6.  Buffer Size — Medium (8 MB)
+
+7.  Resume Playback — On; description: Continue from where you left off
+
+8.  Subtitles — Enabled
+
+9.  Audio — Original (Auto)
+
+10. Skip Intervals — backward 10s / forward 30s
+
+11. Aspect Ratio — Auto (Best Fit) Use localized strings and shared icon assets. Display actual persisted effective preferences, not hardcoded mockup values. The Resume Playback row is a switch; other rows open a value selector or their existing dedicated submenu. The following implementation details are proposed where not already established; existing approved behavior takes priority.
+
+12. DEFAULT PLAYER Internal Player remains the reference default. Enumerate only compatible installed external players if external playback is already supported. VLC may appear when installed and compatible; do not silently install it or force it. Preserve stream headers and per-playlist User-Agent overrides where the receiving player supports them. Never expose credentials in labels, logs, or error messages. Warn when external playback cannot support resume tracking, subtitles, or other internal features. If the selected external player is removed, show a clear fallback to Internal Player rather than crashing. Do not silently change a user-selected player after an ordinary playback error. Do not claim that external players support all TV, VOD, catch-up or DRM sources. Validate capability per source.
+
+13. VIDEO QUALITY Auto delegates to the existing adaptive selection policy. Manual quality choices must reflect actual available tracks or a supported maximum-quality preference. A fixed-quality stream cannot be converted into a higher resolution by this setting. Distinguish preferred quality from actual active quality. If a preferred track is unavailable, use the existing safe fallback and expose the effective selection where appropriate. Do not invent 4K, HDR, frame rate, codec, or bitrate capabilities. Preserve current decoder and adaptive bitrate behavior. Avoid restarting playback unnecessarily. Apply at the next safe playback boundary if a live change is unsupported.
+
+14. BUFFER SIZE Reference shows Medium (8 MB). Preserve the existing buffer configuration and its real units. Inspect whether the engine supports byte targets, time-based buffering, or both. Do not label a time-based setting as an exact memory allocation. Proposed choices are Small, Medium, Large only if supported by the engine; derive numeric values from actual configuration and device constraints. A larger buffer does not increase network speed and may increase memory usage or live latency. Keep live TV startup and channel switching responsive. Avoid unbounded memory growth, excessive retries, and out-of-memory crashes. Do not override the engine’s safety limits. If a change requires rebuilding a player instance, apply it on the next safe playback start and inform the user. Do not interrupt an active stream simply by navigating this menu.
+
+15. RESUME PLAYBACK Use the existing shared progress repository for Movies and Series. ON permits resuming eligible unfinished content from its saved position. OFF starts playback from the beginning unless the user explicitly chooses a supported resume action; preserve existing history and progress records. Do not delete My List, watched status, or history when changing this switch. Live TV is not a resumable VOD item; catch-up uses its existing seekable timeline rules. Keep progress keyed to stable content and episode identifiers. Preserve existing completion thresholds and checkpoint strategy. Handle changed duration, unavailable streams, app backgrounding, and process death safely. Never display a negative remaining time. Continue Watching and explicit Play from Beginning actions must use the same progress logic. External player progress must not be fabricated if no reliable callback exists.
+
+16. SUBTITLES Reuse the subtitle system defined in Movies, Series, and the player. The global row shows Enabled or Disabled based on the saved preference. Opening the row leads to existing subtitle preferences using the universal selector. Preserve supported embedded and online subtitle sources, preferred languages, and styling controls if already implemented. Global enablement is a preference, not a guarantee that a subtitle exists. Per-title or per-session selection may override the global default according to existing rules. Explicit Off must not be immediately overridden by automatic selection. Do not download every available subtitle automatically. Use existing provider integration and matching logic; do not expose API keys or send unnecessary private playlist data. Handle unavailable, malformed, mismatched, or delayed subtitles without blocking video. Keep subtitle offset and synchronization controls where they already belong. No duplicate subtitle engine.
+
+17. AUDIO Reference: Original (Auto). Prefer the original audio track when reliable metadata identifies it; otherwise use the existing automatic fallback. Do not infer original language from the UI language. Reuse supported preferred-language and track-selection logic. Only show actual tracks in a playback-specific selector. Preserve codec, passthrough, volume, and device audio behavior. Do not promise surround sound or transcoding. Handle unavailable language, missing metadata, and unsupported tracks gracefully. Global preferences and explicit session choices must have clear precedence; preserve established rules. Never create a new audio engine.
+
+18. SKIP INTERVALS Reference: backward 10 seconds / forward 30 seconds. Treat these as separate configurable values if supported. Reuse existing seek actions and remote bindings. Proposed choices: 5, 10, 15, 30, 60 seconds, subject to current player capabilities and approved specifications. Clamp seek positions to the actual seekable timeline. Disable unsupported seeking on non-seekable live streams. Catch-up and timeshift must respect available window boundaries. Do not change channel-switching keys or normal menu navigation. Repeated key presses must not trigger runaway seek operations. Preserve existing explicit rewind/fast-forward controls.
+
+19. ASPECT RATIO Reference: Auto (Best Fit). Preserve the original aspect ratio and avoid unintended cropping or stretching in this mode. Reuse actual supported player scaling modes. Optional Fit, Zoom/Crop, or Stretch modes are proposals only if the current engine supports them. Explain cropping or distortion through concise labels. Never change source resolution or claim that scaling improves quality. Apply a supported change without restarting the stream where possible. Preserve subtitles, overlays, and player safe areas. Do not modify system display resolution or HDMI settings.
+
+20. UNIVERSAL VALUE SELECTOR AND REMOTE CONTROL UP/DOWN rotates the active arc, not a moving highlight. OK on a switch changes it once. OK on a selector replaces the current arc with the shared value-selection arc; the saved value is initially centered and separately marked as committed. UP/DOWN previews choices without saving. OK commits; BACK cancels uncommitted changes and restores the originating option centered on its arc. RIGHT/LEFT follows the existing approved focus engine for entering a destination or transferring focus to and from actionable controls. Do not intercept native text input or player seek events. BACK returns exactly one logical level, restoring selection, scroll position and focus. No second actionable focus, touch-only interactions or unnecessary focus stops. Directional hints are informational. Key repeat must not duplicate commits.
+
+21. STATE, PERSISTENCE AND ERROR HANDLING Use one authoritative settings repository. Load saved values before presenting editable state. Persist only committed changes. Keep UI, player, and storage synchronized; handle persistence failure with rollback and a concise message. Preserve existing preference keys or use an explicit compatible mapping if necessary. Do not reset settings merely because the UI is redesigned. No profile migration or profile selector. Define for each setting whether it applies immediately, on next playback, or after an engine restart; communicate deferred application. Avoid redundant player recreation. Use validated values and safe defaults for corrupt or missing preferences. Preserve playback on recoverable settings errors. Never log stream URLs with credentials, access tokens, or private provider details. Use existing diagnostic logging and redact secrets.
+
+22. IMPLEMENTATION SEQUENCE A. Inspect existing settings, playback code, and prior specifications. Produce a mapping of eight rows to actual preference keys, supported values, and application timing. B. Reuse shared Rotary Arc, switch, selector, and focus components. Implement the visual layout first without changing playback behavior. C. Bind existing preferences and implement supported selectors one at a time. Verify persistence and effective playback behavior after each row. D. Run remote navigation, lifecycle, playback regression, and device compatibility tests. Report any unsupported or proposed behavior requiring approval. Do not proceed to Appearance & Language or other Settings categories until instructed.
+
+23. ACCEPTANCE TESTS
+
+24. Eight options appear on the shared arc in exact reference order.
+
+25. Playback is the current section; the parent Settings arc is replaced.
+
+26. Actual saved values replace illustrative screenshot values.
+
+27. Exactly one element owns D-pad focus.
+
+28. All rows are reachable with a physical remote.
+
+29. OK opens the correct selector or toggles once.
+
+30. BACK cancels uncommitted changes.
+
+31. BACK returns one logical level and restores focus.
+
+32. Preferences survive process restart and device reboot.
+
+33. Existing preference values survive the redesign.
+
+34. Internal Player still plays supported TV and VOD sources.
+
+35. Missing external player is handled without a crash.
+
+36. External-player limitations are not misrepresented.
+
+37. Auto quality works with adaptive streams.
+
+38. Fixed-quality streams do not show fabricated tracks.
+
+39. Unavailable preferred quality falls back safely.
+
+40. Buffer labels match actual engine semantics.
+
+41. Buffer changes respect memory and latency constraints.
+
+42. Channel switching remains responsive.
+
+43. Resume ON restores eligible VOD progress.
+
+44. Resume OFF does not erase saved history.
+
+45. Episode progress remains isolated per episode.
+
+46. Live streams are not treated as ordinary resumable VOD.
+
+47. Subtitle enable/disable preference persists.
+
+48. Explicit subtitle Off is respected.
+
+49. Missing or malformed subtitles do not block playback.
+
+50. Audio language preference falls back safely.
+
+51. Original (Auto) does not falsely identify unknown tracks.
+
+52. Backward and forward skip values apply correctly.
+
+53. Seeking is clamped to valid timeline boundaries.
+
+54. Non-seekable streams handle skip actions safely.
+
+55. Auto Best Fit preserves aspect ratio.
+
+56. Supported scaling modes do not break overlays.
+
+57. Opening Settings does not unnecessarily restart playback.
+
+58. Failed preference writes are handled consistently.
+
+59. Logs contain no credentials or tokens.
+
+60. Existing Movies, Series, TV and Sport playback remains functional.
+
+61. Layout remains readable at 720p, 1080p and 4K output sizes.
+
+62. No duplicate engine, preference store, or profile selector is introduced.
+
+63. No unrelated Settings category is modified.
+
+64. The central selector remains stationary during UP/DOWN navigation.
+
+65. Items follow real curved geometry, with horizontal as well as vertical displacement.
+
+66. Noncentral items progressively dim with distance; the centered item is fully illuminated.
+
+67. Every navigational submenu and value selector uses the same shared arc.
+
+68. No conventional straight navigation list or moving rectangular highlight remains.
+
+69. Entering a child replaces the parent arc; BACK restores the previous centered item.
+
+70. Right pane shows only the selected option context and relevant controls.
+
+71. Verify geometry, focus and dimming on a physical TV remote; report failures rather than declaring visual completion.
+
+72. DELIVERY REPORT Provide changed files, mapping of each row to real preferences, supported and unsupported values, application timing, test results, and unresolved issues. Clearly distinguish tested behavior from assumptions. Do not claim completion based only on visual similarity. The screenshot is the approved visual direction; proposed technical choices require repository verification. Stop after this phase.
+
+MEDIA CENTER — ROTARY 2027 One Design. One System. One Experience.
+
+
+V2 ADDENDUM — APPROVED REVISION AND IMPLEMENTATION REQUIREMENTS
+
+A. GLOBAL DESIGN
+Use the exact currently approved Media Center rotor, original logo, soft colors, typography and default M proportions. The arc enters from the upper-left screen corner and exits at the lower-left screen corner on every supported display. Scale geometry responsively; keep text and icons upright, with actual curved movement and symmetric distance-based dim-in/dim-out. Keep the central selector fixed at 50% screen height. Reuse the thin separator brightest at the midpoint and fading toward both ends. No neon, new themes, static navigation rows, columns or grids. Every navigational submenu and choice list uses the same rotor. Right pane is contextual information or a single relevant control, not another navigation menu. Preserve safe margins, readable text, and one-line labels where appropriate; never clip. Only one actionable focus. Do not alter approved TV, Movies, Series, Sport, Search, Home or other Settings screens.
+
+B. STABLE BASELINE AUDIT
+Before editing, identify the actual last approved Stable tag/commit and compare it with the current branch. Inventory player engines, preference keys, buffer settings, decoder selection, reconnect behavior, subtitle providers, audio track selection, progress persistence and scaling modes. Record differences and restore missing proven functionality where compatible. Do not blindly revert newer approved fixes. No unsupported feature claims. The exact Stable implementation has not been independently inspected by the author of this specification.
+
+C. SMART BUFFER
+Expose Auto (Recommended), Small, Medium and Large through the rotor if supported. Auto should use conservative device-aware settings, distinguishing live TV (fast tuning and low latency) from VOD (stable playback). Account for available memory and engine limits; avoid excessive allocations on older Fire TV devices. Prefer proven Stable defaults and actual engine units. Medium (8 MB) is a reference, not a guaranteed allocation. Auto is the proposed fresh-install default only after validation; preserve existing user preferences. If adaptive buffering is not supported, report this and retain the proven configuration. No speculative engine rewrite.
+
+D. SUBTITLE PREFERENCES
+Reuse the shared subtitle implementation. Provide ON/OFF, one preferred language (English on fresh installation), supported font size, text color, background, vertical position and automatic selection controls where supported. Do not introduce a second simultaneous preferred language or multi-select: this supersedes the earlier secondary-language suggestion. Explicit Off wins over automatic selection. Keep synchronization/offset in playback controls. Preserve embedded and online sources and existing provider matching. Selecting a language with OK commits immediately without an additional confirmation. All language choices travel on the actual rotor.
+
+E. AUDIO PREFERENCES
+Provider / Original (Auto) is the fresh-install default and first option. If metadata is unknown, describe the provider default without falsely identifying its language. Allow one preferred language at a time; no secondary language or multi-select. Fall back to an available provider track if the requested language is unavailable. Preserve explicit per-session choices. Audio passthrough and normalization are optional only when genuinely supported by the existing engine and device; do not invent DSP or codec capabilities.
+
+F. ADDITIONAL PLAYBACK CAPABILITIES
+Keep the eight primary options and their fixed order. Hardware acceleration (Auto / Hardware / Software) may be exposed within the existing player configuration only when the engine actually supports these modes. Auto is recommended; never force software decoding on low-powered devices. Automatic Reconnect may be exposed within existing player/buffer configuration; use bounded retries, cancellable immediately with BACK, no infinite loops, no unnecessary restart, and clear terminal errors. Preserve working Stable reconnect behavior. Reset Playback Settings may be a contextual action, not a ninth primary navigation category; one confirmation, reset only playback preferences, never delete playlists, history, favorites, My List or progress. If no suitable existing placement exists, report rather than adding unrelated navigation.
+
+G. DEFAULTS AND REMOTE BEHAVIOR
+Internal Player; Video Quality Auto; Buffer Auto if validated (otherwise proven Stable default); Resume ON; Subtitles Enabled with English preference; Audio Provider/Original Auto; Skip backward 10s and forward 30s; Aspect Ratio Auto/Best Fit. These apply to fresh installs or explicit Playback reset only. Preserve existing settings. Skip choices 5/10/15/30/60 seconds if supported. Aspect modes only as supported, with explicit warning for crop/stretch. OK commits a choice once; BACK cancels uncommitted choices and restores prior focus. No extra confirmation for ordinary selection. All changes persist and apply at a safe boundary.
+
+H. ADDITIONAL ACCEPTANCE TESTS
+Test each buffer mode and Auto on live TV and VOD, including weak network and low-memory Fire TV. Compare startup, channel switching and buffering against Stable. Test reconnect cancellation and retry exhaustion. Verify single-language selection, English subtitle default and provider audio default on clean install; verify existing preferences are retained on upgrade. Test unsupported decoder modes, unavailable languages and absent external players. Verify reset affects Playback only. Verify every submenu uses corner-to-corner rotor geometry, no neon, no static choice rows, correct fade and stationary selector at 720p/1080p/4K. Run regression tests for TV, Movies, Series and Sport playback without redesigning their screens. Report actual tests, measurements, unsupported options and blockers; do not claim device tests not performed. Stop after Playback.

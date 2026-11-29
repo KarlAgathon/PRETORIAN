@@ -1,0 +1,87 @@
+MEDIA CENTER — HOME SCREEN IMPLEMENTATION
+
+1. OBJECTIVE
+Implement a premium, responsive, fully interactive Home Screen with Continue Watching, Recently Watched Channels and newly added content. This is a targeted private Beta task. Preserve approved TV, Movies, Series, Sport, Search, Settings, playback, colors, typography and proportions.
+
+2. DESIGN PHILOSOPHY
+One Menu at a Time. Playback First. Remote First. No overlapping menus, unnecessary intermediate screens, oversized controls, cropped artwork, empty artwork or new neon effects. Reuse existing shared UI components. The supplied mockup is a layout reference only; the approved application is authoritative for colors, rotor geometry, selectors and typography.
+
+3. HOME VISIBILITY
+Initial landing screen: existing main rotor on left, upper movie/series row and lower channel row. Preserve TV, MOVIES, SERIES, SPORT, SEARCH, SETTINGS. Do not add a HOME rotor item. Confirming any category removes all Home content and opens only that category. Moving focus does not activate a category. BACK from category root returns Home.
+
+4. GLOBAL ROTOR
+Reuse approved shared rotor. Rail begins at upper-left corner and ends at lower-left corner, proportionally adapted to actual display. Fixed central selector. Items physically move along the curved rail, never a straight vertical list. Upright, undistorted text and icons; symmetric distance-based dim-in/dim-out. Preserve Medium default size, colors and selector. Where appropriate use thin separator brightest at center, fading toward both ends. No separate Home rotor.
+
+5. DYNAMIC CONTENT
+Rows operate independently. Upper: Continue Watching if eligible entries exist, otherwise Recently Added Movies. Lower: Recently Watched Channels if history exists, otherwise Recently Added Channels. Automatically update after history/catalog changes without restart.
+
+6. CONTINUE WATCHING
+Include unfinished movies and series episodes with valid saved progress, newest watched first. Exclude completed, invalid, unavailable, explicitly removed and duplicate entries. One logical entry per series linked to resumable episode. Reuse existing progress and continuation logic, not a second history system.
+6.1 Layout: up to four fully visible 2:3 posters in one horizontal row, identical dimensions, spacing, radius and safe margins. No stretch, crop or partially visible next card. Show fewer if needed for readability; remaining entries accessible horizontally.
+6.2 Movies: poster, title, progress bar, remaining time if reliable.
+6.3 Series: poster, title, season/episode (S02 · E03), episode progress and remaining time if reliable.
+6.4 Short OK immediately resumes saved playback, no intermediate details screen.
+6.5 Long OK: Continue, Play from Beginning, Remove from Continue Watching, only applicable actions. Reuse approved contextual menu; transfer focus into menu, BACK restores original card. Long OK must not trigger short OK.
+6.6 Removal: immediate and persistent; preserve playlist, My List, watched status and unrelated history. Item may reappear after intentional new playback, not from stale synchronization.
+
+7. RECENTLY ADDED MOVIES
+When Continue Watching is empty (fresh install, initial import, clear or last item removed), show up to four newest movies with identical poster layout. Use reliable provider addition timestamps or locally recorded first-seen timestamps. On refresh compare stable catalog entries, identify genuinely new movies and preserve unchanged timestamps. Never confuse release year with addition date. If initial dates unavailable, deterministic catalog ordering without falsely claiming exact dates. Short OK opens approved Movie Details. Long OK offers Add/Remove My List and Play if applicable. No removal from Continue Watching or artificial progress for unwatched content.
+
+8. RECENTLY WATCHED CHANNELS
+Maximum 10 unique channels, newest watched first. Rewatch moves to first; eleventh evicts oldest. Persist history and update after successful playback, not focus or failed playback.
+8.1 Cards: identical dimensions, proportions, borders, radius, padding, backgrounds and centered artwork. Adapt visible count to width, remaining cards accessible LEFT/RIGHT. No partial cards or excessively small cards.
+8.2 Show logo, name where necessary, optional reliable last-watched time and current EPG if space permits. Never invent EPG or timestamps.
+8.3 Short OK starts fullscreen immediately. BACK returns Home and restores card focus.
+8.4 Long OK: Watch Channel, Add/Remove Favorites, Remove from Recently Watched. Removal immediate and persistent, preserving playlist and Favorites.
+
+9. RECENTLY ADDED CHANNELS
+If TV history empty, display up to ten unique newest channels with same card design. Reliable provider addition timestamps or locally recorded first-seen timestamps; preserve unchanged dates on refresh. No random rearrangement. Short OK fullscreen; long OK Watch Channel and Add/Remove Favorites. No Remove from Recently Watched for non-history items. First successful playback switches row to Recently Watched.
+
+10. ZERO EMPTY ARTWORK
+Movies/series priority: valid provider artwork, existing supported metadata sources, locally generated fallback. Channels: valid provider logo, cached logo, existing supported metadata source, locally generated artwork. Fallback includes readable name, appropriate graphic/icon, consistent colors, balanced composition and fully styled background. Never empty black/transparent rectangles, broken icons, unfinished text-only boxes or stretched logos. Preserve aspect ratios with containment and tasteful background filling. Cache artwork locally. Failed requests immediately show fallback.
+
+11. CLEAR HISTORY
+Discreet remote-accessible Clear History action at end of channel row or compact row-management menu. No oversized button. Confirmation: Clear recently watched channels? Clear / Cancel. Confirm removes all channel history persistently and switches to Recently Added Channels, preserving Favorites, playlist and movie/series progress. Independent Clear Continue Watching action; preserve TV history, unrelated watched status and My List.
+
+12. ROW VISIBILITY
+Independent visibility preferences for upper and lower rows, both ON by default. Discreet compact row-management action (three-dot preferred over large switch). Also expose in existing Home Layout settings so hidden rows can be restored. Hide changes visibility only; Clear History removes history; Remove Item removes individual entry. Persist preferences. Both enabled: two-row layout. One disabled: rebalance without oversized cards. Both disabled: clean existing Home with rotor and background. No empty placeholder rows.
+
+13. REMOTE NAVIGATION
+LEFT previous card or rotor from first card; RIGHT next card or enter content from rotor; UP/DOWN spatially appropriate elements; OK activate; LONG OK contextual actions; BACK closes current menu or returns one level. Every interactive element accessible on Android TV/Fire TV remote. No focus traps, invisible focus, forced sequence, unexpected jumps, accidental playback, simultaneous active selectors or mouse requirement. Restore row, item and scroll position after playback/details; nearest available item if removed.
+
+14. RESPONSIVE LAYOUT
+Reuse global responsive system, not fixed mockup pixel coordinates. Support 720p, 1080p, 4K, different densities and Fire TV. Proportional rotor, readable Medium typography, consistent cards, safe margins, balanced spacing. No text/artwork outside screen or independently oversized controls.
+
+15. PERFORMANCE
+Load immediately from local playlist database, history and artwork cache. Inspect current and last working Stable implementation where relevant. No full playlist download on Home open or metadata requests on every focus movement. Local queries, async artwork, efficient cache, stable IDs, lightweight rendering, minimal recomposition/redraws, no blocking UI-thread network or unnecessary animations. Responsive on older Fire TV Stick. Playback priority.
+
+16. INITIAL INSTALLATION / EMPTY STATES
+After successful first import show up to four Recently Added Movies and ten Recently Added Channels. No empty artwork. Omit movie/channel row if catalog genuinely lacks that content. If no playlist, clean Add Playlist action using existing setup. No invented/mockup content.
+
+17. PLAYLIST UPDATES
+Update newly added content, preserve valid progress, TV history, My List, Favorites and visibility preferences. Exclude unavailable entries, prevent duplicates, preserve stable IDs. Do not recreate history on refresh. Single-user architecture; no profiles.
+
+18. REGRESSION PROTECTION
+Do not redesign or regress TV navigation/fullscreen, Movies, Series, episode selection, Search, Sport, Audio, Subtitles, Picture Format, More, EPG, playlist functionality, rotor or responsive proportions. Scope limited to Home and necessary history/catalog/visibility integration.
+
+19. ACCEPTANCE TESTS
+[ ] Fresh import shows new movies/channels, both rows enabled, no empty artwork.
+[ ] Unfinished movies and series episodes appear with accurate progress.
+[ ] Short OK resumes; long OK correct actions; individual removal persists after restart.
+[ ] Clearing Continue Watching activates fallback.
+[ ] Successful TV playback adds channel; max ten unique; rewatch moves first; no duplicates.
+[ ] Channel short OK fullscreen; long OK Favorites/removal; Clear History activates fallback.
+[ ] Independent row hiding/restoring through Settings; no data deletion; persistence after restart.
+[ ] All controls remote accessible; BACK one level; focus restored; no traps or simultaneous selectors.
+[ ] No cropped cards or distorted artwork; approved corner-to-corner rotor; Home disappears on category entry.
+[ ] Responsive at supported resolutions.
+[ ] Approved TV, Movies, Series, Search and Sport preserved.
+[ ] No unnecessary playlist downloads, blocking network requests or repeated-navigation crashes.
+[ ] Acceptable performance on older Fire TV hardware.
+
+20. IMPLEMENTATION AND DELIVERY
+Inspect source and reuse components; no parallel history, artwork or navigation systems. Proceed autonomously within permissions; no routine questions for covered decisions. Do not publish Stable. Build private Beta APK after implementation/testing. Final report: implemented functionality, modified files, reused components, database/persistence changes, completed and unavailable tests, known limitations, APK path, commit ID and installation command. Do not claim physical TV testing unless performed.
+
+FINAL DIRECTIVE
+Home must be fast, proportional, visually consistent and fully remote-controlled. Mockup is layout reference, not permission for neon effects, new rotor geometry, new navigation categories or incompatible poster proportions. Preserve everything that works.
+ONE MENU AT A TIME. ONE DESIGN LANGUAGE. ONE RESPONSIVE SYSTEM. ZERO EMPTY ARTWORK. PLAYBACK FIRST.

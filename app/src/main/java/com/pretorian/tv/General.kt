@@ -25,6 +25,7 @@ object General {
 /** Opens PRETORIAN when the box starts (only when chosen; some Android TV versions do not allow it). */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
+        StartInfo.woke("boot receiver")  // i18n-ignore
         Prefs.ensure(ctx)
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         if (Beta.on) return   // only Stable may start with the box

@@ -1,0 +1,134 @@
+PRETORIAN / MEDIA CENTER — ROTARY 2027
+
+03 — SERIES SECTION: implementation contract for Claude
+
+Language: English. Scope: existing Android TV Series presentation and integration. This supplements 00 PRIME DIRECTIVE, 01 TV SECTION and 02 MOVIES SECTION. It is not authorization to rewrite the application or invent functionality.
+
+1. Mission and mandatory architecture
+
+ONE DESIGN. ONE SYSTEM. ONE EXPERIENCE. ONE MENU AT A TIME. PLAYBACK FIRST.
+
+Before editing, inventory actual Series routes, models, repositories, provider APIs, season/episode IDs, watch state, resume logic, player, subtitle/audio services, trailer support and remote mappings. Identify reusable components from Movies and TV. Report discrepancies before changing established behavior. Use the current stack; component names below are conceptual. Do not introduce a separate Series player, database, metadata client, icon library or navigation framework. Preserve playlist refresh, authentication, parental controls, source selection, diagnostics and existing persistence. No user profiles or migration of old profiles; this does not authorize deleting current unrelated data.
+
+Use ONE UniversalArcNavigation implementation for home, category menus, provider groups, seasons, subtitles, audio and other arc-based selections. Use shared geometry, focus controller, animation, opacity, icons, design tokens and state restoration. A season rail is merely another data configuration of the same component. Never draw a custom season curve. Reuse Movies poster grid, cinematic artwork treatment, status header, action controls, context overlay and VOD player. Episode cards may be a landscape variant of shared content cards; they are not a separate design system.
+
+2. Reference images and authority
+
+-   SERIES HOME.png: home selection of SERIES, filmstrip icon, dark navy background, right-hand subtle wave motif, circular centered home selector.
+-   SERIES CAT(1).webp: category rail, section heading, outline icons and passive top status header. The mockup omits Continue Watching and shows a different order; follow the written order below, not that omission.
+-   SEASONS LUK.png: integrated series detail, seasons at left, artwork and metadata at upper right, actions and episode thumbnails below. The two-row episode grid is an earlier layout reference; use the later single horizontal episode row as the proposed final layout.
+-   SEZONSE.png: centered season selection, horizontal episode row, title, rating, year, genres, synopsis, action row. This is the principal detail layout reference.
+-   eozioda transprent box.png: inline translucent episode information panel with thumbnail, progress, title, runtime, synopsis and actions. It is not a new full-screen episode details page.
+
+Images are visual references, not actual application data. Horizon, its season count, episode titles, ratings, artwork, dates, runtime and progress are examples only. Do not hardcode them. Ignore outer black screenshot margins, mockup navigation buttons and duplicate focus highlights. Do not copy glow, neon, inconsistent icons, rounded text selectors or off-center selection from images where they conflict with PRIME DIRECTIVE. The latest written global rules win. The horizontal episode row is an interpretation of the later images; confirm with owner if existing approved specification differs.
+
+3. Universal visual rules
+
+Use the same midnight navy palette, restrained slate selection, white primary text and muted grey secondary text as Home and Movies. Use existing shared tokens; approximate baseline from PRIME DIRECTIVE is background #111424, track #191F32, selection #202638, primary #E5E7EF, secondary #929BAD. Do not create Series-specific theme. Background waves are static and subtle; hide them where cinematic artwork would compete. No neon, bloom, heavy shadows, glossy gradients or dynamic blur. Use thin neutral borders and straight-corner rectangular focus frames for text/action/season/episode selections; circular selector only where the shared icon treatment calls for it. No layout-changing scale on focus.
+
+Use the shared outline filmstrip for Series, magnifier for Search, star for My List, existing NEW symbol for Recently Added, folder for Provider Groups, shared play/resume, trailer, subtitle bubble and speaker icons. Use a checkmark for actual watched or active state, not focus. Keep consistent stroke, sizing, padding and baseline. Do not copy the filled video-platform logo or headphones variant from individual mockups if the shared icon registry uses a different approved icon. All labels localized; no mixed hardcoded German, English and Bosnian UI. Top status header uses real local date/time, reminders and existing subscription/expiry indicator semantics only; do not infer what the six-day badge means from the picture. Preserve actual shared status behavior.
+
+4. Arc geometry and focus
+
+Selected vertical item center is always at exactly 50% of the usable viewport height, including first and last item. The rail bulges gently right at center and returns left at both ends. Header, artwork, action row and episode panel must never move the anchor. UP/DOWN moves the data along the fixed curve, not the selector along a stationary list. Shared distance-based fading applies symmetrically. Leave empty slots at finite boundaries; do not wrap chronological seasons unless explicitly approved. Single-season rail may be omitted as allowed by PRIME DIRECTIVE; retain a visible season label and usable focus path. No dummy seasons to fill space. Use the shared animation, interruptible under rapid key repeat, with stable final selection and reduced-motion support.
+
+Only one focus owner at a time: category rail, poster grid, season rail, action row, episode row or episode panel. Selected season and active category can remain visibly identified with subdued styling when focus is elsewhere, but never retain a second active white focus frame. Decorative arrows and breadcrumbs are not extra focus stops. Restore stable IDs and scroll positions on BACK. Suppress short OK after long OK. Do not use pointer-only interactions.
+
+5. Home and category menu
+
+Home uses the existing approved global order; do not infer global menu ordering from SERIES HOME.png. Focusing Series shows its title beside the centered filmstrip icon. OK enters Series, replacing the Home rail. BACK restores Series on Home.
+
+Series category order, aligned with Movies: 1. Continue Watching 2. Search 3. My List 4. Recently Added 5. Provider Groups
+
+Continue Watching is first even though absent from the mockup. Empty category must have an honest empty state; initial focus when empty should follow shared Movies policy. Category focus alone never starts video. Use the same category-to-grid transfer as Movies. Category rail may remain as passive context when grid owns focus. Entering Provider Groups replaces the category rail with the group rail, not a third active menu. Preserve provider names, order, visibility and restrictions from actual data. No invented genre groups or provider logos.
+
+6. Catalogue and search
+
+Reuse Movies poster grid and card design, preferably the same responsive column count and spacing. Series posters use real artwork, title fallback and actual rating if available. Do not use episode thumbnails in series catalogue cards. Missing artwork uses shared placeholder, not a random image. Missing rating is omitted, not zero. Grid title and count reflect real results. Lazy load visible items and a small buffer; preserve scroll and focused stable series ID after refresh or return from details. No network request per repeated focus event. LEFT/RIGHT/UP/DOWN move deterministically; BACK returns to originating category. Do not silently wrap across unrelated rows.
+
+Search uses shared search UI scoped to series, with existing keyboard and provider/local search behavior. Cancel obsolete queries; handle empty query, no results, offline, loading and error separately. Search result OK opens the same series detail screen as catalogue. BACK restores query, results and focus. My List stores series membership, not an accidental episode favorite; toggle through existing storage and update all visible views. Recently Added uses actual provider addition timestamps or existing definition, not premiere year or fabricated dates. If the existing implementation tracks newly added episodes separately, preserve that distinction and do not silently change semantics.
+
+7. Continue Watching
+
+Show series artwork with actual resume episode identifier (Sx · Ey), title and progress/remaining time when known. One card per series is the proposed presentation, using the existing resume policy; do not discard multiple episode progress records. Short OK immediately resumes the associated episode at its saved valid position, with no extra details screen. Long OK opens exactly three previously agreed actions: Continue, Play from the Beginning, Remove from Continue. Focus moves into the contextual overlay; BACK dismisses it and restores the same card. Restart means restart the referenced episode, not reset the entire series or season. Remove from Continue removes the resume entry according to existing policy, not My List membership or unrelated watched episodes. If existing data model couples removal and progress, report the consequence before changing semantics. Resume failure must leave a recoverable entry. If saved source is gone, show honest error or existing source selection; never play an unrelated episode. Completed items should follow existing next-episode/resume rules; do not invent a completion threshold.
+
+8. Integrated series detail — one screen
+
+Opening a normal catalogue poster replaces the category/grid view with the integrated detail screen. Upper left: shared MEDIA CENTER / SERIES heading and concise breadcrumb. Left region: season arc. Right region: series title, actual rating, year range, genres and bounded synopsis, cinematic backdrop toward upper right with fixed dark left/bottom scrim. Keep text readable over bright and dark artwork. Use actual series artwork, no autoplay trailer on focus. Below metadata: horizontal action row. Below actions: episode section heading and one horizontal row of landscape thumbnails. Keep negative space and safe margins. Do not create separate full-screen season and episode browsing pages. Preserve full synopsis access only if already supported. No invented director/cast/episode information.
+
+Proposed initial focus is the season rail at the resume season if valid, otherwise first available regular season; if rail omitted, focus primary action or first episode according to shared policy. Confirm against existing approved behavior. The primary action target and currently browsed season are distinct state. Display the actual target explicitly, e.g. Resume S6 · E1 (18 min left). Do not relabel a saved S1 episode as S6 merely because the user browses S6. Proposed rule: use valid resume within selected season, otherwise first appropriate unwatched/playable episode of that season; confirm if existing series-wide resume policy differs. Never silently change actual saved progress when browsing seasons.
+
+9. Season selection
+
+Populate from actual provider season records, not assumed contiguous numbers. Support season 0/specials, missing numbers, named seasons, single season and empty seasons. Sort according to existing approved provider/episode ordering; retain stable season ID. UP/DOWN changes selected season and updates episode row and heading atomically. Keep season focus at viewport center. Cancel obsolete episode loads and ignore stale responses when scrolling rapidly. Cache season data appropriately. Do not restart player or alter watch history from season focus. On new season, restore last focused episode if valid, otherwise first playable episode; no stale thumbnails from previous season mislabeled as new season. Loading and empty states stay inside same layout. OK or RIGHT transfers focus into content according to approved remote mapping; no extra screen. Proposed default: RIGHT/OK from season enters episode row; UP from row reaches actions; LEFT from first episode returns to season; DOWN from actions returns to last episode. Validate existing mappings before applying. BACK from a secondary focus region returns to season focus if that is the established navigation level; otherwise restore originating catalogue directly, never add phantom routes. Document exact final mapping.
+
+10. Episode row
+
+Use the later SEZONSE reference: one horizontally scrolling row of landscape cards, not a multi-row grid. About six visible cards at reference resolution is a starting point, not a hardcoded count; adapt to readable TV sizing. Use consistent landscape artwork proportions, episode number badge at top left, title below, progress at bottom for in-progress episodes, neutral checkmark for completed episodes. Completed and in-progress states must not contradict each other; show checkmark for completed, partial progress for incomplete. Use actual duration and position; clamp progress and omit unknown values. No fake thumbnails or repeated E1–E8 data across seasons. Display real episode count and season label. Handle duplicate numbers, specials, unavailable episodes and missing metadata. LEFT/RIGHT scroll one item at a time; keep focused item visible and avoid focus loss at ends. No automatic episode playback while navigating. Arrow hints appear only when additional items exist and are not separate focus targets. Retain episode focus after panel close, playback return or season refresh.
+
+11. Inline episode panel
+
+Use eozioda transprent box.png as visual reference. The selected episode can reveal a single translucent dark panel between action row and episode row. Left: episode thumbnail and actual progress. Middle: Sx · Ey — title, runtime and concise synopsis. Right: primary Play or Continue Watching (with real remaining time if known), and Mark as Watched or appropriate existing watched-state action. Panel uses shared neutral border, fixed dark fill, no costly live blur, no glow. Keep season anchor fixed and episode row visible. No separate episode details route, modal stacking or duplicated metadata page. On small viewport reduce synopsis lines or adjust panel allocation, never overlap controls.
+
+Proposed interaction: OK on episode opens inline panel and transfers focus to primary action; UP/DOWN selects panel actions; OK activates; BACK closes panel and restores episode card. If the existing approved short OK behavior is direct playback, retain it and use the established alternate action for panel instead; ask owner before changing. Do not confuse this panel with Continue Watching long-OK overlay. While panel owns focus, season and episode remain passive selected context, no second bright border. Focus movement alone does not mark watched. Mark as Watched updates only the selected episode and refreshes progress/next-episode state through existing repository. If already watched, use existing Mark as Unwatched behavior if supported; do not invent destructive reset. Do not auto-play after marking. Missing synopsis or runtime must not block playback. If panel action fails, preserve focus and display honest error.
+
+12. Series action row
+
+Order: Play/Resume, Trailer, Subs, Audio, My List. Reuse Movies action row component with series-specific primary target. Resume label includes actual season/episode and remaining time where available. Play targets the resolved playable episode; do not start an arbitrary stream. Trailer uses existing real series trailer integration, never affects episode history or progress. Subs and Audio open shared child menus; parent actions no longer own focus. My List toggles series membership without leaving detail. Disabled/unavailable actions must be truthful and skipped by focus according to shared policy. No second player for trailer metadata or track discovery. Return from each action restores exact originating focus.
+
+13. Subtitles and audio
+
+Reuse Movies/TV shared arc selectors, services and player track APIs. Embedded, online and local/external subtitles only where implemented. Online lookup must be episode-specific: series identity, season, episode, language, release and other available matching fields. Never attach a movie subtitle or wrong episode just because title matches. Show real results, meaningful version labels and More only if additional pages exist. Preserve existing provider auth, limits, cache, file validation and timing settings. Handle no results, offline, malformed file, download failure and unknown tracks. Active checkmark only after successful selection/attachment. Before playback, show actual preferences or defer track discovery; do not fabricate embedded tracks. Audio displays real language, codec and channel count if known. Preserve playback position, subtitle state and audio focus during track changes where supported. BACK restores origin; no surprise playback. Keep existing preference scope (global/series/episode) and report ambiguity rather than inventing inheritance. Use fixed dark scrim over video; no dynamic scene analysis.
+
+14. Fullscreen playback and next episode
+
+Reuse existing VOD player and shared horizontal Rotary controls defined in TV/Movies, with VOD-specific capabilities. Display actual series title, season/episode, episode title, elapsed/duration and seek progress. Horizontal selector fixed at 50% viewport width; use shared curve, tokens and animation. No LIVE, EPG or catch-up actions on ordinary VOD. Preserve play/pause, seek, picture, audio, subtitles, decoder, buffering, reconnect, source handling and existing shortcuts. Exact control order must be inventoried, not guessed. BACK closes child overlay, then controls, then playback according to existing behavior; save progress on exit/lifecycle transitions. Do not seek on focus. Keep controls visible during interaction and hide using existing timeout. No second decoder or preview stream for decorative artwork.
+
+Preserve existing next-episode/autoplay behavior if present, including user preference and cancel path. Resolve next episode by real ordered IDs, not arithmetic on displayed episode number. At season boundary follow existing policy; never loop to E1 or skip unavailable content silently. If no next episode exists, return to detail or existing completion flow. If next-episode feature is absent, report it as a separate proposal rather than implementing without approval. Completion threshold, credits behavior, autoplay countdown and cross-season transition are not specified by images. Do not introduce them as new defaults. Trailer playback never counts as episode playback.
+
+15. State, persistence and performance
+
+Separate selected series, selected season, focused episode, active episode, resume target, watched status, My List, active tracks and focus owner. Use stable provider-scoped identifiers; do not key by title or episode number alone. Persist actual position via existing lifecycle and throttled writes; avoid duplicate progress updates and stale player callbacks. Keep partial progress independent per episode. Mark watched must not accidentally overwrite other episodes. Refresh detail and Continue Watching from authoritative state after playback. Handle catalogue refresh/removal while detail open; preserve valid focus or choose deterministic nearest item. No profile reintroduction. No new analytics or tracking. Redact credentials and signed URLs from logs.
+
+Use lifecycle-aware asynchronous loading, cancellation and bounded caches. Decode thumbnails at display size, backdrop at suitable resolution; avoid main-thread I/O and unbounded prefetch. Keep UI responsive during rapid remote input, slow provider and artwork failure. Test 720p/1080p/4K, long localized labels, safe area, bright/dark artwork, low-memory devices and held keys. Do not claim performance improvements without measurement. Preserve existing app-wide settings and accessibility. No changes to TV, Movies, Sport, Search or Settings beyond necessary shared-component integration and regression fixes.
+
+16. Acceptance tests — mandatory
+
+1.  Home Series uses shared filmstrip icon and exact central selector.
+2.  Category order includes Continue Watching first and matches Movies.
+3.  All season/category/track arcs reuse one implementation; no custom geometry.
+4.  First, middle, last and single-item selection respect central anchor or approved single-season omission.
+5.  Rapid UP/DOWN settles on correct season without stale episode data.
+6.  One active focus owner across rail, actions, row and panel.
+7.  Catalogue poster grid restores exact scroll/focus after BACK.
+8.  Search restores query/results and handles stale responses.
+9.  My List toggle updates all relevant views without changing watch history.
+10. Recently Added reflects actual data and count.
+11. Continue Watching short OK resumes correct episode and position.
+12. Long OK opens exactly three actions; release does not trigger short OK.
+13. Restart targets only referenced episode; Remove from Continue preserves unrelated state.
+14. Detail uses real artwork and metadata; no hardcoded Horizon values.
+15. Season switching updates heading, count, thumbnails and action target consistently.
+16. Non-contiguous seasons, specials, one season and empty season work.
+17. Episode row scrolls horizontally and retains stable focus.
+18. Watched, partial and unwatched states are distinct and accurate.
+19. Inline panel opens without new full-screen route and restores episode focus on BACK.
+20. Mark as Watched affects only intended episode; no unintended playback.
+21. Missing artwork/runtime/synopsis handled without blocking playable content.
+22. Trailer does not alter episode progress.
+23. Subtitle search matches correct series/season/episode; failure is truthful.
+24. Audio/subtitle switching preserves playback where supported.
+25. Fullscreen uses shared VOD player and horizontal controls, no TV-only actions.
+26. Playback exit persists actual position and refreshes detail/Continue Watching.
+27. Existing next-episode policy works at end of episode, season and series.
+28. Bright/dark artwork remains readable without expensive effects.
+29. Status header uses actual values and localization; no mockup data.
+30. TV and Movies regression tests pass; no profile reintroduction or data wipe.
+
+17. Implementation sequence and reporting
+
+First audit repository and compare against 00/01/02. Second reuse shared arc, focus and theme; implement Series categories and catalogue. Third wire Continue Watching, My List, Search and provider groups. Fourth build integrated series detail and season rail, then horizontal episode row and inline panel. Fifth connect existing playback, trailer, audio/subtitle and watched-state logic. Sixth test real remote navigation and regression. Work one menu at a time. Do not publish solely on mockup approval.
+
+Report actual files changed, shared components reused, any duplicate components removed, data/state contracts, final D-pad mapping, screenshots for all five reference states, tests actually run, failures and unresolved issues. Explicitly identify unsupported features. Decisions requiring verification: initial focus, category order if repository has conflicting approved behavior, single-row episode layout versus older grid, episode panel activation, resume target scope, watched/unwatched semantics, next-episode policy, track preference scope and status badge meaning. The images do not establish these runtime behaviors; proposed defaults are not claims about current code. Ask owner before incompatible changes.
+
+END OF 03 — SERIES SECTION

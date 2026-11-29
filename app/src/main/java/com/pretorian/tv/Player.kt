@@ -786,7 +786,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                     return@onPreviewKeyEvent true
                 }
                 if (s.live && digits.isNotEmpty() && (e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter)) {
-                    val t = items.indexOfFirst { it.channel?.num == digits.toIntOrNull() }; digits = ""
+                    val t = (digits.toIntOrNull() ?: 0) - 1; digits = ""
+                    if (t !in items.indices) return@onPreviewKeyEvent true
                     if (t >= 0) index = t
                     return@onPreviewKeyEvent true
                 }
@@ -920,12 +921,12 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         LaunchedEffect(digitTick) {
             if (digits.isEmpty()) return@LaunchedEffect
             delay(1500)
-            val t = items.indexOfFirst { it.channel?.num == digits.toIntOrNull() }
+            val t = ((digits.toIntOrNull() ?: 0) - 1).takeIf { it in items.indices } ?: -1   // 3.0.1.0: numbers = on-screen order
             if (t >= 0) index = t
             delay(if (t >= 0) 0 else 1200); digits = ""
         }
         if (digits.isNotEmpty()) {
-            val m = items.firstOrNull { it.channel?.num == digits.toIntOrNull() }
+            val m = items.getOrNull((digits.toIntOrNull() ?: 0) - 1)
             Row(Modifier.align(Alignment.TopEnd).padding(top = 36.dp, end = 44.dp).clip(Rnd(18.dp)).background(Color(0xE6141416))
                 .border(1.dp, Color(0x1FFFFFFF), Rnd(18.dp)).padding(horizontal = 22.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -1192,7 +1193,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             if (lv == LiveUi.OPTIONS && alts.size > 1) Box(Modifier.fillMaxSize().onFocusChanged { altFocused = it.hasFocus }) {
                 SameEventPanel(alts, item.url) { c -> lv = LiveUi.NONE; altFocused = false; tune(c) }
             } else if (altFocused) altFocused = false
-            if (lv == LiveUi.INFO) LiveInfoOverlay(item, ch?.num ?: (index + 1), if (videoH > 0) qualityLabel(videoH) else null, liveEpg)
+            if (lv == LiveUi.INFO) LiveInfoOverlay(item, index + 1, if (videoH > 0) qualityLabel(videoH) else null, liveEpg)
             else Column(Modifier.fillMaxSize().padding(bottom = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
                 key(lv) {
                     when (lv) {
@@ -1741,7 +1742,7 @@ private fun SideLists(mode: String, sideGroup: GroupRef?, items: List<PlayItem>,
                                     normal = Color.Transparent, focused = Dawn.pill, zoom = 1f) { f ->
                                     Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        T("%02d".format(c.num), 13.sp, if (f) Color.White else C.Muted, modifier = Modifier.width(30.dp))
+                                        T("%02d".format(i + 1), 13.sp, if (f) Color.White else C.Muted, modifier = Modifier.width(30.dp))
                                         ChannelLogo(c.logo, c.name)
                                         T(c.name, 14.sp, if (f || i == cur) Color.White else C.Soft, if (f || i == cur) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
                                         qualityTag(c.name)?.let { q -> T(q, 10.sp, Color(0xFFDDE1E6), FontWeight.Bold) }

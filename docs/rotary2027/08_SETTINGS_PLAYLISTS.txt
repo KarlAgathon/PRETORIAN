@@ -1,0 +1,59 @@
+MEDIA CENTER / PRETORIAN — SETTINGS: PLAYLISTS
+Implementation specification for Codex — private development build
+
+1. SCOPE AND REGRESSION PROTECTION
+Implement only Settings > Playlists and its three branches: Playlists, EPG Sources, Groups & Channels. Preserve approved TV, Movies, Series, Search, Sport, Home and playback UI. Do not redesign unrelated screens or introduce profiles. Inspect existing code and last Stable implementation before editing. Reuse working components and data models. The supplied sketches are visual references, not permission to introduce neon effects, multiple active playlists or stacked menus.
+
+2. GLOBAL ROTOR DESIGN (MANDATORY)
+Reuse the actual approved Rotor component, theme, icons and Media Center logo. No neon, new gradients, oversized controls or invented design language. The arc must extend from the upper-left screen corner to the lower-left corner, adapting to the actual viewport. Keep text and interactive controls inside safe margins. Use the approved proportional default M size on every TV resolution. The fixed selection point is at vertical center. Items physically travel along the curved rail, changing horizontal position as well as vertical position; never use a straight vertical list with a decorative arc. Keep icons and labels upright, undistorted and readable. Apply symmetric continuous dim-in/dim-out based on distance from center: selected 100%, progressively dimmer neighbors, outer items nearly invisible. Reuse approved opacity and spacing values rather than inventing new ones. Use a thin separator fading at both ends and brighter in the middle where appropriate. Right-hand details remain within screen margins, readable, and do not fade with the rotor. Only one active focus indicator at any time. No overlapping menus. BACK returns exactly one level and restores previous focus. No on-screen Up/Down buttons needed. Use D-pad navigation.
+
+3. FIXED SETTINGS HIERARCHY
+Settings > Playlists > Playlists / EPG Sources / Groups & Channels, in exactly that order. These three entries are fixed; neither they nor the main Settings categories can be reordered. UP/DOWN navigates the rotor only. OK opens the focused branch, replacing the previous menu. Right side shows a concise description of the focused option. Do not retain the previous rotor as a second active menu.
+
+4. MANAGE PLAYLISTS
+Show saved playlists in their persisted user-defined order, with name, type and actual status. Distinguish selected/focused item from active provider. Exactly one playlist may be active at a time when a provider is selected; zero is allowed before setup or when none is enabled. Activating another playlist atomically deactivates the previous one without deleting it. Never combine catalogs from multiple providers or use multi-select for activation. Reordering is independent of activation. Adding a playlist must not silently switch the active provider. Offer Add Playlist, Edit, Remove, Refresh and Move/Reorder, and explicit Activate for inactive playlists. Reuse existing supported actions. Refresh All, if retained, must not activate other playlists. Show actual refresh progress and errors; preserve the last usable catalog on failure. Confirm destructive removal. Do not expose passwords in overview or logs.
+
+Playlist details: show actual provider type, active/inactive status, server, username where applicable, expiration if supplied, last refresh, TV/movie/series counts, local database readiness, auto-refresh, connection test and per-playlist User-Agent where supported. Never invent expiry or counts. Keep credentials editable through the established flow. Use the existing data model and avoid unrelated new settings.
+
+5. REORDERING
+Allow reordering only of saved playlists, groups, and channels within their groups. Suggested interaction: LONG OK on an item > Move > UP/DOWN changes position > OK commits > BACK cancels and restores original order. Reuse an existing equivalent interaction if already approved. Clearly distinguish move mode from normal navigation. Persist order across app restart and playlist refresh; use stable identifiers and preserve surviving items. Append newly discovered entries without scrambling existing order. Keep ordering scoped to the relevant provider/group. Moving an item must not activate a provider, play a channel, or alter favorites. Do not add reorder controls to fixed Settings categories. Groups & Channels must expose the existing group/channel management capabilities; do not remove supported functions.
+
+6. EPG SOURCES
+Keep EPG Sources as the second fixed branch. Preserve existing add/edit/remove/refresh and assignment functionality where supported. Show actual source status and last update. Use the same rotor and proportional details layout. Do not invent EPG features or change provider mappings. EPG source ordering changes are not requested.
+
+7. ADD PLAYLIST — HASSLE-FREE QR SETUP
+Support Xtream Codes, M3U Playlist and Stalker Portal using the same shared QR workflow in both initial setup and Settings > Playlists > Add Playlist. QR Code Setup is the first/default focused option; Manual Setup remains available. Restore Backup and Skip remain part of the existing initial setup flow, not mandatory new entries in the Settings add-provider screen.
+
+CRITICAL: inspect the last Stable release/tag/commit and locate the original working QR generation, local web server, phone form, data transfer and TV import handlers. Reuse that implementation and its simple UX. Do not rebuild a separate pairing framework. Verify the actual Stable behavior in code before making changes; record the reference commit in the implementation report. If a provider type is not implemented, implement its real import path or report the blocker; never present a fake working option.
+
+Required user flow:
+  1. Select provider type and QR Code Setup on TV.
+  2. Scan the real QR code with the phone camera on the same local network.
+  3. A small, simple mobile browser form opens immediately.
+  4. Type or paste provider details on the phone.
+  5. Press Send to TV.
+  6. TV receives and populates the details; user presses Load Playlist.
+  7. Validate connection, import playlist, prepare local database, finish.
+No account, login to Media Center, cloud service, companion app requirement, extra PIN, pairing wizard or redundant confirmations. Keep the working local-only session lifecycle from Stable. Do not add security ceremony; retain basic existing protections, avoid credential logging, and stop the local setup session when finished or cancelled. Never place provider credentials in the QR URL itself. Use a real scannable high-contrast QR with white quiet zone; no dimming, cropping or decorative distortion. Show concise waiting, received, loading, success and actionable failure states. BACK cancels the current setup step and returns one level. Retry should not require retyping all details unnecessarily.
+
+Phone form fields (adapt to actual provider implementation):
+- Xtream Codes: playlist name, server URL, username, password.
+- M3U: playlist name, M3U URL, optional EPG URL if supported.
+- Stalker: playlist name, portal URL, MAC address and only additional fields genuinely required by existing implementation.
+Keep forms mobile-friendly and paste-friendly. Manual Setup must accept the same data and remain usable with remote keyboard. BACK dismisses the keyboard first without discarding entered data.
+
+8. LOCAL CATALOG AND SEARCH
+Preserve the proven Stable full-playlist download/local database approach. Import the complete available catalog, not just the currently opened group. Build/update the local search index so category-specific search is instant after import. Keep inactive provider data isolated; switching provider must switch the active catalog and search scope consistently. Avoid unnecessary downloads on every menu entry. Show honest import/indexing progress; handle network interruption and retry without corrupting existing usable data. Do not alter the approved Search UI or category rules.
+
+9. ACCEPTANCE TESTS
+- Verify corner-to-corner arc, fixed center, real curved motion, upright labels, dim effects, safe margins and no neon at 720p/1080p/4K where test environments permit.
+- Verify fixed Settings category order and one active focus indicator; BACK restores previous screen/focus.
+- Add at least two providers; activate each in turn and confirm only one active provider and no mixed catalogs.
+- Reorder playlists, groups and channels; verify persistence after restart and refresh, and cancellation with BACK.
+- Test QR setup for all three provider types from initial setup and Settings using a real phone on the local network; verify scan > form > Send to TV > Load Playlist without extra steps.
+- Test invalid credentials/URL, network failure, cancellation and retry; no fake success or credential leakage in logs.
+- Verify complete local import and category search against the active provider.
+- Regression-test existing approved TV, Movies, Series and playback screens. Do not change their design.
+
+10. DELIVERY
+Work in the current private development workflow. Inspect existing code first, make focused changes, run available build/tests and provide a test APK through the established project process. Report changed files, Stable reference commit, reused QR components, tests actually run, and any remaining blockers. Do not claim device tests passed unless performed. Do not publish a public release or alter unrelated features. The approved user requirements override contradictory details in earlier sketches.

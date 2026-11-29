@@ -1,0 +1,48 @@
+PRETORIAN / MEDIA CENTER — SETTINGS: APPEARANCE & LANGUAGE
+Implementation specification for Codex | Private Beta
+
+1. SCOPE AND NON-REGRESSION
+Implement only Appearance & Language. Preserve all approved TV, Movies, Series, Sport, Search, Home, playlist and playback behavior. Do not redesign unrelated screens. Inspect the current branch and last Stable implementation before changing anything. Reuse working preference storage, regulators, localization and shared rotor components. Do not duplicate settings or introduce a new visual system.
+
+2. MENU STRUCTURE
+Appearance & Language contains Appearance and Language. Appearance contains, in fixed order: Size, Brightness, Transparency, Reset to Default. Each of the first three contains General UI, TV Groups, TV Channels, EPG, in fixed order. No reorder controls in settings navigation. No themes, layout choices, custom colors, wallpapers, fonts, rotor styles or animation settings. One design only.
+
+3. GLOBAL ROTOR DESIGN — MANDATORY
+Use the existing approved app palette, background, logo, selector and arc. No neon, invented gradients or replacement branding. The arc extends from the upper left corner to the lower left corner of the viewport, with proportional geometry on all supported resolutions. Keep the selected slot at the vertical center. Every item moves physically along the curved rail, including its icon and label; do not use a straight vertical list with a decorative arc. Keep text and icons upright, never rotated or distorted. Use symmetric continuous dim-in/dim-out based on distance from the center: selected 100%, immediate neighbors approximately 55%, second neighbors 25%, third neighbors 9%; reuse approved shared values if already established. Do not duplicate items to fill a short menu. No clipping, overlaps or excessive blank space. Use the existing thin separator between rotor and detail area, brightest at center and fading toward both ends. The right side shows the focused option, explanation and current value. Only one menu level visible at a time; no stacked menus. Maintain couch-readable typography and responsive proportions.
+
+4. SIZE
+Provide independent controls for General UI, TV Groups, TV Channels and EPG. General UI adjusts general text/element scale without unintentionally overriding independently configured TV/EPG sizes. TV Groups affects group labels and their relevant layout; TV Channels affects channel labels and relevant layout; EPG affects guide text and associated layout. Reuse existing Stable size controls and semantics wherever possible. At 100% the currently approved appearance must remain identical. Proposed range 80–120%, step 5%, subject to verification against existing supported ranges. Ensure focus frames, spacing and containers accommodate text at every supported value. Never crop labels or make controls inaccessible. Do not stretch artwork or change poster aspect ratios.
+
+5. BRIGHTNESS
+Independent General UI, TV Groups, TV Channels and EPG controls. Adjust UI foreground brightness, not TV hardware brightness or video picture settings. Preserve contrast and selected-item visibility. Apply rotor dimming relative to the configured foreground brightness without making the central selection unreadable. Proposed range 50–100%, step 5%, default 100% if compatible with approved appearance. Reuse existing Stable values where available.
+
+6. TRANSPARENCY
+Independent General UI, TV Groups, TV Channels and EPG controls. Adjust relevant menu/background surfaces, not the video stream, text, icons or focus outline. Define percentage semantics consistently: higher transparency means more visible background. Proposed range 0–80%, step 5%. Default must reproduce the current approved appearance; do not force opaque backgrounds if current design is translucent. Keep readable contrast over bright and dark video. Avoid expensive blur or effects on older Fire TV devices. Do not compound global and local opacity unintentionally.
+
+7. SHARED REGULATOR AND LIVE PREVIEW
+Use one reusable semicircular gauge for all numeric controls, based on the approved mockup and existing colors. Show current percentage, minimum, maximum, proportional arc fill, indicator and restrained tick marks. No neon glow. Right panel includes concise description and representative live preview (group labels, channel names/logos, EPG text or general UI). Preview must reflect the actual setting, not a disconnected demo. UP/DOWN on rotor moves focus; OK enters adjustment mode; UP/DOWN in adjustment mode changes the value. OK or BACK leaves adjustment mode and returns focus to the same option. Changes apply immediately and persist automatically; no Save/Apply button. BACK from the menu returns exactly one level. Clearly distinguish navigation from adjustment mode. Handle held remote keys without duplicate events or excessive writes; persist final values reliably.
+
+8. LANGUAGE
+Keep Language separate from Appearance controls within Appearance & Language. Reuse the existing localization system and supported languages, including English, Deutsch, Bosanski, Hrvatski, Srpski, Türkçe and Français where supported. Do not remove existing supported languages. English is the default on fresh installation. Use the same full-height curved rotor, upright labels, fixed center selection and symmetric fade. Right panel displays focused language and clearly identifies the active language. UP/DOWN browses without changing the saved language; OK immediately selects and persists exactly one language. No additional confirmation or Done button. Apply localization immediately where technically supported, preserve navigation and focus, and avoid unnecessary restart. Application language must not change subtitle preference or audio track preference. Localize all new labels and descriptions using existing resources.
+
+9. RESET TO DEFAULT
+Reset Appearance values only, with one confirmation and a cancel option. Restore the approved visual baseline, not arbitrary new defaults. Keep application language unchanged because Language is separate from Appearance. Never delete playlists, favorites, My List, history, Continue Watching, EPG sources or playback settings. Refresh preview and UI immediately after reset.
+
+10. PERSISTENCE AND COMPATIBILITY
+Inspect last Stable and current Beta preference keys and actual supported ranges before implementation. Preserve existing user settings and avoid destructive migrations. Use explicit inheritance/override semantics for general versus local settings; no double scaling or opacity multiplication. New installations must use approved baseline. Existing values should survive restart and update. Keep rendering lightweight and responsive on old Fire TV hardware. No unrelated refactoring or release to Stable.
+
+11. ACCEPTANCE TESTS
+- Appearance contains exactly the approved four entries; no design customization options.
+- All three numeric categories expose the agreed four independent targets without duplicate controls.
+- All rotors use actual curved movement, fixed center, symmetric fade, full-height arc and approved styling.
+- Every numeric regulator responds correctly to remote input, updates preview immediately and persists after restart.
+- Minimum, maximum and default values render without clipping or focus loss at supported screen sizes.
+- Changing TV Groups does not change TV Channels or EPG unexpectedly; brightness/transparency never changes video output.
+- Language selection activates only one language; fresh installation starts in English; audio/subtitle preferences remain untouched.
+- BACK always returns one level; adjustment mode never traps focus.
+- Reset affects Appearance only and cancellation makes no changes.
+- Approved TV, Movies, Series, Search, Sport, Home and playlist screens remain unchanged at baseline settings.
+- Build and run available tests; verify on Fire TV if device access is available. Report any untested device behavior honestly.
+
+12. FINAL DELIVERY
+Work autonomously within granted permissions. Inspect current implementation and last Stable first. Implement, test, build a Private Beta APK and report changed files, actual preference ranges/defaults, test results, remaining issues and APK path. Do not claim device verification without evidence. The numerical ranges above are proposed, not verified source-code values; preserve existing working Stable behavior where compatible and document any necessary deviations. Do not publish Stable or change unrelated approved features.

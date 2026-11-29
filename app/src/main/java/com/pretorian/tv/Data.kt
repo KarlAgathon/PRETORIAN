@@ -617,10 +617,10 @@ object Repo {
         if (p.type == SourceType.XTREAM) Xtream(p).channels(groupId)
         else if (p.type == SourceType.STALKER) ((cache["all_${p.id}"] as? List<*>)?.filterIsInstance<Channel>() ?: Stalker(p).allChannels().also { cache["all_${p.id}"] = it }).filter { it.group == groupId }
         else m3uChannels(p).filter { it.group == groupId }
-    }.let { l -> Parental.channels(p, l) }
+    }.let { l -> Parental.channels(p, l).filter { !isSeparatorName(it.name) } }
 
     /** every live channel of the playlist ("All channels", sports search) */
-    suspend fun allChannels(p: Playlist): List<Channel> = rawAllChannels(p).let { l -> Parental.channels(p, l) }
+    suspend fun allChannels(p: Playlist): List<Channel> = rawAllChannels(p).let { l -> Parental.channels(p, l).filter { !isSeparatorName(it.name) } }
     private suspend fun rawAllChannels(p: Playlist): List<Channel> = disk("all_${p.id}", ::chJson, ::chFrom) {
         if (p.type == SourceType.XTREAM) Xtream(p).allChannels() else if (p.type == SourceType.STALKER) Stalker(p).allChannels() else m3uChannels(p)
     }
@@ -772,4 +772,12 @@ fun cleanTitle(raw: String): Pair<String, String?> {
     t = t.replace(Regex("[(\\[]\\s*[)\\]]"), "")                                    // empty () []
     t = t.replace(Regex("\\s+"), " ").trim(' ', '-', '|', ':', '.')
     return t to year
+}
+
+/** 3.0.1.0 (owner): provider heading rows such as "##### GERMANY HEVC #####" are titles, not channels: hidden everywhere. */
+private val SEP_EDGE = Regex("^[#=*~_\\-★•●|]{3,}|[#=*~_\\-★•●|]{3,}$")
+fun isSeparatorName(n: String?): Boolean {
+    val t = n?.trim() ?: return false
+    if (t.isEmpty()) return false
+    return SEP_EDGE.containsMatchIn(t) || t.count { it.isLetterOrDigit() } == 0
 }

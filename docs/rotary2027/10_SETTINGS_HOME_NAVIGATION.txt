@@ -1,0 +1,283 @@
+MEDIA CENTER — ROTARY 2027
+
+06.04 — SETTINGS / HOME & NAVIGATION
+
+Implementation instructions for Codex — revised Rotary strict specification
+
+1. Scope and authority
+
+Implement only Home & Navigation. Read the Prime Directive and existing
+settings implementation before editing. Use HOME AND NAVIGATION.webp and
+START UP (PNG) as the visual references. Preserve all approved sections,
+shared components, playback behavior and the existing app architecture.
+Do not add profiles, a history destination, or unrelated settings. Home Content is the only authorized addition. The
+approved main navigation order remains TV, MOVIES, SERIES, SPORT,
+SEARCH, SETTINGS. Home means the main Rotary screen, not an additional
+navigation item or Android launcher.
+
+2. Main screen — mandatory Rotary design
+
+Display exactly four options in fixed order: Startup Screen, Start on Boot,
+Confirm Exit, Home Content. Use the existing approved shared rotor, not
+four static stacked rows. The attached older screenshots are references
+for colors and content only; this revised instruction overrides their
+straight-row geometry. Use the established corner-to-corner curved arc,
+fixed central focus, symmetric distance-based dim-in/dim-out, and smooth
+movement along the arc. Reuse actual approved geometry and opacity tokens;
+no neon, new theme, alternative layout, or custom rotor implementation.
+Use a thin vertical separator fading toward both ends, brightest in the
+middle. Right panel displays only the focused option, its icon, current
+value and concise explanation. Scale to available TV-safe screen area;
+no clipping, oversized empty margins, or cropped labels. One active menu
+and one focus owner at a time. Entering a child replaces the parent menu;
+BACK restores its exact selection. UP/DOWN moves the rotor, not static rows.
+Use the same rotor for Startup Screen and Home Content submenus. Preserve
+existing approved global navigation and all other settings categories.
+
+3. Startup Screen — exact options
+
+The second reference explicitly defines a dedicated selection screen
+with six choices, in this exact order:
+
+1.  Home — opens the main Home screen.
+2.  TV — opens the TV section.
+3.  Movies — opens the Movies section.
+4.  Series — opens the Series section.
+5.  Sport — opens the Sport section.
+6.  Last Channel — restores the last successfully played live TV channel
+    and attempts playback.
+
+Do not add Search, Settings, Recent or Last Movie to this list. Home is the recommended default for new installations. Preserve existing valid preferences. Home should
+use the approved initial Rotary focus (TV) unless an existing approved
+preference dictates otherwise.
+
+4. Startup selection interaction
+
+On the parent screen display the saved value between left/right
+chevrons, as shown in the first reference. Proposed interaction:
+LEFT/RIGHT changes the value directly; OK opens the dedicated selector
+shown in the second reference. This combines both references without
+inventing another screen. In the selector show the six choices on the shared curved rotor with their
+respective icons (home, TV, clapperboard, filmstrip, trophy, history).
+Show a checkmark only on the saved choice. Focus and saved selection
+must be distinct states. Initially focus the saved choice. UP/DOWN moves
+focus and updates the explanatory panel without committing a new value.
+OK saves the focused choice and returns to the parent row. BACK cancels
+an uncommitted choice and returns to the parent row. Do not launch the
+chosen destination while editing. Preserve focus when returning. Use
+existing shared selector and focus behavior wherever possible.
+
+5. Startup routing and lifecycle
+
+Apply the saved destination on a genuine new app launch, including an
+allowed boot launch. Do not apply it on every activity resume, screen
+wake, permission result, configuration change, or return from an
+external activity. Respect explicit deep links and existing playback
+restoration contracts. Avoid resetting an active session when the user
+returns from Android Home. Build a valid back stack so a direct section
+launch can return to the main Home screen with one BACK. No duplicate
+activities or navigation entries. Resolve the destination after
+essential local initialization; do not wait for unrelated metadata or
+network refreshes. Use existing loading/error states and avoid
+indefinite splash screens. TV, Movies, Series and Sport open their
+section entry screens, not arbitrary content playback.
+
+6. Last Channel
+
+Reuse the existing live TV playback pipeline and last-channel storage.
+Save a stable playlist/channel identifier only after successful live
+playback; never use a list index, channel name alone or a temporary URL
+as the sole identity. Do not treat a movie, episode, trailer or catch-up
+session as the last live channel. Resolve the identifier against current
+enabled playlists and authorization rules. Do not bypass parental
+restrictions or PIN requirements. If no channel exists, the playlist is
+removed, the channel is unavailable, or playback fails, fall back to the
+TV entry screen with a concise localized explanation where useful. Use
+bounded existing retry behavior, not an endless startup loop. BACK from
+playback follows the normal TV navigation contract. Do not introduce a
+second playback engine. The exact fallback is a proposed implementation
+decision to verify against existing approved behavior.
+
+7. Start on Boot
+
+Use the existing preference and platform-supported boot mechanism. ON
+requests automatic app launch after a genuine Android boot; OFF disables
+this app’s boot-launch behavior. Apply the saved Startup Screen when a
+boot launch is permitted. Do not confuse standby/wake with boot. Check
+target SDK, manifest, receiver behavior, device restrictions and
+background activity launch rules. A BOOT_COMPLETED receiver does not
+guarantee permission to start an activity. Do not promise universal
+support. Avoid background services, polling, repeated launches, overlays
+or accessibility workarounds solely to force launch. Do not change the
+default launcher, LEAD Launcher, or device-wide settings. Do not start
+before required user unlock or storage availability. If the OS blocks
+automatic launch, fail safely and expose an accurate localized
+explanation through existing UI or diagnostics. Never report success
+merely because the preference is ON. Test on the actual target Android
+TV devices.
+
+8. Confirm Exit
+
+ON: when BACK would otherwise exit from the main app root, show a small
+central confirmation dialog in the shared design language. Proposed
+copy: Exit Media Center? / Are you sure you want to close Media Center?
+/ Cancel / Exit. Initially focus Cancel. LEFT/RIGHT moves between
+buttons, OK activates the focused action, BACK dismisses the dialog.
+Cancel restores the exact prior focus. Exit uses normal app lifecycle
+and existing player cleanup; do not kill the process or clear user data.
+OFF: root BACK exits normally without confirmation. In nested screens
+BACK always returns one level; in a dialog it closes the dialog; in
+playback it follows the existing playback contract. Never intercept
+Android HOME or power buttons to display an exit confirmation. Prevent
+duplicate dialogs and repeated exit actions on key repeat.
+
+9. Remote and focus contract
+
+UP/DOWN moves options along the curved rotor. OK toggles boolean rows once. LEFT/RIGHT may set a
+boolean explicitly only if consistent with the shared settings controls;
+do not let it accidentally navigate away or toggle twice. BACK returns
+one logical level. No touch dependency. The left rotor is the active menu, not a decorative rail alongside a second menu. Keep one actionable focus owner at
+a time. Use stable focus keys and restore the last focused row after
+returning from the selector or dialog. Focus indicators must remain
+visible at all supported font sizes and transparency levels. No focus
+traps or invisible controls. Scroll only if required by available space.
+Keep visual feedback immediate and avoid expensive animation or repeated
+network work on focus changes.
+
+10. Persistence and state
+
+Reuse existing settings repository and stable keys; inspect existing
+defaults and storage before defining anything. Model startup destination
+as stable enum identifiers, not translated labels. Keep the two switches
+independent. Save changes atomically and expose errors instead of
+displaying a false saved state. Persist across normal process death, app
+restart and device reboot. Preserve valid values on updates. Do not
+reintroduce user profiles or migrate discarded profile data. Do not
+erase playlists, favorites, progress, EPG, credentials or unrelated
+settings. No external service is needed for these preferences. Do not
+log credentials, stream URLs or sensitive playlist data.
+
+11. Localization and accessibility
+
+All visible strings must use existing localized resources. Keep the
+English labels exactly as in the references. Translate explanatory text,
+button hints, confirmation and error states using supported locales. Use
+icons consistently; provide accessible labels and selected/toggle
+states. Do not rely on color alone for focus or saved selection. Respect
+font scaling, contrast and TV viewing distance. No mixed-language
+hardcoded hints.
+
+12. Acceptance tests
+
+1.  Exactly four parent options in the revised fixed order.
+2.  Selector contains exactly six choices in reference order.
+3.  Current value and checkmark match persisted state.
+4.  Focus movement alone does not change saved selection in selector.
+5.  OK commits and restores parent focus.
+6.  BACK cancels uncommitted selector changes.
+7.  Inline chevrons work if the proposed interaction is adopted.
+8.  Home opens the main Rotary screen with approved focus.
+9.  TV opens the TV entry screen without autoplay.
+10. Movies opens Movies without autoplay.
+11. Series opens Series without autoplay.
+12. Sport opens Sport without autoplay.
+13. Last Channel restores a valid live channel using existing player.
+14. Last Channel with no history falls back safely.
+15. Deleted or disabled playlist does not cause a crash.
+16. Unavailable stream has bounded failure handling.
+17. Protected channel does not bypass PIN.
+18. Movie or catch-up playback does not overwrite last live channel.
+19. Returning from Android Home does not reset current screen.
+20. Activity recreation does not duplicate navigation or playback.
+21. Direct startup section BACK returns to Home.
+22. Start on Boot OFF does not initiate app launch.
+23. Start on Boot ON respects saved destination when supported.
+24. Blocked boot launch does not cause retries or false success claims.
+25. Standby wake is not treated as a cold boot.
+26. Default launcher remains unchanged.
+27. Confirm Exit ON shows one dialog at root.
+28. Cancel is initially focused and restores root focus.
+29. BACK dismisses confirmation without exiting.
+30. Exit closes normally without deleting data.
+31. Confirm Exit OFF exits root without dialog.
+32. Nested BACK never invokes root exit confirmation prematurely.
+33. Remote key repeat does not double-toggle or duplicate dialogs.
+34. Settings survive restart and reboot.
+35. Existing valid defaults and preferences remain intact.
+36. All supported languages show localized labels and hints.
+37. Large font settings do not clip or hide controls.
+38. Previously approved sections and playback remain unchanged.
+
+13. Delivery requirements
+
+Before editing, identify the relevant existing files, settings keys,
+navigation routes, boot mechanism and player entry points. Implement
+only this category using shared components. Run relevant build, lint and
+automated tests; report actual results and device tests still required.
+List modified files and any unresolved Android limitations. Do not claim
+device behavior was tested unless it was. Do not proceed to another
+Settings category. Do not publish a release solely because this category
+is complete.
+
+14. Home Content — new authorized submenu
+
+Use the same curved rotor, central selection, dim-in/dim-out and right
+preview panel. Fixed order:
+  1. Continue Watching — ON/OFF (default ON)
+  2. Recently Watched — ON/OFF (default ON)
+  3. Show Latest Content — ON/OFF (default ON)
+  4. Clear Continue Watching
+  5. Clear Recently Watched
+
+Reuse the existing Home Screen implementation and its data repositories.
+Do not create a parallel history store or change the approved Home layout.
+Continue Watching controls visibility of the movie/series section;
+Recently Watched controls visibility of the live TV history section (max
+10 channels). Show Latest Content enables fallback only for enabled
+sections that have no eligible history: 3–4 latest added movies above and
+up to 10 latest added channels below, using real playlist update data.
+Label fallback accurately, never as watched history. If fallback is OFF,
+empty sections disappear. If both section switches are OFF, Home returns
+to the original clean rotor. Content appears only on Home; entering TV,
+Movies, Series, Sport, Search or Settings removes it from view.
+
+Keep all artwork frames consistent, fully populated with real artwork or
+approved generated fallback; preserve aspect ratio and never stretch or
+crop posters/logos. Use existing Home card sizing, remote navigation,
+individual removal and playback actions. No new card layout in this task.
+Visibility switches never delete history, progress or favorites. Clearing
+requires explicit confirmation, initially focused on Cancel. Clear only
+the selected history collection; never clear My List, favorites, playlists,
+or unrelated watched status. Reuse the approved history removal semantics
+and refresh Home immediately. Do not delete the separate last-channel
+startup reference merely because the Home history is cleared. Do not
+silently repopulate cleared history from fallback data. New genuine
+playback may create history again. All settings persist locally.
+
+15. Defaults and additional acceptance tests
+
+New installations: Startup Screen Home; Start on Boot OFF; Confirm Exit
+ON; all three Home Content switches ON. Preserve existing valid saved
+preferences on updates. These defaults follow the latest proposed design.
+
+- Verify actual curved movement and symmetric fade in all three menus.
+- Verify separator, existing colors, no neon, no clipping at TV resolutions.
+- Verify each visibility switch independently and after restart.
+- Verify fallback ON/OFF with empty and nonempty history, and both sections OFF.
+- Verify max 10 channel cards, no empty artwork boxes, correct fallback labels.
+- Verify cancel and confirm for each clear action, isolation of data, and focus restoration.
+- Verify Home content never leaks into other destinations.
+- Verify existing TV, Movies, Series, Sport, Search and playback are unchanged.
+
+16. Final implementation notes
+
+Read the Prime Directive and MEDIA_CENTER_HOME_SCREEN_CODEX.txt before
+editing. The revised rotor and four-option structure supersede the older
+three-row screenshots. Keep all unrelated behavior unchanged. Existing
+source code was not inspected when preparing this specification; Codex
+must verify actual keys, shared components, and platform limitations.
+Inline LEFT/RIGHT and OK-to-selector follow the existing proposed contract;
+if incompatible with approved shared controls, report the conflict and
+use the shared behavior rather than creating a second navigation system.
+Run build and tests, report real results, modified files and device checks
+still required. Stop after this category; do not publish or modify others.

@@ -1,0 +1,262 @@
+06.05 — PRETORIAN / MEDIA CENTER — SETTINGS: PARENTAL CONTROLS
+
+ROTARY 2027 — Implementation instructions for Codex — REVISION 2
+Supersedes the previous 06.05 instruction file.
+
+1. Scope and references
+
+Use PARENTAL.webp, PARENTAL II.png, PARENTAL III.png and PARENTAL
+IV.webp as visual references. Implement only this Settings category.
+Preserve existing playback, navigation, playlists and shared Rotary
+components. No user profiles, accounts or migration. Settings apply per
+device. Do not introduce unrelated features. Inspect existing code
+before choosing implementation classes or storage. Report conflicts
+before changing existing behavior.
+
+2. MANDATORY ROTARY ARC NAVIGATION — NON-NEGOTIABLE
+
+ROTARY is the functional navigation system, not a decorative curved
+background behind a conventional vertical list. This requirement applies
+recursively to every navigational category and submenu in Parental
+Controls. It overrides conflicting layout details in the reference images.
+Reuse the existing shared UniversalArcNavigation component (or its actual
+source-code equivalent); do not create an independent navigation system.
+
+2.1 Fixed central selector
+The selector remains anchored at the vertical midpoint of the navigation
+arc. UP/DOWN moves the items along the actual curved path, bringing the
+new focused item into the stationary selector. Never move a rectangular
+highlight up and down a stationary straight list. Item coordinates must
+follow the arc geometry, including horizontal displacement. Icons and
+labels move together. The focused item is fully illuminated, with the
+existing blue-white outline and restrained glow. Other items are dimmed
+progressively according to distance from the central selector. Preserve
+readability; do not make available items appear disabled. Use shared
+animation, spacing, scale and opacity tokens. Do not invent a second
+visual style or hardcode screenshot pixel coordinates.
+
+2.2 One menu at a time
+Settings category selection -> Parental Controls arc -> selected
+navigational submenu arc -> actionable control or dialog.
+Entering a new navigation level replaces the previous navigation arc.
+Never display two independently navigable arcs or stacked navigation
+lists. The right panel may display the current item's description, icon,
+value or actionable controls. Only one actionable focus exists at a time.
+When focus enters a control panel, the arc retains its selected context
+but its active focus glow is subdued. Ordinary toggles, PIN keypads,
+forms and confirmation buttons are controls, not navigation categories;
+they may use appropriate shared control layouts. A list of destinations
+must never be disguised as a form to avoid the arc requirement.
+
+2.3 Exact category order
+PIN; Lock Adult Content; Daily Watch Limit; Hide Content; Temporarily
+Unlock; Reset. No additional top-level categories. PIN destinations
+(Change PIN and Require PIN for) must also use the shared arc when
+presented as a navigational submenu. Apply the same rule to any further
+existing navigation levels. Do not add artificial levels solely to show
+an arc. Preserve existing shared boundary behavior and focus restoration.
+
+2.4 Remote behavior
+UP/DOWN rotates the active arc; RIGHT/OK enters the selected destination
+or transfers focus to its controls as appropriate. LEFT returns to the
+arc where appropriate; do not intercept LEFT during numeric editing.
+OK activates a control. BACK returns exactly one level and restores the
+previous selected item, scroll position and focus. Cancel closes only
+the current dialog. No touch dependency. Holding a direction must use
+shared repeat handling without skipped or duplicated focus events.
+
+2.5 Visual consistency
+Keep dark navy background, monochrome outline icons, white typography,
+subtle curved rail, thin separators and existing TV safe areas. Use the
+same shared component, geometry, central selector and dimming behavior
+as the rest of Media Center. The supplied images are references for
+content and visual language, not permission to implement straight
+navigation lists. In particular, the overview rows in the first image
+must not become a conventional vertical navigation menu. Do not copy
+sample values or hardcode screenshot dimensions.
+
+3. PIN
+
+Reference shows Change PIN and Require PIN for, with initial PIN 0000.
+Proposed security improvement: require replacement of 0000 before
+enabling restrictions. Four numeric digits, masked entry, TV D-pad
+numeric keypad and physical number keys where available. Current PIN,
+new PIN, confirmation, success. Incorrect PIN or mismatch must not
+modify state. Cancel preserves previous state. Use salted slow password
+hashing and platform-protected storage where available; never log PIN,
+export it in plaintext, or include it in diagnostics. Rate-limit failed
+attempts with persisted cooldown; no hardcoded bypass or master PIN.
+Protect changes to restrictions, reset and temporary unlock. Proposed
+optional PIN targets: Settings, Playlist Management, Groups & Channels.
+Adult playback requires PIN when locked. Do not allow optional targets
+to disable mandatory protection. Do not claim this is OS-level parental
+control.
+
+4. Lock Adult Content
+
+Use provider-declared adult categories or explicit reliable age/content
+metadata. Never infer adult status from LGBTQ identity or nationality.
+Lock and Hide are independent. Locked items may show a neutral locked
+placeholder, but no explicit artwork or preview before authorization.
+Check policy centrally before playback, including live TV, movies,
+series, sport, catch-up, search, favorites, history, deep links, startup
+Last Channel and external player handoff. Do not hand restricted streams
+to an external player if enforcement cannot be maintained. Missing or
+ambiguous classification must not be represented as verified safe;
+document limitations of provider metadata. Re-evaluate active playback
+when restrictions change or authorization expires.
+
+5. Daily Watch Limit (proposed detailed behavior)
+
+Options: Unlimited, 30, 60, 90, 120, 180, 240 minutes. Preserve existing
+defaults if already implemented; otherwise confirm defaults with owner.
+Count actual playing time across TV, movies, series, sport and catch-up,
+including background playback if supported. Do not count paused,
+buffering or browsing time. Use monotonic elapsed time for playback
+accounting; persist accumulated time periodically and on lifecycle
+transitions. Reset at local calendar day boundary; handle midnight, time
+zone changes and clock rollback without granting repeated resets.
+Prevent double counting concurrent callbacks. Warn at 10 and 1 minutes
+remaining; stop playback at limit. PIN-authorized extension, if
+approved, must be explicit and bounded; temporary content unlock must
+not silently bypass the limit. Do not promise enforcement in external
+players that cannot report playback; disable such handoff when limit
+enforcement is required. Restart and process death must not reset
+consumed time.
+
+6. Hide Content
+
+MANDATORY REVISION — INDEPENDENT CATEGORY LABEL FILTERS
+Provide separate ON/OFF switches for each of the following existing
+provider category labels: Adult Content, 18+, XXX, Trans, LGBT, LGBT+,
+Gay, Lesbian, Indian Content. Place these in Hide Content, not in the
+adult age-classification policy. Each switch has its own persistent key.
+All navigation follows the approved fixed-center Rotary arc; show the
+selected filter and its ON/OFF control in the right panel. No neon or
+new navigation style.
+
+Match actual provider category names or explicit user-approved mappings,
+case-insensitively, using stable group IDs and bounded label matching.
+Preserve plus signs: LGBT and LGBT+ are distinct labels. Likewise 18+
+and XXX are independent of the generic Adult Content label. Avoid
+substring false positives such as Trans in Transport or Gay in a longer
+unrelated word. Do not infer personal attributes from actors, titles,
+images or descriptions. Identity-related and regional category labels
+are not evidence of adult content. Adult locking remains based on
+explicit adult labels or reliable age metadata, not identity labels.
+No switch automatically changes another switch. If a provider group
+explicitly matches multiple enabled labels, it remains hidden until all
+applicable hide rules are OFF. Do not invent groups or matches.
+
+Do not delete records or require playlist reload when
+toggled. Apply central visibility policy to TV, Movies, Series, Sport
+where applicable, Search, My List, Recently Added, Continue Watching,
+notifications, recommendations and cached UI. Invalidate filtered result
+caches and counts; avoid flashing hidden posters during refresh. Direct
+playback of hidden items must not bypass policy. If categories do not
+exist, do not invent matches. Screenshot toggle positions are
+illustrative, not confirmed factory defaults. PIN required for changes
+once protection is configured.
+
+7. Temporarily Unlock (proposed)
+
+Offer 15, 30, 60, 120 minutes or until app is closed. Require current
+PIN before granting. Use a bounded session authorization and monotonic
+expiry; clear on process restart, reboot or explicit relock. No
+permanent settings changes. Keep hidden categories hidden. Do not
+silently override daily watch limits. At expiry, re-check active
+restricted playback and stop or request PIN. Do not leak authorization
+to other apps. Show remaining duration where existing UI supports it
+without adding a new top-level category.
+
+8. Reset
+
+Require current PIN and explicit confirmation; default focus Cancel.
+Reset only parental preferences, clear temporary authorization and
+restore approved defaults atomically. Do not delete playlists, EPG,
+favorites, history, progress, language or playback settings. Do not
+allow reset to erase the daily consumed-time counter as an
+unauthenticated bypass. If PIN is forgotten, report existing supported
+recovery mechanism; do not invent a bypass. Explain that app-level
+controls cannot prevent OS-level app data clearing or uninstalling by a
+device administrator.
+
+9. Architecture and integration
+
+Use one policy service/repository for visibility, playback
+authorization, time accounting and temporary authorization. UI must not
+be sole enforcement. Persist settings atomically; protect sensitive
+state and avoid logging credentials, PIN or stream URLs. Integrate with
+existing app lifecycle and player callbacks, not a duplicate player.
+Handle asynchronous playlist refresh without resetting focus or
+restrictions. Localize all strings using existing supported languages.
+No new permissions unless technically necessary and approved. No changes
+to LEAD Launcher or OPTIO in this task. Do not imply cross-device sync.
+Maintain accessibility and readable contrast.
+
+10. Acceptance tests
+
+Verify actual curved item coordinates, stationary central selector,
+progressive dimming, icon/label movement, shared arc reuse, replacement
+of the previous arc on submenu entry, and focus restoration at every
+navigation depth. Reject straight navigation lists even if a curved
+decorative rail is present. Test all six categories and exact order; D-pad only navigation; numeric
+entry without numeric remote; one focus; BACK restoration; cancel and
+wrong PIN; mismatch; rate limiting across restart; no PIN in logs or
+backup; initial PIN setup; mandatory PIN for changes and reset; locked
+playback from every entry point; no explicit poster leak; hidden
+category absent from search, counts, favorites and history; restoring
+hidden content without reload; missing provider categories; independent
+lock/hide; no identity inference; refresh while restricted; startup Last
+Channel restriction; external player enforcement; actual playback
+accounting; pause and buffering exclusion; switching media types;
+restart persistence; midnight rollover; clock rollback; warnings; limit
+expiry; temporary unlock correct and incorrect PIN; expiry during
+playback; reboot relock; hidden categories remain hidden; watch limit
+remains independent; reset cancel; reset correct PIN; unrelated settings
+preserved; localization; low-memory device behavior; no regression in
+playback or navigation.
+
+11. Delivery and decisions
+
+Inspect current source and identify the actual shared Rotary component.
+If missing or incompatible, report the blocker before implementing a
+substitute. Provide evidence of arc behavior at each navigation level.
+Inspect current source and report existing behavior, changed files,
+tests actually run and remaining blockers. Do not claim device testing
+unless performed. Proposed details not explicitly shown in reference:
+optional PIN targets, watch-limit values and warnings, unlock durations,
+reset dialog, security hardening and focus transition rules. Confirm
+conflicts or unsupported features with owner rather than silently
+expanding scope. Factory defaults are not established by screenshot
+switch positions. Implement this category only, then stop for review.
+
+
+12. CRITICAL REGRESSION: HIDE FILTER STUCK AFTER OFF
+
+Owner reports that categories remain hidden even after their switches are turned OFF. Treat this as a release-blocking functional regression. Audit current code and last Stable implementation; identify the actual cause before changing architecture. Inspect persisted flags, inverted boolean mappings, provider group visibility, stale derived lists, database queries, search indexes, memoization keys, refresh races and legacy filters. Do not assume any one cause without evidence.
+
+Keep original imported catalog intact. Derive visibility from the current authoritative policy and stable playlist/group IDs. OFF removes only that filter's contribution; independently active hide rules remain effective. Lock and hide are separate. Persist changes atomically and publish a new policy revision to all consumers. Invalidate derived caches and search results, cancel or discard stale asynchronous results, and refresh counts and artwork eligibility without reimporting playlists or restarting the app. Reconcile existing stale persisted state without disabling valid restrictions. Never merely change the switch appearance. If persistence fails, restore the actual switch state and show an error.
+
+Apply consistently to TV, Movies, Series, Sport, Search and suggestions, Favorites, Continue Watching, Recently Watched, Recently Added, Home fallback content, EPG and playback entry points. Preserve history and favorites records while hidden. When visible again, restore eligible entries and stable ordering. Preserve focus or move to the nearest eligible item if the current item disappears. Never reveal content still restricted by another rule.
+
+Mandatory regression tests: ON -> OFF -> ON -> OFF for every filter; combined filters with overlapping groups; independent adult lock; rapid toggles; navigation away and back; cold restart; process death; playlist refresh during toggle; switching active playlist; search index and counts; home history and favorites restoration; missing categories; reset; persistence failure. Verify both actual catalog visibility and stored switch values. No restart, manual cache clearing or playlist download required. Test on the older Fire TV target if available. Report root cause, changed files and actual test results.
+
+13. PROPOSED OPTIONAL IMPROVEMENTS (not yet owner-approved)
+
+Within Hide Content, offer manual selection of actual provider groups, a hidden group count and Restore All Hidden Content. Restoration requires PIN when configured and clears hide rules only, not adult locks or watch limits. Within Temporarily Unlock offer Lock Now. Within Daily Watch Limit display consumed and remaining time. Use existing remote-friendly four-digit keypad. All navigational choices follow the universal fixed-center arc; no new top-level categories, no neon, no straight navigation lists. Keep actual controls simple. Do not implement optional changes until owner approves them.
+
+14. ADDITIONAL MANDATORY FILTER TESTS
+
+Test every named switch individually with all others OFF, then in
+combination. Verify LGBT does not match LGBT+ merely by prefix; verify
+18+ and XXX remain independent of each other and the generic Adult
+Content switch. Test case variants, punctuation, unrelated substring
+false positives, missing groups and overlapping explicit labels. Verify
+OFF restores matching groups immediately unless another active rule
+blocks visibility. Verify identity-related labels never activate adult
+locking by themselves. Confirm persistence after restart and refresh.
+
+15. FINAL DELIVERY
+
+Use the supplied parental references for content, not their inconsistent moving selectors or rectangular navigation rows. Preserve all six categories and existing supported behavior. Audit Stable and current source, report any differences, and fix the hide regression before declaring completion. Do not claim tests or source comparisons not actually performed.

@@ -1,0 +1,147 @@
+PRETORIAN / MEDIA CENTER — ROTARY 2027
+
+01 — TV SECTION: COMPLETE IMPLEMENTATION CONTRACT
+
+Authority: 00_PRETORIAN_PRIME_DIRECTIVE.txt. This document extends that contract. It is a UI redesign specification, not a claim that the current repository already implements every behavior. Inspect the latest source before editing. Preserve working functionality and report conflicts or unsupported capabilities. Do not invent backend APIs, provider features or remote shortcuts.
+
+1. Scope and non-negotiable design
+
+TV includes group browsing, channel browsing, channel management, mini-preview, fullscreen playback, playback controls, Favorites, History, Picture, Audio, Subtitles, Assign EPG, Channel Info, Restart Stream, EPG, reminders and provider-supported catch-up. Catch-up is NOT a separate category. Do not add a seventh Home destination for History or Catch-up. The approved Home order remains TV, MOVIES, SERIES, SPORT, SEARCH, SETTINGS.
+
+ONE MENU AT A TIME. ONE UNIVERSAL ARC. ONE FIXED CENTRAL SELECTOR. ONE DESIGN LANGUAGE. PLAYBACK FIRST.
+
+Reuse the shared UniversalArcNavigation from the Prime Directive, including its geometry, opacity function, icon registry, focus controller and animation. Vertical menus anchor the selected item at exactly 50% of the usable screen height, regardless of list length, headers, footers or preview. The horizontal playback variant anchors at exactly 50% of usable screen width on the bottom rail; it is not vertically centered. Implement orientation as a parameter of the same component, not a second independent navigation engine. The selector never travels: items rotate through it. A shallow curve, not a semicircle or straight list. Keep labels upright. Far items progressively fade toward both ends. At finite boundaries leave empty slots rather than shifting the center. Use stable IDs, not indices, for focus restoration. A single item remains centered.
+
+Use the exact dark navy visual language of the Home reference: restrained slate-blue fill, thin neutral outlines, monochrome outline navigation icons, white text, muted secondary text and static subtle wave motif. No neon, bloom, strong blue glow, decorative shadows or dynamic wallpaper. Channel logos retain their native colors. Circular logo/icon focus and text/action focus treatments follow the Prime Directive; older glowing or pill-shaped mockups do not override it. Semantic LIVE red and actual status checkmarks are permitted. Do not copy screenshot margins, demo arrows, scene labels, dates or fictional programme data into production. Use existing localization resources, including all supported languages. English labels here are specifications, not hardcoded UI strings.
+
+2. Reference map (owner-supplied images)
+
+-   TV GROUPS - FINAL(1).webp: group arc, selected group name, static background.
+-   LISTA KANALA BEZ CLICK - FINAL.webp: channel list before preview/activation.
+-   KANALI LISTA MINI PREVIEW - FINAL(2).webp: channel list with mini-preview, current/next programmes and recently watched.
+-   CHANNEL - MENU - FINAL(1).webp: channel management actions replacing channel list.
+-   CH OPT - 1.webp: horizontal playback controls and programme progress.
+-   EPG ADAPT(1).webp: left-side dark gradient over bright video.
+-   MENU ADAPT 1.webp and MENU ADAPT 2.webp: bottom scrim over bright, mixed and dark video.
+-   PICTURE MENU - FINAL(2).webp and PICTURE MENU FINAL 1.webp: picture/aspect ratio arc.
+-   PREVIEW.webp and FINAL FULLSCREEN.webp: History in preview and fullscreen contexts.
+-   TRAKA OPCIJA FULLSCREEN.webp: Favorites, EPG, Picture, History, Settings control rail.
+-   MORE OPCIJE KANALA(1).webp: playback-specific Settings actions.
+-   OPT AUDIO.webp: audio track selection.
+-   Screenshot_1.webp: ROTARY 2027 design identity; not a mandatory splash screen or new branding requirement.
+-   CATCH UP EPG ITD(1).webp and CATCH UP EPG ITD 2(1).webp: EPG over video and standalone EPG, LIVE, reminders and programme details.
+
+Images are complementary states, not 18 independent screens. Explicit rules override inconsistent mockup curvature, selector height, glow, labels and example metadata. Never hardcode Hayat, Bosnia, Doma TV, sample logos, dates or programmes. Use actual selected channel and its own EPG; some mockups intentionally reuse placeholder programme titles across different channels.
+
+3. Navigation state and remote contract
+
+Model navigation explicitly: Home > TV Groups > Channel List > Fullscreen Player; contextual child states include Channel Options, EPG, History, Favorites, Picture and Playback Settings, with their own child selectors. Only one active navigation level owns D-pad input. On entry to a child, replace the parent rail. A passive breadcrumb or selected parent icon may remain as context only if it does not compete with the active arc; prefer removing the parent rail entirely to maximize usable space. BACK returns exactly one level and restores the prior focused ID and context. Closing an overlay must not restart the stream. Preserve existing channel-zap and player shortcuts unless they conflict with the approved design; audit the actual key map and document conflicts before changing it.
+
+UP/DOWN move one logical entry on a vertical arc. LEFT/RIGHT move one entry on a horizontal rail or explicitly transfer focus between regions. OK activates the focused action. Long OK opens channel management where applicable; consume the long press so release does not also tune a channel. BACK dismisses the topmost modal/overlay first. No touch or pointer required. No two simultaneously highlighted focus owners. Holding a key must remain responsive and must not generate a stream request for every intermediate channel. Restore focus after keyboard, dialog, refresh, playback return and errors. If an item disappears, choose nearest valid item. Respect existing parental locks on every entry path.
+
+4. TV Groups
+
+Entering TV opens the group selector, not an extra dashboard. Render the real groups from existing active playlist/group repositories, including existing user-defined groups and supported virtual entries. Reference examples: Search, Favorites, Recently Added, Bosnia, Germany, Croatia, Serbia, Austria, USA. These examples do not define a new hardcoded group order or imply that every playlist has these groups. Preserve current ordering, hidden groups, filtering and playlist scope. Search is a TV-scoped entry here; it does not replace global Search. Use existing search logic and system keyboard; preserve query and selection on BACK. No duplicate search engine.
+
+The selected group title is prominent at right under a small TELEVISION label. No automatic entry or playback merely because a group is focused. OK opens its channel list; BACK returns Home. Empty group: concise empty state, no fake channels. Refresh must not lose focus or reorder user-customized groups. Do not add a Catch-up group. Favorites and Recently Added are data-driven, not duplicates of channel records.
+
+5. Channel list — idle and preview states
+
+When a group opens, show only the channel arc at left and selected channel information at right. Parent group navigation disappears; breadcrumb identifies TV / group. Display actual channel logo inside consistent circular bounds, with name beside it; missing logo uses a neutral fallback. Preserve logo aspect ratio, cache thumbnails and avoid layout shifts. Selected channel is always centered; adjacent logos and labels fade together. A selected but not playing channel may show its name and a concise Press OK to watch hint as in the idle reference.
+
+The preview reference is a second state of this same screen, not a separate permanent navigation level. Show a single large 16:9 preview on the right, preserving aspect ratio. Under it: current programme title, start/end times, LIVE when applicable, progress line, up to three upcoming programmes and one Recently Watched row. Use real EPG metadata and local time. If unavailable, show a neutral No programme information state; do not fabricate progress. Progress is elapsed scheduled programme time, not a seekable live buffer. Clamp progress to 0–100% and update at a low cadence.
+
+Proposed interaction where the existing code does not already define an approved preview shortcut: focusing a channel updates metadata immediately; OK starts its mini-preview, and OK on that same playing preview expands it to fullscreen. This reconciles the idle and preview mockups without starting a stream for every focus movement. Confirm against the existing implementation before changing established key behavior. If the existing approved flow uses OK directly for fullscreen, retain it and use the existing explicit preview trigger instead. Never silently introduce mandatory extra clicks. Preview must have a clearly identifiable channel; do not show metadata for a newly focused channel over an old preview without identifying the mismatch. Cancel stale asynchronous preview requests. Use a single player/session wherever possible; no simultaneous background and preview decoders merely for browsing. Keep audio ownership unambiguous. Preview failure shows a small retry/error state without blocking navigation. Fullscreen transition should reuse the existing stream when technically supported, avoiding reconnect and black flashes.
+
+Recently Watched is one compact horizontal row of real recently played channels, not an additional arc. Use existing history persistence and deduplication. If focus transfer is needed, use an explicit D-pad region transition (proposed RIGHT from the arc, LEFT back, with UP/DOWN as appropriate within the detail region). Only one region has active focus. OK on a recent channel follows the same playback policy and access checks. Empty history: omit the row or show a concise empty state. Do not create a history entry just by highlighting a channel.
+
+6. Channel Options (long OK)
+
+Long OK on a channel opens its contextual action arc, replacing the channel rail while preserving the selected channel context, preview, EPG and recent row where applicable. Do not stack two active rails. The reference shows Move To, Move, Add to Favorites, Hide / Unhide, Lock, Rename. Preserve actual existing actions and semantics; audit the current implementation for additional existing options rather than deleting them because they are absent in the image. Use dynamic labels such as Remove from Favorites, Unhide or Unlock when appropriate. Keep destructive or security-sensitive actions subject to existing confirmation/PIN rules.
+
+Move To uses the existing destination group mechanism and a shared selector; Move uses existing reorder behavior, with explicit commit/cancel and stable channel identity. Do not mutate remote provider data unless the existing backend explicitly supports it. Rename changes the existing local display-name field, not stream identity. Hide/unhide must respect existing hidden-content management; users must have a way to recover hidden channels. Favorites membership is consistent across group list, fullscreen controls and search. Lock applies to all playback entry points, including preview, History, Favorites and catch-up. Do not expose locked content in a preview. On successful action, update UI immediately from the authoritative state; on failure show the real error and keep prior state. BACK restores the same channel and group, unless the action removed it from the visible list.
+
+7. Fullscreen playback
+
+Fullscreen means actual video fills the usable TV viewport according to the selected picture mode. No permanent navigation, mockup borders, title bars, decorative background or persistent control strip. Keep video and audio running behind overlays unless the user explicitly pauses, switches or restarts. Use existing player lifecycle, buffering, reconnect, timeshift, audio focus and error handling. Never create a new player just because an overlay opens. Hide controls using existing timeout policy; suspend timeout while the user is actively navigating a child menu or confirmation. BACK closes overlays before leaving playback. Returning to browsing restores channel/group focus and preview state according to existing playback policy.
+
+The horizontal control rail appears near the bottom over a static dark navy gradient. Current channel and programme, schedule interval and progress line sit above it. The rail is shallow, with centered circular selected icon and progressively dimmed neighbors. LEFT/RIGHT rotate controls through the fixed center. OK activates the selected action. Use the shared icon family: star Favorites, EPG text/calendar, screen Picture, clock-arrow History, gear Settings, play/pause, speaker Audio/Volume as supported, ellipsis for existing additional options. The references show different subsets of controls; they are not separate competing rails. Consolidate into ONE control model, preserving actual supported actions and approved shortcuts. The exact final order/default focus for the combined transport and quick-action set is not fully specified by these images; present the existing mapping and proposed consolidated order to the owner before changing it. The reference five-action sequence is Favorites, EPG, Picture, History, Settings. Do not omit Play/Pause or existing transport functionality simply because that reference omits it. Do not duplicate Audio in multiple focus stops without an existing reason. Live pause, seek and restart-from-start must reflect actual stream/player capability. Never pretend ordinary live EPG progress is a seek bar.
+
+8. Overlay readability and performance
+
+Use a fixed dark navy translucent scrim with a soft static fade toward the visible video. Vertical overlays: darkest behind left arc and text, fade to the right. Horizontal controls: darkest at bottom, fade upward. Standalone browsing/EPG: use the standard static background. Bright, mixed and dark scene mockups demonstrate readability, not a requirement for scene analysis. Do not sample frames, read back GPU textures, calculate per-frame luminance, dynamically blur video, or introduce a new rendering pipeline. Keep the rail geometry, colors and selector identical regardless of scene. Honor System Transparency and EPG Transparency settings where available, with a minimum readable contrast. Font brightness/size settings apply to their appropriate scope. Tune static opacity on real bright and dark footage. No artificial newsreader or mountain placeholders in production.
+
+9. EPG and intelligent Catch-up
+
+EPG is the single chronological programme interface for past, current and future events. Accessible from the fullscreen EPG action and existing channel-context EPG entry points. No separate Catch-up destination or duplicate archive browser. Use existing EPG repository, mapping and provider catch-up resolver. The standalone and over-video versions share the same arc and event model; only background presentation changes. Header: actual channel name/logo, EPG, selected date. On opening, focus the current programme if known; otherwise nearest relevant event or an empty state. The focused programme remains at the fixed vertical center. UP goes earlier; DOWN goes later. Do not wrap chronological history into future. Load additional dates lazily as supported, preserve ordering and focus, update date header as selected event crosses midnight. Right detail area shows selected title, start/end, genre and description when supplied. Keep video running behind the fullscreen overlay. Browsing EPG must not tune channels or start archives.
+
+Determine event state using actual start/end timestamps and current time, not its position in the list. Use provider timestamps and timezone conversion consistently, including daylight saving transitions. Keep focus stable as a programme transitions from future to live to past. LIVE red marker belongs only to the actual current programme; bell belongs to an actual scheduled reminder, not every future event. A restrained archive indicator may identify playable past programmes if supported by the existing icon registry. Do not claim archive availability based only on an EPG entry.
+
+PAST: if the provider and channel support catch-up and the event is within the available archive window, OK opens a small confirmation: Watch this archived programme? Watch / Cancel. On confirmation resolve the correct archive URL/session via existing provider logic and start playback. If unavailable or expired, show Archive unavailable with actual reason when known; do not silently tune live. If a request fails, preserve focus and allow retry or cancel. No archive download or recording feature is implied.
+
+CURRENT: OK offers Watch Live and Start from Beginning only if the latter is supported by catch-up/timeshift. If only live is supported, activate Watch Live directly or follow existing confirmation policy. If already watching the live channel, Watch Live closes EPG without reconnecting. Start from Beginning uses actual programme start and provider capability, not a guessed seek offset.
+
+FUTURE: OK offers Remind Me or Remove Reminder if one exists. Use existing reminder scheduler and notification policy. Show confirmation of the actual scheduled state, not merely a local icon. Do not auto-tune without an existing explicit user setting. Handle rescheduled/cancelled programmes, duplicate reminders and permission failures. Reminder behavior while app is backgrounded must respect Android TV restrictions; do not promise delivery if scheduling is unavailable.
+
+The bottom action legend in the mockups is contextual. Never offer Remind Me for an already-running programme or Start from Beginning for a future event. Only valid actions are focusable. A confirmation temporarily owns focus; BACK cancels and restores the exact event. When watching an archive, show archive playback state and actual timeline, not a false LIVE badge. Provide existing Return to Live action where supported. Preserve current playback until a new session is explicitly committed, as far as the existing player permits.
+
+10. History and Favorites
+
+History uses the same channel-logo arc and preview/detail layout in browsing mode. In fullscreen it is a left overlay over current video with a compact programme info panel near the bottom. The selected channel remains centered even when the list is short; do not copy the off-center selection or glow in the mockups. Keep one actual history store, not separate histories for each presentation. Use existing ordering and limits; deduplicate by stable playlist/channel identity according to existing policy. Only actual playback contributes to history. Clear History is an explicit action, with confirmation; it clears the intended TV history only, not favorites, playlists or movie/series progress. If the existing action has broader scope, surface that scope before changing it. Cancel leaves all data unchanged. Empty history remains navigable via BACK. OK tunes/opens selected channel according to context; BACK without activation returns to original playback without tuning.
+
+Favorites uses the same channel list and shared repository. The fullscreen star action must preserve its existing semantics (open Favorites list or toggle membership); if both are needed, use the existing explicit distinction or obtain approval rather than inventing a shortcut. A membership change updates every view. Favorites list navigation uses the same center and fade. Locked, hidden or unavailable channels obey existing policies. No new profiles or profile picker.
+
+11. Picture menu
+
+Open Picture from fullscreen control rail; replace the rail with the left vertical arc over the still-playing video. Reference modes: Auto, 16:9, 16:10, 4:3, 14:9, Zoom, Native. Preserve actual supported mode list, order, scaling semantics and persistence from the player; do not invent a mode or silently stretch video. Use consistent outline rectangle icons with appropriate ratio symbols, Auto A, Zoom expansion arrows and Native outline. The focused mode is centered; a checkmark and Active label indicate the actual applied mode, which may differ from focus. Proposed behavior if not already defined: OK applies the focused mode immediately without restarting the stream, and BACK closes the menu. Do not apply on mere focus unless the existing approved behavior is live preview; in that case keep the existing commit/cancel semantics. Keep overlays and safe viewport independent of video aspect ratio. Test portrait, 4:3, widescreen and unusual source ratios. No glowing focus rings even if shown in older reference.
+
+12. Playback Settings and child menus
+
+This is a channel/player context menu, NOT the global application Settings screen. The reference shows Audio, Subtitles, Assign EPG, Channel Info, Restart Stream. Use the shared arc and icon registry: speaker, subtitle bubble, calendar, info circle, circular restart arrows. Show real channel name/logo, live status and time when applicable; compact actual programme panel at bottom. Opening a child replaces this rail; BACK returns to the parent with its selected item centered. Do not open global settings or restart playback just to inspect an option.
+
+Audio: enumerate real audio tracks from the current player, with language, codec and channel count when known. Use actual active track checkmark. Do not hardcode Bosanski AAC 2.0 or create a fake No audio tracks selectable option. If no tracks exist show an informational empty state; if audio disabling is supported expose a distinct Off action. OK applies supported track, preserve existing track preference scope, handle track changes after reconnect and avoid unnecessary restart. Distinguish audio track selection from system volume. A single available track stays centered.
+
+Subtitles: enumerate real available tracks and Off where supported. Show language and active checkmark; preserve existing subtitle styling, external subtitle support and persistence. Do not invent subtitle tracks or new online subtitle services. Switching should not restart playback unnecessarily. No tracks: clear empty state. BACK restores parent focus.
+
+Assign EPG: reuse existing EPG source/channel mapping, search and assignment logic. Show actual current mapping, searchable candidates, confirm assignment and existing unassign/reset actions where supported. Do not match solely by ambiguous display name; retain provider/channel IDs. Update programme metadata after assignment without restarting video unless existing architecture requires it. Preserve mapping across refresh according to existing persistence. Handle no source, no match and failed assignment.
+
+Channel Info: display existing real channel/stream metadata, such as name, source, resolution, codec, bitrate and audio details when available. Unknown values must remain unknown. Never display credentials, tokens or full sensitive stream URLs by default. Reuse diagnostics data rather than building a second measurement system. No heavy polling while closed.
+
+Restart Stream: explicitly restart the current stream through the existing reconnect/restart path, retaining channel identity and supported settings. Do not restart the app or reset playlist data. Prevent duplicate requests from repeated OK. Show buffering/error state using existing player logic. Distinguish Restart Stream from EPG Start from Beginning; the former reconnects, the latter plays the programme from its start when supported.
+
+13. Shared data and lifecycle safeguards
+
+Audit existing playlist providers, repositories, channel IDs, EPG mapping, catch-up capabilities, favorites/history storage, parental restrictions, reminders, player ownership, remote event handling and diagnostics before modifying UI. Keep user agent overrides, stream headers, provider authentication and existing network/security behavior intact. No credentials in logs or screenshots. No new network service, decoder, database or analytics dependency solely for the redesign. Do not clear user data on update. The prior clean-slate profile decision is not permission to erase unrelated settings repeatedly.
+
+Use cancellable asynchronous work keyed by channel/event ID; discard stale results when focus or playlist changes. Cache logos and EPG using existing policy. Render only visible arc neighborhood. Avoid rebuilding player surfaces, repositories or full lists on every keypress. Keep UI thread free of network/database operations. Pause unnecessary background work while playback is under resource pressure using existing policy. Use existing diagnostics and crash reporting to compare baseline and redesigned build; report actual measurements rather than invented performance targets.
+
+Handle empty playlists, expired/unreachable providers, missing logos, missing EPG, invalid dates, unavailable archive, buffering, unsupported tracks, lost network, refresh during navigation and process recreation. Keep user informed without modal spam. Preserve last valid focus and safe BACK behavior. Test at 720p, 1080p and 4K, long localized names and maximum supported font size. Do not crop preview or distort logos to fit an arc.
+
+14. Acceptance tests (mandatory)
+
+1.  Home > TV > group > channel > playback and BACK restore each prior focus without skipping levels.
+2.  First, middle, last and single-item vertical lists all have selector center at exactly 50% of usable screen height; horizontal rail center is exactly 50% of width.
+3.  Every arc uses the same shared geometry/fade implementation; no per-screen cloned arc classes or hardcoded offsets.
+4.  Rapid UP/DOWN and held keys animate smoothly; final selection is correct and no unwanted tune requests occur.
+5.  Group and channel focus alone do not silently activate playback; preview activation follows verified existing/approved behavior.
+6.  Preview metadata matches the actual preview channel; switching to fullscreen reuses the session when supported.
+7.  Long OK opens options once, never also triggers short OK; actions persist correctly and BACK restores focus.
+8.  Fullscreen controls disappear when appropriate; overlays do not interrupt video/audio or create another decoder.
+9.  Bright, mixed and dark scenes remain readable with the same fixed scrim; no frame analysis or dynamic blur.
+10. EPG opens at current event, scrolls past/future across dates without wrapping, and keeps selector fixed.
+11. Past supported event asks confirmation and plays correct archive; unsupported/expired event cannot falsely play live as archive.
+12. Current event offers only supported actions; future event offers reminder toggle; actual reminder and LIVE indicators are correct.
+13. Archive playback is not labeled LIVE; return to live works where supported.
+14. History and Favorites remain consistent across preview/fullscreen; clear history does not delete unrelated data.
+15. Picture modes and audio/subtitle tracks show actual active state; unsupported modes/tracks are not fabricated.
+16. Assign EPG changes actual mapping; Channel Info does not expose secrets; Restart Stream does not restart app.
+17. Parental restrictions apply through all entry points, including preview and archive.
+18. All UI strings localized; no mockup data, demo controls, neon or second active arc.
+19. Compare playback startup, channel switching, dropped frames, memory and CPU against current baseline on real Android TV hardware. Report regressions and fix before release.
+20. Build and run existing tests; provide changed-file list, screenshots for each reference state, unresolved conflicts and any new behavior requiring owner approval.
+
+15. Implementation sequence and approval gates
+
+First inspect source and map existing features and key bindings to this contract. Identify shared components from document 00. Implement shared TV group/channel presentation, then preview and channel actions, then fullscreen control rail, then EPG/catch-up/reminders, then History/Favorites and playback submenus. Validate each stage before proceeding. Do not rewrite core modules to make the mockups easier. Where screenshots conflict with explicit written rules, follow the written rules. Where the exact existing behavior is unknown (especially preview activation, combined control order/default focus, star action and picture apply semantics), inspect source and obtain owner approval before changing it. These are deliberately marked implementation decisions, not established facts about the latest PRETORIAN version.
+
+Final delivery: one coherent TV experience using the ROTARY 2027 design language. No new top-level categories, no extra menu layers without approval, no neon, no independent arc implementations. Playback remains the priority.

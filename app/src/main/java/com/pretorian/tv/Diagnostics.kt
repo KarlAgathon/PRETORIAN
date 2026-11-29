@@ -295,7 +295,14 @@ object DiagReport {
                 PerfLog.counts.toSortedMap().forEach { (k, v) -> o.line("$k: $v") }
             }
             sec(6, "STARTUP PERFORMANCE") {  // i18n-ignore
-                o.line("Start to first screen (this session): " + if (Monitor.startMs > 0) "${Monitor.startMs} ms (measured)" else "unavailable")  // i18n-ignore
+                o.line("Process start to first screen (this session): " + if (Monitor.startMs > 0) "${Monitor.startMs} ms (measured)" else "unavailable")  // i18n-ignore
+                o.line("Activity created to first screen: " + if (StartInfo.activityToFirst > 0) "${StartInfo.activityToFirst} ms (measured)" else "unavailable")  // i18n-ignore
+                val gap = if (StartInfo.activityUptime > 0) StartInfo.activityUptime - android.os.Process.getStartUptimeMillis() else -1L
+                o.line("Process origin: " + when {  // i18n-ignore
+                    StartInfo.wokenBy != null -> "started in the background by ${StartInfo.wokenBy} (process existed ${gap / 1000} s before the window; process-start time is NOT a cold-start time)"  // i18n-ignore
+                    gap > 5_000 -> "process existed ${gap / 1000} s before the window (background start; process-start time is NOT a cold-start time)"  // i18n-ignore
+                    gap >= 0 -> "started by opening the app (cold start)"  // i18n-ignore
+                    else -> "unknown" })  // i18n-ignore
                 events { it.contains("|app|") && (it.contains("start") || it.contains("exit")) }
             }
             sec(7, "NAVIGATION PERFORMANCE") {  // i18n-ignore

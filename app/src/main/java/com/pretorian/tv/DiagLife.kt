@@ -24,6 +24,30 @@ object DiagLife {
     private fun enc(m: Map<String, Int>) = m.entries.joinToString(";") { "${it.key}=${it.value}" }  // i18n-ignore
     private fun dec(s: String): Map<String, Int> = s.split(';').mapNotNull { p -> p.split('=').takeIf { it.size == 2 }?.let { it[0] to (it[1].toIntOrNull() ?: -1) } }.toMap()
 
+    /** 3.0.1.0 (audit): the counts are refreshed when the app goes to the background and right before an update is installed,
+     *  so the comparison after the update uses the state at install time, not the one from the start of the old version. */
+    fun snapshot(ctx: Context) {
+        val c = ctx.applicationContext
+        Thread({ snapshotNow(c) }, "pretorian-diag2s").apply { isDaemon = true }.start()  // i18n-ignore
+    }
+    /** same, on the calling (background) thread — used right before the installer takes over */
+    fun snapshotNow(ctx: Context) = DiagCollect.guard("life") {  // i18n-ignore
+        // only once this version's own start row exists, so the first start after an update still compares with the old version
+        if (Prefs.long("diag2_code", -1) == BuildConfig.VERSION_CODE.toLong()) { Prefs.put("diag2_counts", enc(counts(ctx))); Prefs.put("diag2_counts_at", System.currentTimeMillis()) }  // i18n-ignore
+    }
+    /** per field: same / up / down / excluded (recently watched is history the owner may clear) / new / unreadable */
+    fun status(before: Map<String, Int>, now: Map<String, Int>): Map<String, String> = (before.keys + now.keys).associateWith { k ->
+        val b = before[k]; val n = now[k]
+        when {
+            k == "recently watched channels" -> "excluded"  // i18n-ignore
+            b == null -> "new"  // i18n-ignore
+            n == null || n < 0 || b < 0 -> "unreadable"  // i18n-ignore
+            n == b -> "same"  // i18n-ignore
+            n > b -> "up"  // i18n-ignore
+            else -> "down"  // i18n-ignore
+        }
+    }
+
     private val started = java.util.concurrent.atomic.AtomicBoolean(false)
     fun start(ctx: Context) {
         if (!started.compareAndSet(false, true)) return  // 3.0.0.8 (audit): one session row per process
@@ -51,11 +75,14 @@ object DiagLife {
             val idWas = Prefs.str("diag2_devid"); val id = DeviceIdentity.id()  // i18n-ignore
             if (lastCode >= 0 && lastCode != BuildConfig.VERSION_CODE.toLong()) {
                 val before = dec(Prefs.str("diag2_counts"))  // i18n-ignore
-                val lost = before.filter { (k, v) -> v > 0 && (now[k] ?: -1) in 0 until v && k != "recently watched channels" }  // i18n-ignore
+                val st = status(before, now)
+                val lost = st.filterValues { it == "down" }.keys
                 val verdict = when { before.isEmpty() -> "not verified (no counts from the previous version)"; lost.isEmpty() -> "preserved (no count went down)"  // i18n-ignore
-                    else -> "check: " + lost.entries.joinToString(", ") { "${it.key} ${it.value}→${now[it.key]}" } }  // i18n-ignore
+                    else -> "check: " + lost.joinToString(", ") { "$it ${before[it]}→${now[it]}" } }  // i18n-ignore
+                val age = Prefs.long("diag2_counts_at", 0L).let { if (it > 0) (System.currentTimeMillis() - it) / 60_000 else -1 }
                 PerfLog.rowII("updates", listOf(lastName, lastCode, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, BuildConfig.GIT_COMMIT, if (Monitor.startMs > 0) Monitor.startMs else "",  // i18n-ignore
-                    if (idWas.isBlank()) "unknown" else (idWas == id).toString(), enc(before), enc(now), verdict))  // i18n-ignore
+                    if (idWas.isBlank()) "unknown" else (idWas == id).toString(), enc(before), enc(now), verdict,  // i18n-ignore
+                    st.entries.joinToString(";") { "${it.key}=${it.value}" }, age))  // i18n-ignore
                 DiagEvents.add("update", "updated $lastName → ${BuildConfig.VERSION_NAME} · first screen ${if (Monitor.startMs > 0) "${Monitor.startMs} ms" else "not yet measured"} · device id ${if (idWas.isBlank()) "not recorded before" else if (idWas == id) "kept" else "CHANGED"} · data: $verdict")  // i18n-ignore
             }
             Prefs.put("diag2_code", BuildConfig.VERSION_CODE.toLong()); Prefs.put("diag2_name", BuildConfig.VERSION_NAME); Prefs.put("diag2_devid", id); Prefs.put("diag2_counts", enc(now))  // i18n-ignore

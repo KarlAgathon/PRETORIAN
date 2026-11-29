@@ -94,9 +94,9 @@ private data class DawnItem(val screen: Screen, val icon: Int, val label: String
 fun DawnShell(top: Screen, nav: Nav, content: @Composable () -> Unit) {
     val menu = top == Screen.Home
     Box(Modifier.fillMaxSize().background(Silver.Background)) {
+        // ROTARY 2027: Home is the shared rotor on the navy surface
+        if (menu) { RotorSurface { HomeV2(nav); OfflineNote(Modifier.align(Alignment.BottomEnd).padding(end = 34.dp, bottom = 4.dp)) }; return@Box }
         DawnBackground()
-        // Home v2.0: its own layout (navigation column + status bar), nothing else on the screen
-        if (menu) { HomeV2(nav); OfflineNote(Modifier.align(Alignment.BottomEnd).padding(end = 34.dp, bottom = 10.dp)); return@Box }
         // the single movie / series view fills the whole screen with its picture (spec 03 / 04)
         if (top is Screen.MovieDetail || top is Screen.SeriesDetail) { content(); return@Box }
         Column(Modifier.fillMaxSize()) {

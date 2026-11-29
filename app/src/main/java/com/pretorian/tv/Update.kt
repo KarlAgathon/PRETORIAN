@@ -313,6 +313,7 @@ object Updater {
 
     fun commit(ctx: Context, apk: File) {
         lastApk = apk
+        DiagLife.snapshotNow(ctx)   // 3.0.1.0 (audit): the data counts at install time
         val pi = ctx.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(ctx.packageName)
@@ -332,6 +333,7 @@ object Updater {
 
 class UpdateResultReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
+        StartInfo.woke("update result receiver")  // i18n-ignore
         Prefs.ensure(ctx)
         // only the install started last counts: an old, thrown-away session must not touch the running one
         val sid = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)

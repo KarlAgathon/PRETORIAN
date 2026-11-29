@@ -1,0 +1,84 @@
+06.09 — MEDIA CENTER / SETTINGS / UPDATES
+ROTARY 2027 — STRICT IMPLEMENTATION INSTRUCTIONS FOR CODEX — V2
+Reference: Updates screenshots supplied separately by the user.
+This V2 supersedes the previous 06.09 specification. Sections 12–18 expand the original requirements; preserve existing approved behavior where platform limitations require reconciliation.
+
+1. SCOPE
+Implement only the Updates section. Inspect the existing update implementation and shared navigation components first. Preserve existing working functionality, package identity, signing configuration and release infrastructure. Do not modify unrelated menus. User-facing branding is MEDIA CENTER. Follow the existing Prime Directive. Stable releases only; do not introduce Beta channels.
+
+2. NON-NEGOTIABLE ROTARY ARC NAVIGATION
+Every category and navigational subcategory must use the shared rotary arc component. The selector stays; the items rotate. The selector is fixed at the vertical center of the arc. UP/DOWN rotates the items along the actual curved path, including their icons and labels. Never move the selector up or down a static list. Selected item is enlarged, bright, fully opaque and clearly outlined. Adjacent items are progressively dimmed according to distance from center; distant items are dimmer still. Preserve the established arc geometry, animation, spacing, typography and focus treatment. Use the reference for content and visual language, not as permission to create a static sidebar. Reuse existing rotary component and tokens; do not create a separate visual system. OK enters or activates the centered item. BACK returns exactly one level and restores previous selection. Directional focus must be deterministic. Only one active navigation level at a time. Right-hand informational panels may display data, progress and controls but must not become a competing static category menu. Android-required installer dialogs are legitimate exceptions.
+
+3. EXACT CATEGORY ORDER
+Restore Version
+Check for Updates
+Update Now
+Auto Update
+Check Frequency
+Do not add extra top-level categories. The supplied reference shows Update Now centered, with the other four categories dimmed along the arc.
+
+4. RESTORE VERSION
+Show installed version, available previous stable version and actual compatibility/backup status. Only offer trusted signed compatible releases. Android normally restricts APK downgrades; do not promise silent rollback, bypass OS restrictions, uninstall the app automatically or destroy data. If unsupported, explain the limitation. Validate database schema compatibility and backup recoverability before any supported rollback. Require explicit confirmation for rollback. Keep existing data intact on failure. Do not expose a fake working restore action.
+
+5. CHECK FOR UPDATES
+Use the existing trusted release source; do not invent endpoints. Compare actual versionCode and compatible release metadata. Manual check must work independently of scheduled checks. Show checking, up to date, available stable release, offline and failed states. Distinguish unknown/stale metadata from confirmed availability. Checking alone must not install an update. Do not block the UI thread. Debounce duplicate requests and provide retry. Never leak credentials or playlist URLs into update requests or logs.
+
+6. UPDATE NOW
+Match reference: large download icon, Update Now heading, short description, two cards for Installed Version and Latest Stable, and OK hint. Populate real version names/builds, not mock values. When no update exists, show up-to-date state and disable installation. On OK, check compatibility, create a recoverable safety backup, download to temporary storage, validate expected package identity, version, trusted signing certificate and integrity using authenticated release metadata, then use the supported Android installer. Display real progress and actionable errors. Preserve installed app on cancellation, download failure, invalid signature or insufficient storage. Do not bypass Android permissions. Restart/reopen only when supported. Never claim success until the installed version is confirmed. Normal updates must preserve playlists, favorites, history, Continue Watching, EPG configuration and settings. No legacy user-profile migration.
+
+7. AUTO UPDATE
+Proposed default OFF unless existing approved configuration differs. When enabled, check and stage verified Stable updates according to the configured schedule. Never interrupt live TV, movies, series or sport playback. Defer installation until safe idle state. Use OS-supported installation and confirmation where required; unattended installation must not be promised on ordinary Android TV devices. Do not disconnect VPN or alter network/security settings. Backup before installation; if backup fails, stop and explain. Persist setting across reboot. No duplicate workers or download jobs.
+
+8. CHECK FREQUENCY
+Proposed choices: On App Startup, Every 6 Hours, Every 12 Hours, Daily, Weekly, Manual Only. Proposed default Daily. Preserve existing approved defaults if different. Render choices using the same fixed-center rotary arc, not a vertical radio list. OK commits selection, BACK returns one level. Persist selection. Use appropriate Android scheduling; periodic execution is best effort, not an exact timer. Manual Only disables scheduled checks. Manual checks remain available regardless of frequency. Reschedule unique work when changed. Avoid unnecessary network and battery usage.
+
+9. VISUAL AND LOCALIZATION RULES
+Dark navy background, subtle arc, existing thin line icons, restrained cool-blue focus glow, white active text and dimmed inactive text. No new palette or decorative animation. Keep the same TV-safe margins and font scaling. Localize all user-facing strings and remote hints. Version identifiers are actual values. Keep progress/status readable from couch distance. No mouse or touch required.
+
+10. ERROR HANDLING AND ACCEPTANCE TESTS
+- All five categories in exact order; every item moves along arc while selector remains stationary.
+- Progressive dimming, correct centered label/icon, no clipping at supported resolutions or font sizes.
+- UP/DOWN/OK/BACK work with TV remote; focus restored after returning from child menus and installer.
+- Check frequency uses rotary navigation; settings survive reboot.
+- Up-to-date, new version, offline, timeout, stale metadata and server errors handled truthfully.
+- Reject invalid signature, wrong package, corrupted download, incompatible build and unauthorized downgrade.
+- Cancel download/install without damaging installed app or user data.
+- Insufficient storage and backup failure handled safely.
+- No update installation during active playback; deferred update can proceed when safe.
+- No duplicate background jobs; Manual Only disables periodic checks.
+- Android installer permissions respected; unsupported rollback clearly explained.
+- Successful update preserves user data and confirms actual installed version.
+- Regression test other Settings sections and playback; do not redesign them.
+
+11. IMPLEMENTATION REPORT
+Report files changed, shared rotary component reused, actual release source, existing versus newly implemented behavior, supported Android installation/rollback capabilities, tests run and remaining limitations. Do not mark untested features as verified. Proposed scheduling choices, defaults, safety backup and rollback handling require reconciliation with existing approved behavior; do not silently override it.
+
+THE SELECTOR STAYS. THE ITEMS ROTATE.
+ONE DESIGN. ONE SYSTEM. ONE EXPERIENCE.
+
+
+12. DESIGN REFINEMENT — STRICT SHARED ROTARY
+Use the original MEDIA CENTER logo/header, dark navy background, silver-white outline icons, existing separator and standard M sizing. Use the full approved corner-to-corner arc geometry within TV-safe margins. Reuse the actual universal component and its animation tokens. Fixed selector at vertical midpoint; items and icons move together along the curve with horizontal displacement. Target shared distance opacity levels of 100%, 55%, 25%, 9% where consistent with the approved component. No neon, new themes, stationary rows or columns for navigation. Right pane shows only the selected option. Two version cards are informational, not competing navigation targets. Keep the five top-level options in their original order. All navigable child choices use the same arc; BACK restores the parent centered selection. Use the screenshots supplied by the user as visual guidance, not as hardcoded data or evidence of supported features.
+
+13. RESTORE VERSION — RECOVERY AND RETENTION
+Proposed retention: at most two previous trusted Stable APKs and corresponding recoverable backups, subject to available storage. Display installed version, previous Stable version, APK availability, backup availability and verified rollback compatibility separately. If multiple compatible versions exist, select via shared rotary. Verify package, signing identity, version, device compatibility and data schema before enabling restore. Explicitly confirm the target and consequences. Never silently uninstall, clear data, use root/ADB or bypass downgrade restrictions. If rollback is unsupported, show a truthful explanation and retain the working installation. A backup alone does not make downgrade possible. Protect backups containing credentials or PIN material using existing secure backup mechanisms; never log or upload them. Reuse Settings > Backup & Restore implementation, not a second backup system. Retention cleanup must never remove the only recoverable backup or an active installation artifact.
+
+14. CHECK FOR UPDATES — INFORMATION AND RELEASE NOTES
+Display real installed version/build, latest compatible Stable version/build, release channel, release date, APK size and last successful check time when available. Distinguish last attempted check from last successful check. Missing metadata is unavailable, never fabricated. Show What's New / Release Notes from the trusted release source, if provided; use plain readable text and the shared navigation rules for any actionable child menu. Keep manual checks independent of Auto Update and frequency. No installation on check alone. Notify discreetly when a verified compatible new Stable release is available; deduplicate notifications by release and respect existing notification settings and OS permissions. Never interrupt playback with a modal notification.
+
+15. UPDATE NOW — ONE CLICK WORKFLOW
+One OK initiates the manual update workflow; only necessary OS permissions/installer confirmations and meaningful safety decisions may add steps. Sequence: refresh release metadata; check device/package/version compatibility and free storage; create and verify recoverable safety backup; download APK into private temporary storage; verify authenticated metadata, expected hash where supplied, signing identity and package/version; hand off to supported Android installer; verify actual installed version on next launch or supported installer callback. Reopen Media Center automatically only where platform permits. Never claim installation succeeded merely because download finished or installer opened. Do not start installation during playback; defer until idle and recheck immediately before installer handoff. No forced VPN changes.
+Show real current phase, bytes downloaded/total, percentage only when total is known, measured download speed when available, and concise error/retry/cancel controls. Use indeterminate progress when size is unknown. Do not show invented progress or ETA. Allow safe cancellation before installer handoff; after handoff respect OS behavior. Download resume is conditional on server range support and matching release identity/ETag; otherwise restart safely. Always revalidate complete APK before install. Handle network loss, timeout, insufficient space, backup failure, invalid package, process death, reboot, denied permission and cancelled installation. Avoid duplicate jobs and concurrent installs. Preserve existing working app on failure. Clean partial and obsolete APKs automatically without deleting retained recovery artifacts. Do not silently install incompatible builds.
+
+16. AUTO UPDATE AND CHECK FREQUENCY — INDEPENDENT SETTINGS
+Proposed defaults for new installations: Auto Update OFF; Check Frequency Daily; Stable Only; discreet update notifications ON; mandatory safety backup, signature/integrity verification, no installation during playback, automatic safe APK cleanup, preserve all current user data. Preserve existing approved saved preferences. Auto Update OFF does not disable scheduled availability checks. Auto Update ON allows staging and installation attempts at safe idle times, subject to OS consent. Manual Only disables scheduled checks and automatic discovery; manual checks and manual Update Now remain available. Frequency choices: On App Startup, Every 6 Hours, Every 12 Hours, Daily, Weekly, Manual Only. Use unique scheduled work and best-effort Android scheduling; startup checks must be asynchronous and must not delay home or playback. Do not request unnecessary background privileges. If OS requires user confirmation, show a discreet pending-install state and allow completion by remote. Recheck playback state and artifact validity before installation. Turning Auto Update OFF cancels pending automatic install work where safe, without cancelling explicit manual operations. Persist preferences and reconcile jobs after reboot.
+
+17. DATA PRESERVATION, HISTORY AND DIAGNOSTICS
+Normal updates must preserve playlists and credentials, EPG configuration, favorites, Continue Watching, Recently Watched, movie/episode progress, parental controls and PIN, playback settings, appearance/language, groups/channels configuration and ordering. No profiles or legacy profile migration. Reuse current data schema and tested compatible migrations; do not reset preferences on version change. Maintain bounded local update history with actual version, timestamp, outcome and sanitized error details. Surface history within existing Updates context and technical errors through existing Diagnostics, without adding a sixth top-level category. No automatic upload or credentials in logs. Record pending versus confirmed success accurately across process death. Verify current version and essential data availability after update; report failures without attempting destructive recovery. Keep performance overhead low, especially on older Fire TV Stick devices.
+
+18. IMPLEMENTATION AND EXPANDED ACCEPTANCE GATES
+First audit current repository and last Stable release: actual update source, release metadata, package identity, signing, version comparison, installer permissions, backup integration, background scheduling and recovery. Reuse working Stable behavior; do not invent endpoints or replace release infrastructure. Test Google TV Streamer, Android TV and older Fire TV Stick where available; identify untested devices explicitly. Verify all original acceptance tests plus: real version metadata and missing fields; release notes absent/present; notification deduplication; independent Auto Update and frequency; manual-only behavior; turning auto off; idle/playback race; process death during download and installer handoff; resume with changed server artifact; storage and backup retention; cleanup safety; signature/hash mismatch; OS downgrade refusal; data preservation including parental filter states and progress; actual post-install version confirmation; remote focus restoration; no startup or channel switching regression. Test 720p/1080p/4K layouts without clipping. Use real device results where possible, not screenshots alone.
+Deliver changed files, actual release source, feature mapping, supported platform behavior, defaults, test evidence, limitations and unresolved issues. Retention of two APKs, resumable download and automatic reopening are conditional on actual support. The source code and last Stable implementation have not been independently audited by the specification author; Codex must verify them before claiming completion. Stop after 06.09; no unrelated changes.
+
+THE SELECTOR STAYS. THE ITEMS ROTATE.
+ONE DESIGN. ONE SYSTEM. ONE EXPERIENCE.

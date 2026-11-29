@@ -1,0 +1,112 @@
+MEDIA CENTER — ROTARY 2027
+06.06 — SETTINGS / SPORT — STRICT IMPLEMENTATION DIRECTIVE
+For Codex | Scope: Settings > Sport only
+
+1. SCOPE AND REFERENCES
+Use SPORT SEARCH FAVS.png, NOTIFICATION I(2).png, NOTIFIC II(2).png and Untitled.png as visual references. Preserve their dark navy palette, restrained glass surfaces, white outline icons, typography and right-hand controls. Do not reproduce their inconsistent selector positions or rectangular navigation highlights. The mandatory ROTARY rules below override those details. Do not redesign the main SPORT dashboard, playback engine or unrelated settings. Inspect the existing code and shared components first. Preserve existing working features and stored settings. No user profiles or profile picker.
+
+2. NON-NEGOTIABLE UNIVERSAL ROTARY NAVIGATION
+Every navigation level MUST use the same shared UniversalArcNavigation component (or its existing equivalent). Do not create a separate flat list implementation. The left arc is functional navigation, not decorative artwork. Its center anchor remains fixed at the vertical midpoint of the navigation viewport. The selected item's icon and label occupy that anchor. UP/DOWN rotates the items along the curved path; the selector never travels up or down. Compute item coordinates from their relative distance to the selected index, using the shared arc geometry, not a straight column with a curved background. Both icons and associated labels move with their items. The central item is fully illuminated, with the shared circular selector and restrained glow; neighboring items progressively dim and recede toward the ends. Use existing shared animation, scale, opacity and spacing tokens. Never display two equally active items. Keep the center anchor identical across all seven categories and all nested navigational menus. Do not compress the arc to fit arbitrary item counts; use a bounded visible window and existing edge/wrap behavior. If that behavior is undefined, ask before changing it globally.
+
+UP/DOWN changes the active item while focus is on the arc. RIGHT or OK enters the active category's controls or opens its child menu, as appropriate. A child navigation menu replaces the parent arc; never show two navigation arcs simultaneously. BACK returns exactly one level and restores previous selection, focus and scroll position. LEFT returns to the arc from the right-hand controls when not consumed by an active value editor. Right-hand forms, switches, checkboxes, search fields and result collections may use conventional aligned rows because they are data controls, not alternative category navigation. If a control opens a navigational choice menu, that menu uses the universal arc. Distinguish persistent category selection from actual D-pad focus. Never let a preview steal focus. No touch-only interactions. All operations must work using UP, DOWN, LEFT, RIGHT, OK and BACK.
+
+3. EXACT CATEGORY ORDER
+Sports; Countries; National Teams; Favorites; Competitions; Notifications; Background Updates. Use the reference icon meanings: ball, flag/globe, people, star, trophy, bell, refresh. Do not add categories without approval. Header: MEDIA CENTER / Sport. Right pane shows only the current category. Use localized labels and navigation hints. Do not hardcode dates, names, scores or selection counts from screenshots.
+
+4. SPORTS
+Inspect existing supported sport identifiers and data sources. Present available sports as selectable values; retain existing selections. Multiple selections should be supported where the existing model allows it. Show clear selected states, save changes, and update relevant Sport content using the existing filter semantics. Do not invent supported sports or claim unsupported feeds exist. Provide loading, empty and error states. A category-level child menu uses the arc; checkbox collections remain data controls.
+
+5. COUNTRIES
+Use real country identifiers from the existing provider or catalog, localized display names and available flags. Support searching and selecting multiple countries where supported. Do not confuse competition country with team nationality. Preserve selections when refreshing data. Do not silently remove favorites because a country filter changes. Confirm existing filter precedence before altering it.
+
+6. NATIONAL TEAMS
+Provide searchable national-team selection using stable provider identifiers and sport context. Distinguish national teams from clubs and similarly named teams. Display flags or safe placeholders. Persist selections independently of temporary search text. Do not fabricate team availability or event schedules.
+
+7. FAVORITES — REFERENCE SCREEN 1
+Right pane: star icon, Favorites title, explanatory text, search field with clear action, Search Results, Selected (dynamic count). Search teams, competitions and events supported by the current data source. Use a debounce and cancel obsolete requests; show loading, no results and recoverable errors. Support remote-friendly keyboard input. OK on a result adds or toggles the item; a check mark indicates an already selected item. Selected rows display logo/name and Remove action. Removal affects the favorite relationship only, never deletes source data. Prevent duplicates using stable IDs plus entity type/provider namespace. Preserve selections across searches, restarts and catalog refreshes. Liverpool, Real Madrid and Bosnia and Herzegovina are examples only, not mandatory default favorites. Keep focus predictable after adding/removing an item. Use existing favorites storage and integration with the main Sport screen. Do not introduce a second independent favorites database.
+
+8. COMPETITIONS
+Provide available leagues and competitions from the existing catalog, searchable and selectable. Distinguish sport, country and competition identity. Use logos when available, fallback icons otherwise. Keep existing filtering and notification subscription semantics. No invented leagues, fixtures or broadcasting rights. Changes must propagate through existing shared state rather than requiring an app restart.
+
+9. NOTIFICATIONS — REFERENCE SCREENS 2 AND 3
+Keep these exact settings: Display Duration (2 s, 3 s, 5 s, 10 s); Notifications (On/Off; positive master switch); Show During (Live TV, Movies, Series); Events (Goal, Cards, Penalty, Half-time, Full-time). The screenshot shows 5 seconds, Disable Notifications Off and all checkboxes selected; these are reference states, not authorization to overwrite existing defaults. Preserve stored values. Use the existing defaults for new installs; if undefined, request approval. Notifications OFF suppresses sports alerts; ON enables eligible alerts. Map legacy Disable Notifications to its inverse without changing effective behavior. Preserve individual checkbox preferences when globally disabled. Each playback context and event type is independently selectable. Do not invert the effective stored preference when changing the label. For sports other than football, only use event types actually supported by the feed; do not fabricate mappings.
+
+Use the third screenshot's sample notification card as a noninteractive preview above the settings if layout permits; use the second screenshot's compact grouped controls as the fallback. This is a proposed reconciliation of the two references, not a new approved feature. Preview includes event type, teams, score, player/minute when available and team logos. Mark demonstration data as preview. Do not deliver it as a real notification. Use the chosen duration in actual alerts. No automatic playback pause, focus theft, audio interruption or player restart. Keep overlays within safe screen margins and avoid subtitles and playback controls. Deduplicate events, avoid replaying stale alerts after reconnect, and handle score corrections without inventing events. Do not show alerts for disabled contexts. Preserve existing notification/reminder subscription rules; clarify unresolved precedence rather than silently changing it.
+
+10. BACKGROUND UPDATES
+Inspect existing scheduler, provider rate limits, refresh settings and Android TV lifecycle. Reuse existing background update mechanism. Expose only supported controls and intervals; the supplied screenshots do not specify these. Do not invent a polling frequency or enable continuous background work without approval. Avoid duplicate jobs, excessive network use and interference with playback. Handle offline state, retry/backoff and cancellation. Android background restrictions mean exact refresh timing cannot be guaranteed. Keep timestamps honest: distinguish last successful refresh from attempted refresh. Do not promise real-time data if the provider or OS cannot deliver it.
+
+11. VISUAL AND ACCESSIBILITY RULES
+Reuse global ROTARY 2027 theme, spacing, icons, localization and focus animation. Maintain 16:9 TV layout and safe margins. Keep text legible at viewing distance. Dim inactive navigation items progressively without making them unreadable. Right pane must not shift the arc center. Support existing font-size and brightness preferences. Use semantic focus states and selected indicators, not color alone. No unnecessary dialogs, decorative animations, new branding or extra screens.
+
+12. STATE AND PERFORMANCE
+Use existing repositories and settings persistence. Changes should update the UI promptly and survive process death and restart. Avoid blocking the main thread with network or database operations. Cancel obsolete searches. Cache responsibly and show stale status when relevant. Never expose playlist credentials, tokens or personal data in logs. Preserve playback priority. Do not introduce new dependencies or migrations without explaining why and obtaining approval where required.
+
+13. MANDATORY ACCEPTANCE TESTS
+A01 All seven categories appear in the specified order.
+A02 Selector coordinates remain fixed for every UP/DOWN action.
+A03 Items actually move along the curved path, not a straight column.
+A04 Active item is fully lit; neighbors progressively dim by distance.
+A05 First/last item and long-list behavior follow the shared component.
+A06 Nested navigation replaces the parent arc, never stacks arcs.
+A07 BACK restores exact prior category and focus.
+A08 RIGHT/LEFT/OK reach and exit all right-hand controls.
+A09 No keyboard or focus trap after search cancellation.
+A10 No simultaneous active focus indicators.
+A11 Sports selections persist and affect existing filters correctly.
+A12 Country selection survives refresh.
+A13 National teams are distinguished from clubs.
+A14 Favorites search handles loading, empty, errors and stale responses.
+A15 Adding the same favorite twice creates no duplicate.
+A16 Removing a favorite does not delete source content.
+A17 Favorite count reflects actual selected entities.
+A18 Competition selections persist and use stable IDs.
+A19 All four notification durations work.
+A20 Notifications OFF suppresses eligible alerts.
+A21 Re-enabling restores prior context/event preferences.
+A22 Each of three playback context checkboxes works independently.
+A23 Each of five event checkboxes works independently.
+A24 Preview never becomes a real alert.
+A25 Real alert never pauses playback or steals focus.
+A26 Duplicate/stale events do not produce repeated alerts.
+A27 Offline/reconnect handling is safe and truthful.
+A28 Background refresh jobs do not duplicate or interfere with playback.
+A29 Settings survive app restart and process recreation.
+A30 Localized labels and large fonts remain legible without clipping.
+A31 No unrelated screen or main SPORT dashboard regression.
+A32 Test on actual Android TV remote where available; report untested cases.
+
+14. IMPLEMENTATION AND REPORTING
+First identify shared navigation component, current Sport settings routes, persistence, sports provider, favorites repository, notification overlay and scheduler. Report discrepancies with the references before changing behavior. Implement only this module using shared components. Build and run relevant tests; report changed files, tests actually executed, failures and limitations. Do not claim device verification unless performed. Do not proceed to another settings category without approval.
+
+FINAL RULE: THE SELECTOR STAYS. THE ITEMS ROTATE. ONE MENU AT A TIME. NO FLAT NAVIGATION LISTS. ROTARY IS THE NAVIGATION SYSTEM, NOT DECORATION.
+
+
+15. V2 INTEGRATION DIRECTIVE — APPROVED REVISION
+This section supersedes conflicting details above. Read 04_PRETORIAN_SPORT_SECTION(3).txt and the latest approved SPORT refinements before implementation. Audit current and last Stable source, not merely screenshots. Preserve the seven categories and exact order. Do not redesign SPORT itself.
+
+15.1 DESIGN
+Use Untitled.png as the navigation reference: shared full-height corner-to-corner rotor, standard M size, fixed central circular selector and attached label, original separator, navy background and silver-white typography. Use shared opacity tokens corresponding to 100%, 55%, 25%, 9% by distance, with no clipping or neon. Other images specify right-pane content only. Every navigational submenu and value selector uses the shared arc and replaces its parent. Search fields, checkbox groups and selected-entity data controls may be aligned in the right pane; they must not become competing navigation menus. Keep one actionable focus. BACK restores exact previous focus. Preserve shared edge behavior, not the illustrative demo wrap behavior.
+
+15.2 ONE SPORT SYSTEM
+Reuse the same provider client, event catalog, stable identifiers, filter state, favorites repository, cache, scheduler, notification overlay and channel matching as main SPORT. No parallel backend or database. Settings changes propagate to LIVE, UPCOMING, FINISHED and My List through shared observable state, without restart. Preserve the approved live layout of four or eight visible matches depending on available space, no clipping, selected match at top, actual scores, jerseys, crests, scorers, cards and penalties when supplied. Preserve event-to-channel matching using the active playlist and actual broadcast evidence, direct fullscreen playback through existing player, and BACK restoring the selected match. Never infer broadcast availability merely from channel name or competition. Respect parental restrictions, hidden channels, playlist identity and existing User-Agent overrides. Finished does not imply replay availability. Do not alter these main SPORT features as part of Settings.
+
+15.3 SEARCH AND SELECTION
+Sports, Countries, National Teams, Favorites and Competitions reuse common selection controls. Search, select multiple, review selected count and remove individually. Small sport catalogs may use direct checkboxes. Large catalogs require search and bounded results; avoid traversing hundreds of entries with a remote. Show actual provider-supported entities, flags and crests with safe fallback. Search text never clears selections. Debounce, cancel stale queries, retain selection across pagination and refresh. DOWN from search reaches results directly; UP returns to search without detours through clear or voice controls. Keep keyboard dismissal and BACK deterministic. Use stable provider namespace, entity type, sport and ID.
+Favorites and My List must synchronize bidirectionally. Adding Liverpool in either surface updates the other immediately after commit; removing it removes only that relationship. Keep followed entities distinct from individually saved events and reminders. National team and competition selections may feed My List only according to existing shared follow semantics; do not create unintended duplicate subscriptions. Country filters must not delete favorites. Removing a competition must not unfollow independent teams. Preserve established filter precedence. If undefined, propose OR across followed entities and intersection with event status, but do not silently change semantics. Preserve explicit favorites even when excluded from a filtered view. Never fabricate default teams or competitions.
+
+15.4 NOTIFICATIONS
+Use positive Notifications ON/OFF, with legacy negative preference mapped exactly once or exposed through an inverse accessor. OFF suppresses sports event overlays and preserves all individual preferences. ON restores them. Reuse global reminder scheduler, header bell and notification center; do not silently change explicit reminder behavior or cancel reminders when disabling live overlays. Clarify existing reminder/master-switch precedence and report conflicts. No duplicate alerts across followed teams and competitions.
+Use NOTIFIC II(2).png as preferred right-panel design: noninteractive sample notification preview, duration, master toggle, context and event controls. Mark sample data as Preview; never emit it as a real alert. Duration choices 2, 3, 5, 10 seconds. Show During: Live TV, Movies, Series independently. SPORT fullscreen uses existing live TV context unless an approved distinct context exists. Events: Goal, Cards, Penalty, Half-time, Full-time. If supported, split Cards into independently selectable Yellow Card and Red Card within the existing Events controls; preserve legacy Cards selection for both on conversion. Do not fabricate mappings for other sports. Distinguish penalty awarded from scored or missed when supplied; avoid duplicate goal alerts for the same incident. Use actual event IDs and revisions, handle corrections and suppress stale replay after reconnect.
+Overlay: compact upper-right within TV safe area, avoid subtitles and player controls, no focus theft, pause, audio interruption or restart. Display actual teams, score, event type, scorer/player/minute and logos when available. Omit missing fields. Respect selected duration. Bound queues and avoid bursts of old notifications. No fabricated results. Preserve explicit reminders and existing notification actions.
+
+15.5 BACKGROUND UPDATES
+Expose ON/OFF only if supported by the shared scheduler. ON permits adaptive refresh, OFF cancels background sports refresh and retains foreground refresh when SPORT is open. Explain that live alerts may be unavailable while background refresh is disabled. Do not disable unrelated jobs or erase reminders. Show actual last successful refresh, stale/offline status and effective strategy. Foreground SPORT refreshes actively; live matches may refresh more often; upcoming and finished use cache with appropriate expiry; idle periods refresh less often. During playback minimize resource use. Use provider rate limits, existing Stable behavior and Android lifecycle constraints to determine actual intervals; no invented timing. Unique jobs, shared requests, cancellation, backoff, bounded cache and no main-thread network work. Do not disconnect VPN or modify DNS. No promises of exact background delivery.
+
+15.6 DEFAULTS AND PERSISTENCE
+Proposed defaults for new installations only, where no approved default exists: Notifications ON, duration 5 seconds, Live TV/Movies/Series ON, Goal/Cards/Penalty/Half-time/Full-time ON, Background Updates ON and adaptive strategy. Reconcile with Stable defaults and provider capability before enabling background work. Preserve every existing preference and explicit opt-out. No profiles. One authoritative state and durable storage. No reset during upgrade. No invented selections.
+
+15.7 CROSS-MODULE ACCEPTANCE TESTS
+In addition to A01-A32: test adding/removing each supported favorite type from both Settings and My List; no duplicate subscriptions; removing saved event does not unfollow team; country changes do not erase favorites; filters and counts agree across all three event statuses; live refresh does not steal focus; selected match and channel playback/back behavior unchanged; hidden/locked channels cannot be exposed by SPORT. Test legacy negative toggle conversion, ON/OFF restoration, each context and event toggle, split card conversion if supported, real duration, preview isolation, deduplication and corrected scores. Test background OFF cancellation, foreground refresh, reconnect without stale alert bursts, no duplicate jobs, rate-limit backoff, reboot persistence and playback under load on older Fire TV hardware. Verify actual shared component, repository and scheduler identities. Report unsupported provider capabilities, unresolved precedence, actual tests and measured performance; do not claim device testing unless performed.
+
+STOP after Settings > Sport. No unrelated changes. ONE DESIGN. ONE SYSTEM. ONE EXPERIENCE.

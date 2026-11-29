@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -168,7 +171,7 @@ fun WeatherPlaceRow() {
 /* ------------------------------------------------------------------ Home (final spec 06) */
 
 /** The element of Home that had the focus: Back from a section, a title or the player lands on it again. */
-object HomeMem { var key: String? = null }
+object HomeMem { var key: String? = null; var rotor: String? = null }
 
 private data class NavItem(val screen: Screen, val icon: Int, val label: String, val badge: Int = 0, val kind: String? = null)
 
@@ -187,184 +190,153 @@ fun HomeV2(nav: Nav) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val items = listOf(
-        NavItem(Screen.Search, R.drawable.lc_search, "Pretraga"),
-        NavItem(Screen.Home, R.drawable.lc_house, "Početna"),
         NavItem(Screen.Tv, R.drawable.lc_tv, "TV"),
         NavItem(Screen.Movies, R.drawable.lc_film, "Filmovi", NewContent.count("vod"), "vod"),
         NavItem(Screen.Series, R.drawable.lc_layers, "Serije", NewContent.count("series") + Follow.fresh().size, "series"),
         NavItem(Screen.Sports, R.drawable.lc_trophy, "Sport"),
+        NavItem(Screen.Search, R.drawable.lc_search, "Pretraga"),
         NavItem(Screen.Settings, R.drawable.lc_settings, "Postavke", if (Updater.available != null) 1 else 0, "system"),
     )
     val frs = remember { HashMap<String, FocusRequester>() }
     fun fr(k: String) = frs.getOrPut(k) { FocusRequester() }
+    val rotorFr = remember { FocusRequester() }
     var clear by remember { mutableStateOf<NavItem?>(null) }
     var askClearRecent by remember { mutableStateOf(false) }
+    var askClearCont by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf<Progress?>(null) }
+    var chMenu by remember { mutableStateOf<Pair<Channel, Boolean>?>(null) }
+    var rowsMenu by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { Chrome.inRail = false } }
     LaunchedEffect(Unit) { Weather.refresh() }
 
-    // ---- upper section: Continue Watching (one card per series), else the newest films of the catalogue
+    // ---- upper row: Continue Watching (one card per series), else the newest films of the catalogue
     val p = remember { Store.active(ctx) }
     val cont = remember(Watch.rev) {
-        Watch.continueList(ctx).filter { !ContinueHidden.hidden(it.url, it.ts) }.distinctBy { it.series ?: it.url }.take(3)
+        Watch.continueList(ctx).filter { !ContinueHidden.hidden(it.url, it.ts) }.distinctBy { it.series ?: it.url }.take(12)
     }
     val newest by produceState(emptyList<CatalogDb.Row>(), p?.id, Import.finished, cont.isEmpty()) {
         value = if (p == null || cont.isNotEmpty()) emptyList() else withContext(Dispatchers.IO) {
             val rows = CatalogDb.newest(p.id, "vod", 40)
             val ok = Parental.catalog(p, "vod", rows.map { JSONObject().put("c", it.c).put("n", it.n).put("id", it.id) }).map { it.optString("id") }.toSet()
-            rows.filter { it.id in ok }.take(3)
+            rows.filter { it.id in ok }.take(12)
         }
     }
     val cards = if (cont.isNotEmpty()) cont.map { HomeCard(it.series ?: it.title, it.series != null, it.poster, it, null) }
                 else newest.map { HomeCard(it.n, false, it.i, null, it) }
     val upperTitle = if (cont.isNotEmpty()) "Nastavi gledati" else "Nedavno dodani filmovi"
 
-    // ---- lower section: recently watched channels, else the newest channels of the playlist
-    val recent = remember(Recent.rev) { Recent.list().map { it.ch to it.pid }.distinctBy { it.first.url } }
+    // ---- lower row: recently watched channels (max 10), else the newest channels of the playlist
+    val recent = remember(Recent.rev) { Recent.list().map { it.ch to it.pid }.distinctBy { it.first.url }.take(10) }
     val newCh by produceState(emptyList<Channel>(), p?.id, recent.isEmpty()) {
         value = if (p == null || recent.isNotEmpty()) emptyList() else try {
-            val all = Repo.allChannels(p)
-            // the newest first: the highest stream id; a list without ids (M3U) in reverse import order
-            if (all.isNotEmpty() && all.all { it.id.toLongOrNull() != null }) all.sortedByDescending { it.id.toLong() }.take(16) else all.reversed().take(16)
+            val all = Repo.allChannels(p).filter { !isSeparatorName(it.name) }
+            if (all.isNotEmpty() && all.all { it.id.toLongOrNull() != null }) all.sortedByDescending { it.id.toLong() }.take(10) else all.reversed().take(10)
         } catch (_: Exception) { emptyList() }
     }
     val tiles: List<Pair<Channel, String?>> = if (recent.isNotEmpty()) recent else newCh.map { it to p?.id }
     val lowerTitle = if (recent.isNotEmpty()) "Nedavno gledani TV kanali" else "Nedavno dodani TV kanali"
+    val showUpper = HomeRows.upper && cards.isNotEmpty()
+    val showLower = HomeRows.lower && tiles.isNotEmpty()
 
-    // ---- first focus: the element that had it before, else Home
+    // ---- first focus: the card that had it before (Back from a title / player), else the rotor
     LaunchedEffect(cards.size, tiles.size) {
-        delay(140)
-        val k = HomeMem.key?.takeIf { it in frs } ?: "nav:1"
-        frs[k]?.tryFocus()
+        delay(120)
+        val k = HomeMem.key?.takeIf { it in frs }
+        if (k != null) frs[k]?.tryFocus() else rotorFr.tryFocus()
+    }
+    fun enterContent(): Boolean {
+        val k = when { showUpper -> "card:0"; showLower -> "tile:0"; else -> return false }
+        scope.launch { frs[k]?.tryFocus() }; return true
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val W = maxWidth; val H = maxHeight
-        val navX = W * 0.025f; val navW = W * 0.145f
-        val cx = W * 0.19f; val cw = W * 0.97f - cx
-        val headTop = H * 0.165f; val headH = H * 0.07f
-        val cardsTop = H * 0.245f; val cardsH = H * 0.44f
-        val tvHeadTop = H * 0.715f; val tilesTop = H * 0.785f; val tilesMaxH = H * 0.13f
-        val rowH = H * 0.075f; val rowStep = H * 0.084f
-        val bandTop = H * 0.03f; val bandH = H * 0.09f
-
-        // ---- branding (final rule 12): only the Spartan helmet, lightly engraved into the graphite — no text, no line, no box.
-        // Two copies of the same static picture: a dark one 1 dp lower-right (the cut), the grey one on top at low opacity.
-        Box(Modifier.offset(navX, bandTop).width(navW).height(bandH), contentAlignment = Alignment.Center) {
-            val helmet = androidx.compose.ui.res.painterResource(R.drawable.pretorian_spartan_helmet)
-            androidx.compose.foundation.Image(helmet, null, Modifier.height(44.dp).offset(1.dp, 1.dp), contentScale = ContentScale.Fit, alpha = 0.45f,
-                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.Black, androidx.compose.ui.graphics.BlendMode.SrcIn))
-            androidx.compose.foundation.Image(helmet, null, Modifier.height(44.dp), contentScale = ContentScale.Fit, alpha = 0.34f,
-                colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }))
-        }
-        // ---- status bar: same band as the wordmark, its right end (the bell) on the content's right edge
-        HomeStatus(nav, Modifier.offset(cx, bandTop).width(cw).height(bandH))
-
-        // ---- navigation: SEARCH centred on the heading band, HOME's top on the cards' top
-        Column(Modifier.offset(navX, 0.dp).width(navW).fillMaxHeight().onFocusChanged { Chrome.inRail = it.hasFocus }) {
-            items.forEachIndexed { i, it ->
-                val top = if (i == 0) headTop + (headH - rowH) / 2 else cardsTop + rowStep * (i - 1)
-                val prevBottom = if (i == 0) 0.dp else if (i == 1) headTop + (headH - rowH) / 2 + rowH else cardsTop + rowStep * (i - 2) + rowH
-                Spacer(Modifier.height((top - prevBottom).coerceAtLeast(0.dp)))
-                val key = "nav:$i"
-                Focusable(
-                    modifier = Modifier.fillMaxWidth().height(rowH),
-                    onClick = {
-                        HomeMem.key = key
-                        if (it.screen == Screen.Home) return@Focusable
-                        if (it.screen == Screen.Search) { SearchSession.reset(); SearchOnly.only = null; SearchMem.q = "" }   // a new Search always starts empty, searching everything
-                        Chrome.inRail = false; Dawn.last = it.screen; nav.root(it.screen)
-                    },
-                    onMenu = if (it.badge > 0 && it.kind != null && it.kind != "system") ({ clear = it }) else null,
-                    onFocus = { HomeMem.key = key },
-                    focusRequester = fr(key), shape = Rnd(12.dp), normal = Color.Transparent, focused = Dawn.pill, zoom = 1f,
-                ) { f ->
-                    val on = f || it.screen == Screen.Home
-                    Row(Modifier.fillMaxSize().padding(start = 14.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Ico(it.icon, 21.dp, if (on) Color.White else Color(0xFFB8BEC6))
-                        T(tr(it.label).uppercase(), 15.sp, if (on) Color.White else Color(0xFFB8BEC6), if (f) FontWeight.SemiBold else FontWeight.Normal,
-                            modifier = Modifier.weight(1f))
-                        if (it.badge > 0) Box(Modifier.size(7.dp).clip(Pill).background(Color.White))
+    Box(Modifier.fillMaxSize()) {
+        Rotor(
+            items.map { RotorItem(it.label, tr(it.label), it.icon, badge = it.badge > 0) },
+            HomeMem.rotor, onSelect = { HomeMem.rotor = it.id },
+            onActivate = { ri ->
+                val it = items.first { n -> n.label == ri.id }
+                HomeMem.key = null
+                if (it.screen == Screen.Search) { SearchSession.reset(); SearchOnly.only = null; SearchMem.q = "" }
+                Chrome.inRail = false; Dawn.last = it.screen; nav.root(it.screen)
+            },
+            onLong = { ri -> items.first { n -> n.label == ri.id }.let { if (it.badge > 0 && it.kind != null && it.kind != "system") clear = it } },
+            title = "MEDIA CENTER", rowsWidth = .26f,  // i18n-ignore
+            focusRequester = rotorFr, autoFocus = false,
+            onRight = { enterContent() },
+        ) {
+            // ---- the Home rows on the right of the rotor
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val w = maxWidth; val gap = 14.dp
+                val pw = (w - gap * 3) / 4
+                val ph = (pw * 1.5f).coerceAtMost(maxHeight * (if (showLower) .52f else .80f))
+                val pwFit = ph / 1.5f
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
+                    if (showUpper) {
+                        HomeRowHead(upperTitle) { rowsMenu = true }
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            items(cards.size, key = { "c" + it + cards[it].title }) { i ->
+                                val c = cards[i]; val k = "card:$i"
+                                HomePoster(c, Modifier.width(pwFit).height(ph).focusProperties { if (i == 0) left = rotorFr }, k, fr(k),
+                                    { openHomeCard(ctx, nav, c.pr, c.row) }, { menu = it })
+                            }
+                        }
                     }
-                    // the small white mark near the right inner edge of the focused entry
-                    if (f) Box(Modifier.align(Alignment.CenterEnd).padding(end = 7.dp).width(2.dp).fillMaxHeight(0.42f).clip(Pill).background(Color.White))
-                }
-            }
-        }
-
-        // ---- upper media section (fixed frame; hidden with its heading when there is nothing real to show)
-        if (cards.isNotEmpty()) {
-            Box(Modifier.offset(cx, headTop).width(cw).height(headH), contentAlignment = Alignment.CenterStart) {
-                T(tr(upperTitle).uppercase(), 19.sp, Color(0xFFE6E8EB), FontWeight.Medium)
-            }
-            val gap = 12.dp
-            Row(Modifier.offset(cx, cardsTop).width(cw).height(cardsH), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                val click: (HomeCard) -> Unit = { c -> openHomeCard(ctx, nav, c.pr, c.row) }
-                when (cards.size) {
-                    1 -> HomeMediaCard(cards[0], Modifier.fillMaxSize(), true, "card:0", fr("card:0"), click) { menu = it }
-                    2 -> {
-                        HomeMediaCard(cards[0], Modifier.weight(0.6f).fillMaxHeight(), true, "card:0", fr("card:0"), click) { menu = it }
-                        HomeMediaCard(cards[1], Modifier.weight(0.4f).fillMaxHeight(), false, "card:1", fr("card:1"), click) { menu = it }
-                    }
-                    else -> {
-                        HomeMediaCard(cards[0], Modifier.weight(0.6f).fillMaxHeight(), true, "card:0", fr("card:0"), click) { menu = it }
-                        Column(Modifier.weight(0.4f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
-                            HomeMediaCard(cards[1], Modifier.weight(1f).fillMaxWidth(), false, "card:1", fr("card:1"), click) { menu = it }
-                            HomeMediaCard(cards[2], Modifier.weight(1f).fillMaxWidth(), false, "card:2", fr("card:2"), click) { menu = it }
+                    if (showLower) {
+                        HomeRowHead(lowerTitle) { rowsMenu = true }
+                        val th = (maxHeight * .16f).coerceIn(56.dp, 110.dp); val tw = th * 1.45f
+                        val list = tiles.map { it.first }
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(tiles.size, key = { "t" + tiles[it].first.url }) { i ->
+                                val ch = tiles[i].first; val k = "tile:$i"
+                                Focusable(onClick = { HomeMem.key = k; playChannels(nav, list, i) }, onFocus = { HomeMem.key = k },
+                                    onMenu = { HomeMem.key = k; chMenu = ch to recent.isNotEmpty() }, focusRequester = fr(k),
+                                    shape = Rnd(10.dp), normal = Rot.Sel.copy(alpha = .55f), focused = Rot.Sel, focusBorderColor = Rot.SelLine,
+                                    borderColor = Color(0x22FFFFFF), zoom = 1f,
+                                    modifier = Modifier.width(tw).height(th).focusProperties { if (i == 0) left = rotorFr }) { _ -> HomeTile(ch) }
+                            }
                         }
                     }
                 }
             }
         }
-
-        // ---- TV row: whole tiles only, same left and right edges as the cards
-        if (tiles.isNotEmpty()) {
-            Box(Modifier.offset(cx, tvHeadTop).width(cw).height(H * 0.06f), contentAlignment = Alignment.CenterStart) {
-                T(tr(lowerTitle).uppercase(), 17.sp, Color(0xFFE6E8EB), FontWeight.Medium)
-            }
-            val gap = 10.dp
-            val slots = ((cw + gap) / (76.dp + gap)).toInt().coerceIn(3, 14)
-            // 3.0.0.4: recently watched (max 10) ends with a "Delete history" tile; it takes one slot
-            val withClear = recent.isNotEmpty()
-            val n = (if (withClear) minOf(slots - 1, 10) else slots).coerceAtMost(tiles.size.coerceAtLeast(1))
-            val tw = (cw - gap * (slots - 1)) / slots
-            val th = (tw * 0.7f).coerceAtMost(tilesMaxH)
-            Row(Modifier.offset(cx, tilesTop).width(cw), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                val list = tiles.take(n).map { it.first }
-                tiles.take(n).forEachIndexed { i, (ch, _) ->
-                    val key = "tile:$i"
-                    Focusable(onClick = { HomeMem.key = key; playChannels(nav, list, i) }, onFocus = { HomeMem.key = key }, focusRequester = fr(key),
-                        shape = Rnd(12.dp), normal = Color(0x8C14181C), focused = Color(0xB314181C), focusBorderColor = Color(0xE6FFFFFF),
-                        borderColor = Color(0x1FFFFFFF), zoom = 1.06f, modifier = Modifier.width(tw).height(th)) { _ ->
-                        HomeTile(ch)
-                    }
-                }
-                if (withClear) {
-                    Focusable(onClick = { HomeMem.key = "tile:clear"; askClearRecent = true }, onFocus = { HomeMem.key = "tile:clear" }, focusRequester = fr("tile:clear"),
-                        shape = Rnd(12.dp), normal = Color(0x8C14181C), focused = Color(0xB314181C), focusBorderColor = Color(0xE6FFFFFF),
-                        borderColor = Color(0x1FFFFFFF), zoom = 1.06f, modifier = Modifier.width(tw).height(th)) { f ->
-                        Column(Modifier.fillMaxSize().padding(4.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                            Ico(R.drawable.lc_trash_2, 20.dp, if (f) Color.White else Color(0xFFB0B8C4))
-                            Spacer(Modifier.height(4.dp))
-                            T(tr("Obriši historiju"), 11.sp, if (f) Color.White else Color(0xFFB0B8C4), maxLines = 2)
-                        }
-                    }
-                }
-            }
+        HomeStatus(nav, Modifier.align(Alignment.BottomEnd).padding(end = 40.dp, bottom = 22.dp).height(30.dp))
+    }
+    if (rowsMenu) {
+        Popup(tr("Početni ekran"), onDismiss = { rowsMenu = false }) {
+            OptionRow(if (HomeRows.upper) "Sakrij gornji red" else "Prikaži gornji red", R.drawable.lc_eye) { HomeRows.upper = !HomeRows.upper; rowsMenu = false; HomeMem.key = null }
+            OptionRow(if (HomeRows.lower) "Sakrij donji red" else "Prikaži donji red", R.drawable.lc_eye) { HomeRows.lower = !HomeRows.lower; rowsMenu = false; HomeMem.key = null }
+            if (cont.isNotEmpty()) OptionRow("Obriši „Nastavi gledati“", R.drawable.lc_trash_2) { rowsMenu = false; askClearCont = true }
+            if (recent.isNotEmpty()) OptionRow("Obriši historiju", R.drawable.lc_trash_2) { rowsMenu = false; askClearRecent = true }
         }
     }
     if (askClearRecent) {
-        Popup(tr("Obrisati historiju?"), onDismiss = { askClearRecent = false }) {
-            OptionRow("Obriši historiju", R.drawable.lc_trash_2, color = C.Danger) {
-                Recent.clear(); clearPlayerChannelHistory(); askClearRecent = false; HomeMem.key = "tile:0"
+        Popup(tr("Obrisati nedavno gledane kanale?"), onDismiss = { askClearRecent = false }) {
+            OptionRow("Obriši", R.drawable.lc_trash_2, color = C.Danger) {
+                Recent.clear(); clearPlayerChannelHistory(); askClearRecent = false; HomeMem.key = null
             }
+            OptionRow("Odustani", R.drawable.lc_x) { askClearRecent = false }
+        }
+    }
+    if (askClearCont) {
+        Popup(tr("Obrisati „Nastavi gledati“?"), onDismiss = { askClearCont = false }) {
+            OptionRow("Obriši", R.drawable.lc_trash_2, color = C.Danger) {
+                cont.forEach { ContinueHidden.hide(it.url) }; askClearCont = false; HomeMem.key = null
+            }
+            OptionRow("Odustani", R.drawable.lc_x) { askClearCont = false }
+        }
+    }
+    chMenu?.let { (ch, inHistory) ->
+        val fav = Favs.inAny(ctx, ch)
+        Popup(ch.name, { chMenu = null }) {
+            OptionRow("Gledaj kanal", R.drawable.lc_play) { chMenu = null; playChannels(nav, listOf(ch), 0) }
+            OptionRow(if (fav) "Ukloni iz favorita" else "Dodaj u favorite", R.drawable.lc_star) { Favs.flip(ctx, ch); chMenu = null }
+            if (inHistory) OptionRow("Ukloni iz nedavno gledanih", R.drawable.lc_trash_2) { Recent.remove(ch.url); chMenu = null; HomeMem.key = null }
         }
     }
     clear?.let { item ->
         Popup(item.label, onDismiss = { clear = null }) {
             OptionRow("Obriši obavještenja", R.drawable.lc_trash_2) {
-                item.kind?.let { Notes.clearKind(it) }   // FIX 2: only the notices; "Nedavno dodano" keeps its titles
+                item.kind?.let { Notes.clearKind(it) }
                 clear = null
             }
         }
@@ -375,12 +347,31 @@ fun HomeV2(nav: Nav) {
             OptionRow(tr("Nastavi") + ep, R.drawable.lc_play) { menu = null; resumeContinue(ctx, nav, pr, false) }
             OptionRow(tr("Pusti od početka") + ep, R.drawable.lc_rotate_ccw) { menu = null; resumeContinue(ctx, nav, pr, true) }
             OptionRow("Ukloni iz „Nastavi gledati“", R.drawable.lc_trash_2) {
-                menu = null; ContinueHidden.hide(pr.url)
+                menu = null; ContinueHidden.hide(pr.url); HomeMem.key = null
                 Toast.makeText(ctx, tr("Uklonjeno iz „Nastavi gledati“"), Toast.LENGTH_SHORT).show()
             }
         }
     }
-    @Suppress("UNUSED_VARIABLE") val sc = scope
+}
+
+/** row heading in small capitals with a discreet ⋯ for row visibility and clearing (spec 02 §11–12) */
+@Composable
+private fun HomeRowHead(title: String, onMenu: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        RotorKicker(tr(title))
+        Spacer(Modifier.width(10.dp))
+        Focusable(onClick = onMenu, shape = Pill, normal = Color.Transparent, focused = Rot.Sel, focusBorderColor = Rot.SelLine, zoom = 1f,
+            modifier = Modifier.size(30.dp, 22.dp)) { _ ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Ico(R.drawable.lc_more_horizontal, 16.dp, Rot.Soft) }
+        }
+    }
+}
+
+/** Which Home rows are shown (also in Settings › Home); hiding never deletes anything. */
+object HomeRows {
+    var rev by mutableIntStateOf(0)
+    var upper: Boolean get() = rev.let { Prefs.bool("home_row_upper", true) }; set(v) { Prefs.put("home_row_upper", v); rev++ }
+    var lower: Boolean get() = rev.let { Prefs.bool("home_row_lower", true) }; set(v) { Prefs.put("home_row_lower", v); rev++ }
 }
 
 /** the catalogue row of the series a progress entry belongs to (same matching Home always used) */
@@ -451,33 +442,28 @@ private fun HomeTile(ch: Channel) {
 fun shortName(n: String): String = n.substringAfterLast('|').substringAfterLast(':').trim()
     .replace(Regex("\\b(FHD|UHD|HD|SD|4K|HEVC|H265|RAW)\\b", RegexOption.IGNORE_CASE), "").trim().uppercase().ifBlank { "TV" }
 
+/** Home poster (spec 02 §6): 2:3, whole picture, title + S·E + real progress and remaining time; generated fallback when no art. */
 @Composable
-private fun HomeMediaCard(c: HomeCard, modifier: Modifier, big: Boolean, memKey: String, fr: FocusRequester, onOpen: (HomeCard) -> Unit, onMenu: (Progress) -> Unit) {
+private fun HomePoster(c: HomeCard, modifier: Modifier, memKey: String, fr: FocusRequester, onOpen: () -> Unit, onMenu: (Progress) -> Unit) {
     val pr = c.pr
-    val meta by produceState<Meta?>(null, c.title) { value = try { Tmdb.find(c.title, c.series) } catch (_: Exception) { null } }
-    val (name, y0) = cleanTitle(c.title)
-    val year = meta?.year?.take(4) ?: y0
-    Focusable(onClick = { HomeMem.key = memKey; onOpen(c) }, onMenu = if (pr != null) ({ onMenu(pr) }) else null,
-        onFocus = { HomeMem.key = memKey }, focusRequester = fr, shape = Rnd(16.dp), normal = Color(0x8C14181C), focused = Color(0x8C14181C),
-        focusBorderColor = Color(0xF2FFFFFF), borderColor = Color(0x33FFFFFF), zoom = 1.03f, modifier = modifier) { _ ->
-        // top-aligned crop: heads and faces stay, any excess goes off the bottom
-        OnyxImage(meta?.backdrop ?: c.image, "hm:" + c.title + (meta?.backdrop != null), Modifier.fillMaxSize(), maxW = if (big) 1280 else 780, align = Alignment.TopCenter, wide = meta?.backdrop != null)
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.40f to Color(0x00000000), 1f to Color(0xD9000000))))
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = if (big) 22.dp else 16.dp, vertical = if (big) 18.dp else 12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            T((titleCase(meta?.title ?: name) + (if (year != null && !c.series) " ($year)" else "")).uppercase(), if (big) 22.sp else 16.sp, Color.White, FontWeight.Medium, maxLines = 1)
-            val rating = (meta?.tmdbRating ?: c.row?.r?.replace(',', '.')?.toDoubleOrNull())?.takeIf { it > 0 }?.let { "★ " + String.format(Locale.US, "%.1f", it) }  // i18n-ignore
-            val genre = translated(meta?.genres)?.split(", ")?.take(2)?.joinToString(" / ")
-            val line = if (c.series) listOfNotNull(
-                if (pr?.season != null && pr.episode != null) "S%dE%d".format(pr.season, pr.episode) else null, if (big) genre else null, rating)  // i18n-ignore
-            else listOfNotNull(if (big) year else null, if (big) meta?.runtime else null, genre, rating)
-            if (line.isNotEmpty()) T(line.joinToString(" • "), if (big) 14.sp else 12.sp, Color(0xFFDDE1E6), maxLines = 1)  // i18n-ignore
-            // real progress only (Continue Watching); recently added films have none
-            if (pr != null && pr.dur > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 4.dp)) {
-                Box(Modifier.weight(1f).height(3.dp).clip(Rnd(2.dp)).background(Color(0x40FFFFFF))) {
-                    Box(Modifier.fillMaxWidth(pr.fraction.coerceAtLeast(0.02f)).fillMaxHeight().background(Color(0xFFF2F3F5)))
+    val (name, _) = cleanTitle(c.title)
+    Focusable(onClick = { HomeMem.key = memKey; onOpen() }, onMenu = if (pr != null) ({ HomeMem.key = memKey; onMenu(pr) }) else null,
+        onFocus = { HomeMem.key = memKey }, focusRequester = fr, shape = Rnd(10.dp), normal = Rot.Sel.copy(alpha = .6f), focused = Rot.Sel,
+        focusBorderColor = Rot.SelLine, borderColor = Color(0x22FFFFFF), zoom = 1f, modifier = modifier) { _ ->
+        // the no-art fallback underneath: the title on the navy card (never an empty rectangle)
+        Box(Modifier.fillMaxSize().padding(10.dp), contentAlignment = Alignment.Center) {
+            T(titleCase(name), 15.sp, Rot.Text, FontWeight.SemiBold, maxLines = 4, align = androidx.compose.ui.text.style.TextAlign.Center)
+        }
+        if (!c.image.isNullOrBlank()) OnyxImage(c.image, "hp:" + c.title, Modifier.fillMaxSize(), maxW = 360)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color(0x00000000), 1f to Color(0xE6070B14))))
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 9.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            T(titleCase(name), 13.sp, Color.White, FontWeight.SemiBold, maxLines = 1)
+            if (c.series && pr?.season != null && pr.episode != null) T("S%02d · E%02d".format(pr.season, pr.episode), 11.sp, Rot.Soft)  // i18n-ignore
+            if (pr != null && pr.dur > 0) {
+                Box(Modifier.fillMaxWidth().height(3.dp).clip(Rnd(2.dp)).background(Color(0x40FFFFFF))) {
+                    Box(Modifier.fillMaxWidth(pr.fraction.coerceIn(0.02f, 1f)).fillMaxHeight().background(Color(0xFFF2F3F5)))
                 }
-                T(trf("još %s min", ((pr.dur - pr.pos) / 60_000).toInt().coerceAtLeast(1)), 12.sp, Color(0xFFDDE1E6))
+                T(trf("još %s min", ((pr.dur - pr.pos) / 60_000).toInt().coerceAtLeast(1)), 11.sp, Rot.Soft)
             }
         }
     }

@@ -55,8 +55,18 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** 3.0.1.0 (audit): where this process came from and when the window was created, so start-up time is honest. */
+object StartInfo {
+    @Volatile var activityUptime = 0L
+    @Volatile var activityToFirst = 0L
+    /** set by a receiver that woke the process before any window existed (update result, boot, reminder) */
+    @Volatile var wokenBy: String? = null
+    fun woke(by: String) { if (activityUptime == 0L && wokenBy == null) wokenBy = by }
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (StartInfo.activityUptime == 0L) StartInfo.activityUptime = android.os.SystemClock.uptimeMillis()
         super.onCreate(savedInstanceState)
         Prefs.init(this)
         CrashLog.install(this)
@@ -153,6 +163,7 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         Work.background = true
         Lock.relock()
+        DiagLife.snapshot(this)
         stoppedAt = System.currentTimeMillis()
         Prefs.put("last_stop", stoppedAt)
         Stats.saveIfDirty()
@@ -190,7 +201,11 @@ object BuildInfo { val VERSION: String = BuildConfig.VERSION_NAME }
 fun PretorianApp() {
     val ctx = LocalContext.current
     // Diagnostics › Long run: how long the start took, up to the first screen
-    LaunchedEffect(Unit) { if (Monitor.startMs == 0L) Monitor.startMs = android.os.SystemClock.uptimeMillis() - android.os.Process.getStartUptimeMillis() }
+    LaunchedEffect(Unit) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (Monitor.startMs == 0L) Monitor.startMs = now - android.os.Process.getStartUptimeMillis()
+        if (StartInfo.activityToFirst == 0L && StartInfo.activityUptime > 0) StartInfo.activityToFirst = now - StartInfo.activityUptime
+    }
     val stack = remember {
         mutableStateListOf<Screen>(if (!Onboard.done(ctx)) Screen.AddPlaylist else Screen.Home)
     }

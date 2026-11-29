@@ -1,0 +1,300 @@
+package com.pretorian.tv
+
+import android.view.KeyEvent as AKey
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
+
+/**
+ * ROTARY 2027 — the one design (owner rule, 29.11.2026: docs/rotary2027/img/00_RULE_DESIGN_1/2.png).
+ * A thin arc from the upper-left to the lower-left corner; the items (glyph + label + value) slide along it;
+ * one rounded selector with a thin silver hairline stays fixed at half the height. Fading by distance 100 / 55 / 25 / 9 %.
+ * Every menu of the app uses this one component; nothing else draws a navigation list.
+ */
+object Rot {
+    val Bg1 = Color(0xFF13223A)        // upper-left of the background
+    val Bg2 = Color(0xFF0A1322)        // lower-right
+    val Arc = Color(0xFF4A5A70)
+    val Sel = Color(0xE6202E46)        // selector fill
+    val SelLine = Color(0xFFC9D1DD)    // selector hairline
+    val Text = Color(0xFFE8ECF2)
+    val Soft = Color(0xFF93A0B4)
+    val Box = Color(0xFF6E7C90)        // checkbox / radio outline
+    const val VISIBLE = 4f
+    const val MS = 170
+    fun alpha(steps: Float): Float = when {
+        steps < 1f -> 1f - .45f * steps
+        steps < 2f -> .55f - .30f * (steps - 1f)
+        steps < 3f -> .25f - .16f * (steps - 2f)
+        else -> (.09f * (4f - steps)).coerceAtLeast(0f)
+    }
+}
+
+/** One entry of a rotor. [icon] a drawable, or [flag] an emoji flag, or [radio] a round marker (as in the rule images).
+ *  On the right: [value] text, a [check] box, or a [chevron] for a child menu. */
+data class RotorItem(
+    val id: String,
+    val label: String,
+    val icon: Int? = null,
+    val flag: String? = null,
+    val radio: Boolean = false,
+    val value: String? = null,
+    val check: Boolean? = null,
+    val chevron: Boolean = false,
+    val badge: Boolean = false,
+)
+
+/** Rotor click (Codex's sample), quiet, only while the app is in front and nothing plays full screen. Settings › Appearance can turn it off. */
+object RotorSound {
+    private var pool: android.media.SoundPool? = null
+    private var sample = 0
+    private var ready = false
+    var enabled: Boolean get() = Prefs.bool("rotor_sound", true); set(v) { Prefs.put("rotor_sound", v) }
+    fun preload(ctx: android.content.Context) {
+        if (pool != null) return
+        try {
+            val a = android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+            val p = android.media.SoundPool.Builder().setMaxStreams(1).setAudioAttributes(a).build()
+            pool = p
+            p.setOnLoadCompleteListener { _, id, st -> if (id == sample) ready = st == 0 }
+            sample = p.load(ctx.applicationContext, R.raw.rotor_click, 1)
+        } catch (_: Throwable) { pool = null }
+    }
+    fun step() {
+        val p = pool ?: return
+        if (!ready || !enabled || Preview.player != null) return
+        try { p.play(sample, .2f, .2f, 1, 0, 1f) } catch (_: Throwable) {}
+    }
+}
+
+/** The navy background with the faint line motif, shared by every rotary screen. */
+@Composable
+fun RotorSurface(content: @Composable BoxScope.() -> Unit) {
+    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Rot.Bg1, Rot.Bg2)))) {
+        Canvas(Modifier.fillMaxSize()) {
+            for (line in 0..7) {
+                val o = line * size.height * .016f
+                val p = Path().apply {
+                    moveTo(size.width * .55f, size.height * .86f + o)
+                    cubicTo(size.width * .74f, size.height * .74f + o, size.width * .78f, size.height * .38f + o, size.width, size.height * .30f + o)
+                }
+                drawPath(p, Rot.Soft.copy(alpha = .04f), style = Stroke(1.dp.toPx()))
+            }
+        }
+        content()
+    }
+}
+
+/** small capitals, letter-spaced: the screen title in the upper right of every rotary screen */
+@Composable
+fun RotorKicker(text: String, modifier: Modifier = Modifier) =
+    androidx.compose.material3.Text(text.uppercase(), modifier, color = Rot.Text.copy(alpha = .85f), fontSize = 12.sp, letterSpacing = 2.5.sp,
+        fontFamily = Inter, fontWeight = FontWeight.Medium, maxLines = 1)
+
+/**
+ * The universal rotor. It fills its parent: arc and rows on the left, [side] (the information of the centred item) on the right,
+ * [title] in the upper right, [hint] in the lower right. [rowsWidth] is the selector's width as a fraction of the screen.
+ * UP/DOWN rotate, OK activates (short), long OK → [onLong], RIGHT → [onRight] (enter the side panel), LEFT → [onLeft].
+ */
+@Composable
+fun Rotor(
+    items: List<RotorItem>,
+    selectedId: String?,
+    onSelect: (RotorItem) -> Unit,
+    onActivate: (RotorItem) -> Unit,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    hint: String? = null,
+    rowsWidth: Float = .60f,
+    focusRequester: FocusRequester? = null,
+    autoFocus: Boolean = true,
+    onLong: ((RotorItem) -> Unit)? = null,
+    onRight: (() -> Boolean)? = null,
+    onLeft: (() -> Boolean)? = null,
+    side: (@Composable BoxScope.(RotorItem) -> Unit)? = null,
+) {
+    if (items.isEmpty()) return
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    remember { RotorSound.preload(ctx); 0 }
+    var cur by remember { mutableStateOf(selectedId ?: items[0].id) }
+    if (items.none { it.id == cur }) cur = items[0].id
+    val index = items.indexOfFirst { it.id == cur }.coerceAtLeast(0)
+    val pos = remember { Animatable(index.toFloat()) }
+    LaunchedEffect(index) { if (LookOpts.motion) pos.animateTo(index.toFloat(), tween(Rot.MS, easing = FastOutSlowInEasing)) else pos.snapTo(index.toFloat()) }
+    val fr = focusRequester ?: remember { FocusRequester() }
+    var focused by remember { mutableStateOf(false) }
+    var pressed by remember { mutableStateOf<String?>(null) }
+    var longDone by remember { mutableStateOf(false) }
+    LaunchedEffect(fr) { if (autoFocus) fr.tryFocus() }
+
+    BoxWithConstraints(modifier.fillMaxSize().clipToBounds()
+        .focusRequester(fr)
+        .onFocusChanged { focused = it.isFocused; if (!it.isFocused) pressed = null }
+        .onPreviewKeyEvent { e ->
+            if (!focused) return@onPreviewKeyEvent false
+            val n = e.nativeKeyEvent; val down = n.action == AKey.ACTION_DOWN
+            DiagII.key(down)
+            when (n.keyCode) {
+                AKey.KEYCODE_DPAD_UP, AKey.KEYCODE_DPAD_DOWN -> {
+                    if (down) {
+                        val i = items.indexOfFirst { it.id == cur }.coerceAtLeast(0)
+                        val t = (i + if (n.keyCode == AKey.KEYCODE_DPAD_UP) -1 else 1).coerceIn(items.indices)
+                        if (t != i) { cur = items[t].id; onSelect(items[t]); RotorSound.step() }
+                    }
+                    true
+                }
+                AKey.KEYCODE_DPAD_CENTER, AKey.KEYCODE_ENTER, AKey.KEYCODE_NUMPAD_ENTER -> {
+                    if (down && n.repeatCount == 0) { pressed = cur; longDone = false }
+                    else if (down && !longDone && pressed == cur && (n.isLongPress || n.repeatCount >= 4) && onLong != null) {
+                        longDone = true; items.firstOrNull { it.id == cur }?.let(onLong)
+                    }
+                    if (n.action == AKey.ACTION_UP) {
+                        val t = items.firstOrNull { it.id == cur && it.id == pressed }?.takeUnless { n.isCanceled || longDone }
+                        pressed = null; longDone = false
+                        if (t != null) onActivate(t)
+                    }
+                    true
+                }
+                AKey.KEYCODE_DPAD_RIGHT -> if (down) onRight?.invoke() == true else onRight != null
+                AKey.KEYCODE_DPAD_LEFT -> if (down) onLeft?.invoke() == true else onLeft != null
+                else -> false
+            }
+        }
+        .semantics { contentDescription = items[index].label }
+        .focusable()) {
+        val W = maxWidth; val H = maxHeight
+        val apex = W * .13f                 // the arc's rightmost point (the selector sits on it)
+        val step = H * .125f                // distance between two rows
+        val rowH = H * .085f
+        val selX = apex - H * .045f
+        val selW = W * rowsWidth
+        val font = (H.value * .037f).coerceIn(13f, 26f)
+        val glyph = (rowH * .62f)
+
+        // the thin arc
+        Canvas(Modifier.fillMaxSize()) {
+            val a = apex.toPx()
+            val p = Path().apply { moveTo(0f, -size.height * .04f); quadraticTo(2 * a, size.height / 2, 0f, size.height * 1.04f) }
+            drawPath(p, Rot.Arc, style = Stroke(1.2.dp.toPx()))
+        }
+        // the fixed selector
+        Box(Modifier.absoluteOffset(selX, H / 2 - rowH / 2).size(selW, rowH)
+            .background(Rot.Sel, Rnd(8.dp)).border(1.dp, if (focused) Rot.SelLine else Rot.SelLine.copy(alpha = .45f), Rnd(8.dp)))
+
+        val a = pos.value
+        val first = floor(a - Rot.VISIBLE).toInt().coerceAtLeast(0)
+        val last = ceil(a + Rot.VISIBLE).toInt().coerceAtMost(items.lastIndex)
+        for (i in first..last) {
+            val it = items[i]
+            val d = i - a
+            val steps = abs(d)
+            if (steps >= Rot.VISIBLE) continue
+            val y = H / 2 + step * d
+            val u = ((y - H / 2) / (H / 2)).coerceIn(-1.2f, 1.2f)
+            val x = apex * (1f - u * u) + H * .012f        // follows the arc
+            val on = steps < .5f
+            key(it.id) {
+                Row(Modifier.absoluteOffset(x.coerceAtLeast(W * .01f), y - rowH / 2).width(selW - (x - selX) - H * .03f).height(rowH)
+                    .graphicsLayer { alpha = Rot.alpha(steps) },
+                    verticalAlignment = Alignment.CenterVertically) {
+                    RotorGlyph(it, glyph)
+                    Spacer(Modifier.width(H * .025f))
+                    T(it.label, (font * (if (on) 1.04f else 1f)).sp, Rot.Text, if (on) FontWeight.SemiBold else FontWeight.Normal,
+                        modifier = Modifier.weight(1f), maxLines = 1)
+                    if (it.badge) Box(Modifier.padding(end = 8.dp).size(7.dp).background(Rot.Text, CircleShape))
+                    RotorTrail(it, glyph, font)
+                }
+            }
+        }
+        title?.let { RotorKicker(it, Modifier.align(Alignment.TopEnd).padding(top = H * .07f, end = W * .045f)) }
+        if (side != null) Box(Modifier.absoluteOffset(selX + selW + W * .04f, 0.dp).width(W - (selX + selW + W * .04f) - W * .045f)
+            .padding(vertical = H * .14f).fillMaxSize()) { side(items[index]) }
+        hint?.let { T(it, 12.sp, Rot.Soft, modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = H * .06f, end = W * .045f), maxLines = 1) }
+    }
+}
+
+@Composable
+private fun RotorGlyph(it: RotorItem, size: Dp) {
+    when {
+        it.flag != null -> T(it.flag, (size.value * .78f).sp, Color.White, maxLines = 1)
+        it.icon != null -> Ico(it.icon, size * .82f, Rot.Text)
+        it.radio -> Box(Modifier.size(size * .62f).border(1.3.dp, Rot.Text, CircleShape))
+    }
+}
+
+@Composable
+private fun RotorTrail(it: RotorItem, size: Dp, font: Float) {
+    when {
+        it.check != null -> Box(Modifier.size(size * .62f).border(1.3.dp, Rot.Box, Rnd(4.dp)), contentAlignment = Alignment.Center) {
+            if (it.check) Ico(R.drawable.lc_check, size * .5f, Rot.Text)
+        }
+        it.value != null -> T(it.value, (font * .9f).sp, Rot.Soft, maxLines = 1)
+        it.chevron -> T("›", (font * 1.1f).sp, Rot.Soft)  // i18n-ignore
+    }
+}
+
+/** the big information of the centred item in the right panel: icon, title, line, OK hint (rule layout of every section) */
+@Composable
+fun RotorInfo(icon: Int?, title: String, line: String? = null, ok: String? = null, extra: @Composable (() -> Unit)? = null) {
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.End) {
+        icon?.let { Ico(it, 38.dp, Rot.Text); Spacer(Modifier.height(14.dp)) }
+        T(title, 26.sp, Rot.Text, FontWeight.SemiBold, maxLines = 2, align = androidx.compose.ui.text.style.TextAlign.End)
+        line?.let { Spacer(Modifier.height(6.dp)); T(it, 14.sp, Rot.Soft, maxLines = 3, align = androidx.compose.ui.text.style.TextAlign.End) }
+        extra?.let { Spacer(Modifier.height(16.dp)); it() }
+        ok?.let { Spacer(Modifier.height(18.dp)); T(it, 13.sp, Rot.Soft) }
+    }
+}
+
+/** separator line brightest in the middle (between rotor and the right panel) */
+@Composable
+fun RotorSeparator(modifier: Modifier) = Canvas(modifier) {
+    drawLine(Brush.verticalGradient(0f to Color.Transparent, .5f to Rot.Soft.copy(alpha = .5f), 1f to Color.Transparent),
+        Offset(0f, 0f), Offset(0f, size.height), 1.dp.toPx())
+}

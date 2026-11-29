@@ -476,7 +476,11 @@ object DiagII {
         if (bytes > 0) inc("http $c bytes", bytes)  // i18n-ignore
         if (bytes >= 65_536 && totalMs >= 200) ring("http kbit/s $c").add(bytes * 8 / totalMs)  // i18n-ignore
         if (c != "other" || Math.random() < 0.2) PerfLog.rowII("net", listOf(c, if (code > 0) code else "", totalMs, if (ttfbMs >= 0) ttfbMs else "", bytes, e, netCfg()))  // i18n-ignore
-        if (code == 458 || code == 429 || code == 509) httpRestriction(code, c)
+        // 3.0.1.0 (audit): only requests to the IPTV provider count as "from the provider"; TMDB, subtitles, GitHub… are their own services
+        if (code == 458 || code == 429 || code == 509) {
+            if (c == "playlist / provider API" || c == "EPG") httpRestriction(code, c)  // i18n-ignore
+            else DiagCollect.limited("rl-$c", 60_000, "net", "HTTP $code rate limit from $c (not the IPTV provider)")  // i18n-ignore
+        }
     }
     fun redirect(url: String) = g("net3") { inc("http ${category(url)} redirects") }  // i18n-ignore
     /** stream wrapper that counts bytes read (the body is read exactly as before) */
@@ -511,11 +515,17 @@ object DiagII {
     private class Screen(val name: String) {
         val hist = IntArray(501)  // 2 ms buckets up to 1 s
         var frames = 0L; var slow = 0L; var janky = 0L; var frozen = 0L; var max = 0L
+        /** 3.0.1.0 (audit): where the frame time went — UI thread (input, animation, measure/layout, draw) vs render thread / GPU */
+        var uiMs = 0.0; var rtMs = 0.0
+        /** 3.0.1.0 (audit): Android's own verdict (FrameMetrics.DEADLINE, API 31+), counted beside the app's rule; -1 = not available */
+        var missed = -1L
         fun add(ms: Double, deadline: Double) {
             frames++; if (ms > deadline) slow++; if (ms > deadline * 2) janky++; if (ms > 700) frozen++
             val l = ms.toLong(); if (l > max) max = l; hist[(l / 2).toInt().coerceIn(0, 500)]++
         }
         fun p(q: Double): Long { if (frames == 0L) return 0; var acc = 0L; val target = (frames * q).toLong(); for (i in hist.indices) { acc += hist[i]; if (acc >= target) return i * 2L }; return 1000 }
+        /** non-empty buckets as "bucket:count;…" so the report can merge visits frame by frame */
+        fun histText(): String = buildString { hist.forEachIndexed { i, c -> if (c > 0) { if (isNotEmpty()) append(';'); append(i).append(':').append(c) } } }
     }
     private val screens = ConcurrentHashMap<String, Screen>()
     private val visit = arrayOfNulls<Screen>(1)
@@ -545,16 +555,40 @@ object DiagII {
         if (v == null || v.name != name) { v?.let { flushVisit(it) }; v = Screen(name); visit[0] = v }
         v.add(total, deadline)
         screens.getOrPut(name) { Screen(name) }.add(total, deadline)
+        try {
+            fun ns(k: Int) = m.getMetric(k).coerceAtLeast(0L)
+            val ui = ns(android.view.FrameMetrics.INPUT_HANDLING_DURATION) + ns(android.view.FrameMetrics.ANIMATION_DURATION) +
+                ns(android.view.FrameMetrics.LAYOUT_MEASURE_DURATION) + ns(android.view.FrameMetrics.DRAW_DURATION)
+            val rt = if (Build.VERSION.SDK_INT >= 31) ns(android.view.FrameMetrics.GPU_DURATION)
+                else ns(android.view.FrameMetrics.SYNC_DURATION) + ns(android.view.FrameMetrics.COMMAND_ISSUE_DURATION) + ns(android.view.FrameMetrics.SWAP_BUFFERS_DURATION)
+            v.uiMs += ui / 1_000_000.0; v.rtMs += rt / 1_000_000.0
+            if (Build.VERSION.SDK_INT >= 31) {
+                val dl = m.getMetric(android.view.FrameMetrics.DEADLINE)
+                if (v.missed < 0) v.missed = 0
+                if (dl > 0 && m.getMetric(android.view.FrameMetrics.TOTAL_DURATION) > dl) v.missed++
+            }
+        } catch (_: Throwable) {}
         if (Build.VERSION.SDK_INT >= 26) {
             val end = m.getMetric(android.view.FrameMetrics.VSYNC_TIMESTAMP) + m.getMetric(android.view.FrameMetrics.TOTAL_DURATION)
             if (navComposedNanos > 0 && end >= navComposedNanos && navNanos > 0) { ring("first drawn frame after navigation ms $navFor", 200).add((end - navNanos) / 1_000_000); navComposedNanos = 0 }  // i18n-ignore
-            if (keyNanos > 0 && end >= keyNanos) { ring("remote key to next completed frame ms", 500).add((end - keyNanos) / 1_000_000); keyNanos = 0 }  // i18n-ignore
+            val k = keyNanos
+            if (k > 0 && end >= k) {
+                // 3.0.1.0 (audit): a frame more than 1 s after the key is not its answer; such keys changed nothing visible
+                if (end - k <= 1_000_000_000L) ring("remote key to next completed frame ms", 500).add((end - k) / 1_000_000) else inc("remote key presses with no visible change within 1 s")  // i18n-ignore
+                keyNanos = 0
+            }
         }
     }
-    private fun flushVisit(v: Screen) { if (v.frames >= 10) PerfLog.rowII("jank", listOf(v.name, v.frames, v.slow, v.janky, v.frozen, v.p(.5), v.p(.95), v.max, String.format(java.util.Locale.US, "%.1f", refreshHz))) }  // i18n-ignore
+    private fun flushVisit(v: Screen) { if (v.frames >= 10) PerfLog.rowII("jank", listOf(v.name, v.frames, v.slow, v.janky, v.frozen, v.p(.5), v.p(.95), v.max, String.format(java.util.Locale.US, "%.1f", refreshHz),  // i18n-ignore
+        v.histText(), v.uiMs.toLong(), v.rtMs.toLong(), if (v.missed >= 0) v.missed else "")) }
     fun navComposed(screen: String) { navFor = screen; navComposedNanos = System.nanoTime() }
     fun navRequested() { navNanos = System.nanoTime() }
-    fun key(down: Boolean) { if (down && keyNanos == 0L) keyNanos = System.nanoTime() }
+    fun key(down: Boolean) {
+        if (!down) return
+        val now = System.nanoTime(); val k = keyNanos
+        if (k != 0L && now - k > 1_000_000_000L) { g("frames") { inc("remote key presses with no visible change within 1 s") }; keyNanos = 0 }  // i18n-ignore
+        if (keyNanos == 0L) keyNanos = now
+    }
     fun refresh() = refreshHz
 
     // ------------------------------------------------------------------ section 60: remote control and focus

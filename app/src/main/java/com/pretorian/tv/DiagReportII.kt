@@ -336,7 +336,17 @@ internal object DiagReportII {
             sc.forEach { s -> val r = jk.filter { s.ok(S(it, 1)) }; if (r.isEmpty()) { o.line("$NO ${s.label}"); return@forEach }  // i18n-ignore
                 o.line("-- ${s.label}")  // i18n-ignore
                 r.groupBy { S(it, 2) }.toSortedMap().forEach { (scr, x) -> val fr = x.sumOf { L(it, 3) ?: 0L }
-                    o.line("   $M $scr: $fr frames · slow ${share(x.sumOf { L(it, 4) ?: 0L }, fr)} · janky ${share(x.sumOf { L(it, 5) ?: 0L }, fr)} · frozen ${x.sumOf { L(it, 6) ?: 0L }} · p50 ${pct(x.mapNotNull { L(it, 7) }, .5)} ms · p95 (visit) ${pct(x.mapNotNull { L(it, 8) }, .5)} ms · worst ${x.mapNotNull { L(it, 9) }.maxOrNull() ?: 0L} ms") }  // i18n-ignore
+                    // 3.0.1.0 (audit): percentiles over all frames of the screen (visit histograms merged), not a median of visit medians
+                    val h = LongArray(501); var hf = 0L
+                    x.forEach { row -> S(row, 11).split(';').forEach { b -> val kv = b.split(':'); val i = kv.getOrNull(0)?.toIntOrNull(); val c = kv.getOrNull(1)?.toLongOrNull()
+                        if (i != null && c != null && i in 0..500) { h[i] += c; hf += c } } }
+                    fun hp(q: Double): Long { var acc = 0L; val t = (hf * q).toLong().coerceAtLeast(1); for (i in h.indices) { acc += h[i]; if (acc >= t) return i * 2L }; return 1000 }
+                    val pcts = if (hf > 0) "p50 ${hp(.5)} ms · p95 ${hp(.95)} ms · p99 ${hp(.99)} ms (frame-weighted, $hf frames)" else "p50 ${pct(x.mapNotNull { L(it, 7) }, .5)} ms · p95 (median of visits) ${pct(x.mapNotNull { L(it, 8) }, .5)} ms (rows before 3.0.1.0)"  // i18n-ignore
+                    val ui = x.sumOf { L(it, 12) ?: 0L }; val gpu = x.sumOf { L(it, 13) ?: 0L }
+                    val split = if (ui + gpu > 0) " · time on UI thread ${share(ui, ui + gpu)} / render+GPU ${share(gpu, ui + gpu)}" else ""  // i18n-ignore
+                    val dlRows = x.filter { S(it, 14).isNotBlank() }
+                    val dl = if (dlRows.isNotEmpty()) " · Android deadline missed ${share(dlRows.sumOf { L(it, 14) ?: 0L }, dlRows.sumOf { L(it, 3) ?: 0L })}" else ""  // i18n-ignore
+                    o.line("   $M $scr: $fr frames · slow ${share(x.sumOf { L(it, 4) ?: 0L }, fr)} · janky ${share(x.sumOf { L(it, 5) ?: 0L }, fr)} · frozen ${x.sumOf { L(it, 6) ?: 0L }} · $pcts · worst ${x.mapNotNull { L(it, 9) }.maxOrNull() ?: 0L} ms$split$dl") }  // i18n-ignore
             }
             ringLines(o, "first drawn frame after navigation ms ", none = "$NO first drawn frame after navigation (needs Android 8)"); ringLines(o, "remote key to next completed frame ms")  // i18n-ignore
             ringLines(o, "process start to first drawn frame ms", none = "$NO process start to first drawn frame (needs Android 7)")  // i18n-ignore
@@ -436,7 +446,9 @@ internal object DiagReportII {
             val up = rows("updates")  // i18n-ignore
             if (up.isEmpty()) o.line("$NO no update recorded since 3.0.0.7 (the first update after this version will be)") else up.takeLast(15).forEach {  // i18n-ignore
                 o.line("$M ${S(it, 0)}: ${S(it, 2)} (${S(it, 3)}) → ${S(it, 4)} (${S(it, 5)}) · commit ${S(it, 6).take(12)} · first screen ${S(it, 7).ifBlank { "not measured" }} ms · device ID kept ${S(it, 8)} · data ${S(it, 11)}")  // i18n-ignore
-                o.line("      counts before: ${S(it, 9).replace(';', ' ')} · after: ${S(it, 10).replace(';', ' ')}")  // i18n-ignore
+                o.line("      counts before: ${S(it, 9).replace(';', ' · ')}")  // i18n-ignore
+                o.line("      counts after:  ${S(it, 10).replace(';', ' · ')}")  // i18n-ignore
+                if (S(it, 12).isNotBlank()) o.line("      status per field: ${S(it, 12).replace(';', ' · ')} · before-counts taken ${S(it, 13).toLongOrNull()?.takeIf { m -> m >= 0 }?.let { m -> "$m min before this start" } ?: "at the start of the old version"}")  // i18n-ignore
             }
             o.line("Preserved data is verified by aggregate counts only (playlists, favourites, recent channels, progress, finished titles, settings) — never by exporting the content. Database migrations: section 62 ('migration' rows). Preference migration: $UA separately. Diagnostics migration: schema ${DiagII.SCHEMA}, new tables added next to the old ones, nothing reset.")  // i18n-ignore
             o.line("APK integrity: not verified by the app (Android checks the signature at install; the app does not repeat or claim it).")  // i18n-ignore
