@@ -1124,41 +1124,42 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 // 3.0.0.9 (owner): all seven circles on ONE line — the row is aligned at the top; the left group is 66 dp high
                 // (the big play button) and the four icons start 6 dp lower, so every circle's centre sits at 33 dp; the labels
                 // of the four icons hang below that line. Before, the row was aligned at the bottom and the labels lifted the icons.
-                if (bar) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                    Row(Modifier.height(66.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        @Composable fun Ctl(icon: Int, big: Boolean = false, fr: FocusRequester? = null, label: String? = null, onClick: () -> Unit) {
-                            Focusable(onClick = onClick, focusRequester = fr, shape = androidx.compose.foundation.shape.CircleShape, normal = if (big) Color(0xF2FFFFFF) else Color(0x8C142036),
-                                focused = if (big) Color.White else Dawn.pill, focusBorderColor = Color.White, borderColor = Color(0x29FFFFFF), zoom = 1.08f,
-                                modifier = Modifier.size(if (big) 66.dp else 54.dp)) { _ ->
-                                Box(Modifier.align(Alignment.Center), contentAlignment = Alignment.Center) {
-                                    Ico(icon, if (big) 30.dp else 24.dp, if (big) Color(0xFF111113) else Color.White)
-                                    if (label != null) T(label, 8.sp, Color.White, FontWeight.Bold)
-                                }
-                            }
-                        }
-                        Ctl(R.drawable.lc_rotate_ccw, label = Prefs.long("skip_back", 10).toString()) { player.seekTo((player.currentPosition - bwd).coerceAtLeast(0)) }
-                        Ctl(if (playing) R.drawable.lc_pause else R.drawable.lc_play, big = true, fr = playFr) { if (player.isPlaying) player.pause() else player.play() }
-                        Ctl(R.drawable.lc_rotate_cw, label = Prefs.long("skip_fwd", 10).toString()) { player.seekTo(player.currentPosition + fwd) }
-                    }
-                    Spacer(Modifier.weight(1f))
+                // ROTARY 2027 (owner 29.11., reference CH_OPT): the film / episode controls are the horizontal rotor —
+                // back · pause · forward · subtitles · audio · playback · picture; Pause in the middle; every menu opens as a rotor
+                if (bar) {
                     val subT = tracksOf(player, MC.TRACK_TYPE_TEXT)
-                    MediaIconsRow(vmenu, { vmenu = it }, subsOn = subFile != null || (!player.trackSelectionParameters.disabledTrackTypes.contains(MC.TRACK_TYPE_TEXT) && subT.any { it.selected }),
-                        audioOn = false, playOn = player.playbackParameters.speed != 1f || Sleep.until > 0, picOn = resize > 0,
-                        modifier = Modifier.padding(top = 6.dp)) { k ->
-                        when (k) {
-                            MI_SUBS -> subsUi { vmenu = null }
-                            MI_AUDIO -> Popup("Audio", { vmenu = null }) {
-                                val tracks = tracksOf(player, MC.TRACK_TYPE_AUDIO)
-                                if (tracks.isEmpty()) MenuRow(tr("Nije dostupno")) {}
-                                tracks.forEach { t -> MenuRow(t.label, on = t.selected) {
-                                    player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setOverrideForType(TrackSelectionOverride(t.group.mediaTrackGroup, t.index)).build()
-                                    vmenu = null } }
+                    val subsOn = subFile != null || (!player.trackSelectionParameters.disabledTrackTypes.contains(MC.TRACK_TYPE_TEXT) && subT.any { it.selected })
+                    val vItems = listOf(
+                        RotorItem("back", trf("−%s s", Prefs.long("skip_back", 10)), R.drawable.lc_rotate_ccw),  // i18n-ignore
+                        RotorItem("pause", tr(if (playing) "Pauza" else "Pusti"), if (playing) R.drawable.lc_pause else R.drawable.lc_play),
+                        RotorItem("fwd", trf("+%s s", Prefs.long("skip_fwd", 10)), R.drawable.lc_rotate_cw),  // i18n-ignore
+                        RotorItem(MI_SUBS, tr("Titlovi"), R.drawable.lc_captions, badge = subsOn),
+                        RotorItem(MI_AUDIO, tr("Audio"), R.drawable.lc_volume),
+                        RotorItem(MI_PLAYBACK, tr("Reprodukcija"), R.drawable.lc_gauge2, badge = player.playbackParameters.speed != 1f || Sleep.until > 0),
+                        RotorItem(MI_PICTURE, tr("Slika"), R.drawable.lc_rectangle_horizontal, badge = resize > 0),
+                    )
+                    RotorBar(vItems, VodBarMem.sel ?: "pause", onSelect = { VodBarMem.sel = it.id }, focusRequester = playFr,
+                        onActivate = { a ->
+                            when (a.id) {
+                                "back" -> player.seekTo((player.currentPosition - bwd).coerceAtLeast(0))
+                                "pause" -> if (player.isPlaying) player.pause() else player.play()
+                                "fwd" -> player.seekTo(player.currentPosition + fwd)
+                                else -> vmenu = a.id
                             }
-                            MI_PLAYBACK -> PlaybackMenu(player.playbackParameters.speed, { player.setPlaybackSpeed(it); vmenu = null },
-                                onStartOver = { player.seekTo(0); player.play(); vmenu = null },
-                                startOverLabel = if (item.season != null) "Pusti epizodu od početka" else "Pusti od početka", series = item.season != null, onDismiss = { vmenu = null })
-                            MI_PICTURE -> PictureMenu(resize, { resize = it; Prefs.put("vod_fmt", it.toLong()); vmenu = null }) { vmenu = null }
+                        })
+                    when (vmenu) {
+                        MI_SUBS -> subsUi { vmenu = null }
+                        MI_AUDIO -> Popup("Audio", { vmenu = null }) {
+                            val tracks = tracksOf(player, MC.TRACK_TYPE_AUDIO)
+                            if (tracks.isEmpty()) MenuRow(tr("Nije dostupno")) {}
+                            tracks.forEach { t -> MenuRow(t.label, on = t.selected) {
+                                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setOverrideForType(TrackSelectionOverride(t.group.mediaTrackGroup, t.index)).build()
+                                vmenu = null } }
                         }
+                        MI_PLAYBACK -> PlaybackMenu(player.playbackParameters.speed, { player.setPlaybackSpeed(it); vmenu = null },
+                            onStartOver = { player.seekTo(0); player.play(); vmenu = null },
+                            startOverLabel = if (item.season != null) "Pusti epizodu od početka" else "Pusti od početka", series = item.season != null, onDismiss = { vmenu = null })
+                        MI_PICTURE -> PictureMenu(resize, { resize = it; Prefs.put("vod_fmt", it.toLong()); vmenu = null }) { vmenu = null }
                     }
                 }
             }
@@ -1591,6 +1592,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     }
     LaunchedEffect(item.url) { resize = item.channel?.let { Prefs.long("fmt_v2_" + it.url.hashCode(), 0).toInt().coerceIn(0, 6) } ?: resize }
 }
+
+object VodBarMem { var sel: String? = null }
 
 /** the redesigned live overlay (spec 07) replaces the old info box and option bar */
 const val LIVE_V2 = true
