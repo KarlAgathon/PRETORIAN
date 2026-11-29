@@ -454,7 +454,7 @@ private fun SettingsPage(nav: Nav, ses: SetSession, e: SetEntry) {
                 "saver" -> SaverSettings()
                 "storage" -> StorageResetPage()
                 "language" -> LanguageV2()
-                "sports" -> SportV3()
+                "sports" -> SportSettingsRotary()
                 "reminders" -> RemindersV2(nav)
                 "notifications" -> NotificationsV2()
                 "diagnostics" -> DiagnosticsV2()

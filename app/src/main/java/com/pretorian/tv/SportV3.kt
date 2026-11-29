@@ -227,6 +227,83 @@ fun SportV3() {
     pick?.let { k -> SportPicker(k) { pick = null; rev++ } }
 }
 
+/** Settings › Sport (spec 06.06) on the shared rotor: Sports · Countries · National Teams · Favorites · Competitions ·
+ *  Notifications · Background Updates. The search-select-remove windows and every stored preference are the existing ones. */
+@Composable
+fun SportSettingsRotary() {
+    var rev by remember { mutableIntStateOf(0) }
+    var pick by remember { mutableStateOf<String?>(null) }
+    var child by remember { mutableStateOf<String?>(null) }
+    @Suppress("UNUSED_VARIABLE") val r = SportPrefs.rev + rev
+    androidx.activity.compose.BackHandler(enabled = child != null && pick == null) { child = null }
+    fun names(l: List<String>) = if (l.isEmpty()) tr("＋ Dodaj") else l.take(2).joinToString(", ") + if (l.size > 2) " +" + (l.size - 2) else ""
+    val S = SportPrefs.SUPPORTED; val C = SportPrefs.CTX; val E = SportPrefs.EVENTS
+    when (child) {
+        "sports" -> {
+            val sp = SportPrefs.sports()
+            Rotor(S.map { (k, l) -> RotorItem(k, tr(l), check = k in sp) }, SportMem.child, onSelect = { SportMem.child = it.id },
+                onActivate = { ri -> SportPrefs.setSports(if (ri.id in sp) sp - ri.id else sp + ri.id); rev++ }, onLeft = { child = null; true },
+                title = tr("Sportovi")) { _ -> RotorInfo(R.drawable.lc_ball, tr("Sportovi"), trf("Izabrano: %s", sp.size), tr("OK · izaberi / poništi")) }
+        }
+        "notify" -> {
+            val on = !SportPrefs.dnd
+            val items = listOf(RotorItem("on", tr("Obavještenja"), R.drawable.lc_bell, value = tr(if (on) "Uključeno" else "Isključeno")),
+                RotorItem("dur", tr("Trajanje prikaza"), R.drawable.lc_clock, value = trf("%s s", SportPrefs.dur))) +
+                C.map { (k, l) -> RotorItem("c:$k", tr(l), check = SportPrefs.ctxOn(k)) } +
+                E.map { (k, l) -> RotorItem("e:$k", tr(l), check = SportPrefs.eventOn(k)) }
+            Rotor(items, SportMem.child, onSelect = { SportMem.child = it.id }, onLeft = { child = null; true }, title = tr("Obavještenja"),
+                onActivate = { ri ->
+                    when {
+                        ri.id == "on" -> SportPrefs.dnd = on
+                        ri.id == "dur" -> SportPrefs.dur = SportPrefs.DURS[(SportPrefs.DURS.indexOf(SportPrefs.dur) + 1) % SportPrefs.DURS.size]
+                        ri.id.startsWith("c:") -> { val k = ri.id.drop(2); val cur = C.map { it.first }.filter { SportPrefs.ctxOn(it) }.toSet(); SportPrefs.setCtx(if (k in cur) cur - k else cur + k) }
+                        ri.id.startsWith("e:") -> { val k = ri.id.drop(2); val cur = E.map { it.first }.filter { SportPrefs.eventOn(it) }.toSet(); SportPrefs.setEvents(if (k in cur) cur - k else cur + k) }
+                    }
+                    rev++
+                }) { ri ->
+                val line = when {
+                    ri.id == "on" -> tr(if (on) "Javlja golove i ostale događaje praćenih utakmica." else "Sportska obavještenja su isključena; tvoji izbori ostaju sačuvani.")
+                    ri.id == "dur" -> tr("OK mijenja: 2 · 3 · 5 · 10 s")
+                    ri.id.startsWith("c:") -> tr("Prikaži tokom")
+                    else -> tr("Događaji")
+                }
+                RotorInfo(ri.icon ?: R.drawable.lc_bell, ri.label, line, tr("OK · Promijeni"))
+            }
+        }
+        else -> {
+            val sp = SportPrefs.sports()
+            val items = listOf(
+                RotorItem("sports", tr("Sportovi"), R.drawable.lc_ball, value = names(S.filter { it.first in sp }.map { tr(it.second) }), chevron = true),
+                RotorItem("country", tr("Države"), R.drawable.lc_globe, value = names(SportPrefs.countries().map { countryName(it) })),
+                RotorItem("nation", tr("Reprezentacije"), R.drawable.lc_users, value = names(SportPrefs.nations().map { it.name })),
+                RotorItem("fav", tr("Favoriti"), R.drawable.lc_star, value = names(SportPrefs.favs().map { it.name })),
+                RotorItem("comp", tr("Takmičenja"), R.drawable.lc_trophy, value = names(SportPrefs.comps().mapNotNull { a -> Sports.LEAGUES.firstOrNull { it.abbr == a }?.name })),
+                RotorItem("notify", tr("Obavještenja"), R.drawable.lc_bell, value = tr(if (SportPrefs.dnd) "Isključeno" else "Uključeno"), chevron = true),
+                RotorItem("bg", tr("Osvježavanje u pozadini"), R.drawable.lc_refresh_cw),
+            )
+            Rotor(items, SportMem.top, onSelect = { SportMem.top = it.id }, title = MC_PREFIX + tr("Sport"),
+                onActivate = { ri -> when (ri.id) { "sports", "notify" -> { SportMem.child = null; child = ri.id }; "bg" -> {}; else -> pick = ri.id } }) { ri ->
+                val line = when (ri.id) {
+                    "sports" -> tr("Izaberi sportove koje pratiš.")
+                    "country" -> tr("traži i dodaj (prednost na listi)")
+                    "nation" -> tr("traži i dodaj reprezentacije")
+                    "fav" -> tr("traži i dodaj klubove i timove")
+                    "comp" -> tr("traži i dodaj lige i turnire")
+                    "notify" -> tr("Trajanje, kada se prikazuje i koji događaji.")
+                    else -> tr("Dok je Sport otvoren: uživo otprilike svake minute, nadolazeće svakih 20 min. Za vrijeme gledanja prednost ima slika.") + "\n" +
+                        trf("Zadnje uspješno osvježavanje: %s", if (SportCache.todayAt > 0) java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(SportCache.todayAt)) else "—")  // i18n-ignore
+                }
+                RotorInfo(ri.icon, ri.label, line, if (ri.id == "bg") null else tr("OK · Otvori"))
+            }
+        }
+    }
+    pick?.let { k -> SportPicker(k) { pick = null; rev++ } }
+}
+
+private const val MC_PREFIX = "MEDIA CENTER / "  // i18n-ignore
+
+object SportMem { var top: String? = null; var child: String? = null }
+
 /** One search-and-select window for Country, National team, Favorites and Competitions: search on top, results with ✓, chosen below. */
 @Composable
 private fun SportPicker(kind: String, onClose: () -> Unit) {
