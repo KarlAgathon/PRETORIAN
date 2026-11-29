@@ -171,6 +171,8 @@ fun WeatherPlaceRow() {
 /* ------------------------------------------------------------------ Home (final spec 06) */
 
 /** The element of Home that had the focus: Back from a section, a title or the player lands on it again. */
+private const val HOME_TITLE = "MEDIA CENTER"  // i18n-ignore
+
 object HomeMem { var key: String? = null; var rotor: String? = null }
 
 private data class NavItem(val screen: Screen, val icon: Int, val label: String, val badge: Int = 0, val kind: String? = null)
@@ -261,13 +263,19 @@ fun HomeV2(nav: Nav) {
                 Chrome.inRail = false; Dawn.last = it.screen; nav.root(it.screen)
             },
             onLong = { ri -> items.first { n -> n.label == ri.id }.let { if (it.badge > 0 && it.kind != null && it.kind != "system") clear = it } },
-            title = "MEDIA CENTER", rowsWidth = .26f,  // i18n-ignore
+            title = null, rowsWidth = .26f,  // i18n-ignore
             focusRequester = rotorFr, autoFocus = false,
         ) { ri ->
             // owner (29.11.): Home shows nothing but the rotor — the centred section, big, on the right; content only inside a section
             RotorInfo(ri.icon, ri.label, null, tr("OK · Otvori"))
         }
-        HomeStatus(nav, Modifier.align(Alignment.BottomEnd).padding(end = 40.dp, bottom = 22.dp).height(30.dp))
+        // owner 29.11.: one status bar at the top — MEDIA CENTER on the left, time · playlist · days · bell on the right
+        Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(start = 48.dp, end = 40.dp, top = 22.dp).height(36.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            RotorKicker(HOME_TITLE)
+            Spacer(Modifier.weight(1f))
+            HomeStatus(nav, Modifier.height(36.dp))
+        }
     }
     if (rowsMenu) {
         Popup(tr("Početni ekran"), onDismiss = { rowsMenu = false }) {
