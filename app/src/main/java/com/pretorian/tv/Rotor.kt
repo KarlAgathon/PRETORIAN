@@ -224,16 +224,16 @@ fun Rotor(
         .focusable()) {
         val W = maxWidth; val H = maxHeight
         val apex = W * .13f                 // the arc's rightmost point (the selector sits on it)
-        val step = H * .125f                // distance between two rows
+        val step = H * .118f                // distance between two rows (three rows above and below the selector)
         val rowH = H * .085f
         val selX = apex - H * .05f
         val dotR = H * .009f
         val selW = W * rowsWidth
-        val font = (H.value * .037f).coerceIn(13f, 26f)
+        val font = (H.value * .041f).coerceIn(14f, 30f)
         val glyph = (rowH * .62f)
 
-        // the thin arc
-        Canvas(Modifier.fillMaxSize()) {
+        // the thin arc, corner to corner — the path is built once per size and drawn from its own cached layer
+        Canvas(Modifier.fillMaxSize().graphicsLayer { }) {
             val a = apex.toPx()
             val p = Path().apply { moveTo(0f, 0f); quadraticTo(2 * a, size.height / 2, 0f, size.height) }
             drawPath(p, Rot.Arc, style = Stroke(1.2.dp.toPx()))
@@ -247,32 +247,42 @@ fun Rotor(
         } else Box(Modifier.absoluteOffset(selX, H / 2 - rowH / 2).size(selW, rowH)
             .border(2.dp, if (focused) Color.White else Color.White.copy(alpha = .45f), Rnd(3.dp)))
 
-        val a = pos.value
-        val first = floor(a - Rot.VISIBLE).toInt().coerceAtLeast(0)
-        val last = ceil(a + Rot.VISIBLE).toInt().coerceAtMost(items.lastIndex)
-        for (i in first..last) {
+        // ROTOR 17 (performance): the animated position is read ONLY in the layout / draw phase of each visible row.
+        // Composition changes only when the set of visible rows or the chosen index changes — never on every frame —
+        // so the side panel, the texts and the logos are not rebuilt while the rows glide.
+        val range by remember(items.size) { androidx.compose.runtime.derivedStateOf {
+            floor(pos.value - Rot.VISIBLE).toInt().coerceAtLeast(0)..ceil(pos.value + Rot.VISIBLE).toInt().coerceAtMost(items.lastIndex) } }
+        val dens = androidx.compose.ui.platform.LocalDensity.current
+        val apexPx = with(dens) { apex.toPx() }; val stepPx = with(dens) { step.toPx() }; val hPx = with(dens) { H.toPx() }
+        val rowHPx = with(dens) { rowH.toPx() }; val dotRPx = with(dens) { dotR.toPx() }; val gapPx = with(dens) { (H * .03f).toPx() }
+        val leftMin = with(dens) { (W * .01f).toPx() }; val roundGap = with(dens) { (H * .012f).toPx() }
+        fun yOf(i: Int): Float = hPx / 2 + stepPx * (i - pos.value)
+        fun axOf(y: Float): Float { val sv = (y - hPx / 2) / (hPx / 2); return apexPx * (1f - sv * sv) }
+        val rowW = selW - (if (round) H * .012f else dotR + H * .03f) - (apex - selX) - H * .03f
+        for (i in range) {
             val it = items[i]
-            val d = i - a
-            val steps = abs(d)
-            if (steps >= Rot.VISIBLE) continue
-            val y = H / 2 + step * d
-            // exactly on the drawn arc, corner to corner (x = apex·(1 − s²), s = (y − H/2) / (H/2))
-            val sArc = (y - H / 2) / (H / 2)
-            val ax = apex * (1f - sArc * sArc)
-            val on = steps < .5f
-            if (!round) Box(Modifier.absoluteOffset(ax - dotR * (if (on) 1.35f else 1f), y - dotR * (if (on) 1.35f else 1f))
-                .size(dotR * 2 * (if (on) 1.35f else 1f)).graphicsLayer { alpha = Rot.alpha(steps) }
-                .background(if (on) Color.White else Rot.Dot, CircleShape))
-            val x = if (round) ax + H * .012f else ax + dotR + H * .03f
+            val on = i == index
             key(it.id) {
-                Row(Modifier.absoluteOffset(x.coerceAtLeast(W * .01f), y - rowH / 2).width(selW - (x - selX) - H * .03f).height(rowH)
-                    .graphicsLayer { alpha = Rot.alpha(steps) },
+                if (!round) {
+                    val dr = dotR * (if (on) 1.35f else 1f)
+                    Box(Modifier.absoluteOffset {
+                            val y = yOf(i); val r = dotRPx * (if (on) 1.35f else 1f)
+                            androidx.compose.ui.unit.IntOffset((axOf(y) - r).toInt(), (y - r).toInt()) }
+                        .size(dr * 2).graphicsLayer { alpha = Rot.alpha(abs(i - pos.value)) }
+                        .background(if (on) Color.White else Rot.Dot, CircleShape))
+                }
+                Row(Modifier.absoluteOffset {
+                        val y = yOf(i); val ax = axOf(y)
+                        val x = if (round) ax + roundGap else ax + dotRPx + gapPx
+                        androidx.compose.ui.unit.IntOffset(x.coerceAtLeast(leftMin).toInt(), (y - rowHPx / 2).toInt()) }
+                    .width(rowW).height(rowH)
+                    .graphicsLayer { alpha = Rot.alpha(abs(i - pos.value)) },
                     verticalAlignment = Alignment.CenterVertically) {
                     if (round) Box(Modifier.size(glyph).graphicsLayer { val sc = if (on) 1.12f else 1f; scaleX = sc; scaleY = sc }
                         .clip(CircleShape).background(Rot.Sel), contentAlignment = Alignment.Center) { it.lead?.invoke(glyph * .8f) ?: it.icon?.let { ic -> Ico(ic, glyph * .6f, Rot.Text) } }
                     else if (it.lead != null || it.flag != null || it.icon != null) { RotorGlyph(it, glyph); Spacer(Modifier.width(H * .022f)) }
                     if (round) Spacer(Modifier.width(H * .04f))
-                    T(it.label, (font * (if (on) 1.04f else 1f)).sp, if (on) Color.White else Rot.Text, if (on) FontWeight.Bold else FontWeight.Normal,
+                    T(it.label, font.sp, if (on) Color.White else Rot.Text, if (on) FontWeight.Bold else FontWeight.Normal,
                         modifier = Modifier.weight(1f), maxLines = 1)
                     if (it.badge) Box(Modifier.padding(end = 8.dp).size(7.dp).background(Rot.Text, CircleShape))
                     RotorTrail(it, glyph, font)

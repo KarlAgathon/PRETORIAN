@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import androidx.compose.ui.draw.drawWithCache
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -613,7 +614,8 @@ fun DetailBackdrop(backdrop: String?, poster: String?, key: String, ready: Boole
         if (backdrop != null && state != 2) {
             val w = if (Perf.lite) 1280 else 1920
             val req = remember(backdrop, w) {
-                coil.request.ImageRequest.Builder(ctx).data(backdrop).size(w, w * 9 / 16).allowHardware(false).memoryCacheKey("bdfull:$backdrop").build()
+                // ROTOR 17: hardware bitmap (uploaded to the GPU once, not re-uploaded); the brightness is measured on a separate 48×27 copy
+                coil.request.ImageRequest.Builder(ctx).data(backdrop).size(w, w * 9 / 16).memoryCacheKey("bdhw:$backdrop").build()
             }
             AsyncImage(model = req, contentDescription = null, contentScale = ContentScale.Crop,
                 alignment = androidx.compose.ui.BiasAlignment(1f, -0.3f),
@@ -624,8 +626,13 @@ fun DetailBackdrop(backdrop: String?, poster: String?, key: String, ready: Boole
                     if (iw <= 0 || ih <= 0 || iw.toFloat() / ih < 1.25f) state = 2
                     else {
                         state = 1
-                        val bmp = (d as? android.graphics.drawable.BitmapDrawable)?.bitmap
-                        if (bmp != null) scope.launch(kotlinx.coroutines.Dispatchers.Default) { bright = leftLuma(bmp) }
+                        scope.launch(kotlinx.coroutines.Dispatchers.Default) {
+                            val small = try {
+                                coil.Coil.imageLoader(ctx).execute(coil.request.ImageRequest.Builder(ctx).data(backdrop).size(48, 27)
+                                    .allowHardware(false).memoryCacheKey("bdluma:$backdrop").build()).drawable
+                            } catch (_: Throwable) { null }
+                            (small as? android.graphics.drawable.BitmapDrawable)?.bitmap?.let { bright = leftLuma(it) }
+                        }
                     }
                 },
                 onError = { state = 2 })
@@ -635,16 +642,20 @@ fun DetailBackdrop(backdrop: String?, poster: String?, key: String, ready: Boole
             Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to base, 0.45f to base.copy(alpha = 0.35f), 1f to Color.Transparent)))
         }
         // left text zone: darkest at the edge, fading out before the middle; brighter pictures get a deeper shade
-        val k = ((bright - 0.30f) / 0.35f).coerceIn(0f, 1f)
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
-            0f to base.copy(alpha = 0.96f),
-            0.30f to base.copy(alpha = 0.84f + 0.10f * k),
-            0.48f to base.copy(alpha = 0.45f + 0.25f * k),
-            0.66f to base.copy(alpha = 0.08f * k),
-            0.80f to Color.Transparent)))
         // top: a light shade for the breadcrumb and status; bottom: buttons, icons and episodes stay readable
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to base.copy(alpha = 0.55f), 0.16f to Color.Transparent,
-            0.55f to Color.Transparent, 1f to base.copy(alpha = 0.90f))))
+        // ROTOR 17: both shades in ONE cached draw (brushes rebuilt only when the size or brightness changes)
+        val k = ((bright - 0.30f) / 0.35f).coerceIn(0f, 1f)
+        Box(Modifier.fillMaxSize().drawWithCache {
+            val hor = Brush.horizontalGradient(
+                0f to base.copy(alpha = 0.96f),
+                0.30f to base.copy(alpha = 0.84f + 0.10f * k),
+                0.48f to base.copy(alpha = 0.45f + 0.25f * k),
+                0.66f to base.copy(alpha = 0.08f * k),
+                0.80f to Color.Transparent, startX = 0f, endX = size.width)
+            val ver = Brush.verticalGradient(0f to base.copy(alpha = 0.55f), 0.16f to Color.Transparent,
+                0.55f to Color.Transparent, 1f to base.copy(alpha = 0.90f), startY = 0f, endY = size.height)
+            onDrawBehind { drawRect(hor); drawRect(ver) }
+        })
     }
 }
 

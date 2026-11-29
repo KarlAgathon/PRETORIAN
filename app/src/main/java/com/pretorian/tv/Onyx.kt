@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import android.content.Context
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -134,12 +135,26 @@ private val FALLBACKS = intArrayOf(R.drawable.fallback_bd1, R.drawable.fallback_
     R.drawable.fallback_bd4, R.drawable.fallback_bd5, R.drawable.fallback_bd6)
 fun fallbackFor(key: String): Int = FALLBACKS[(key.hashCode() and 0x7fffffff) % FALLBACKS.size]
 
+/** The six fallback landscapes, decoded once (960×540 → 480×270) and shared by every poster. */
+object FallbackArt {
+    private val cache = HashMap<Int, androidx.compose.ui.graphics.painter.BitmapPainter>()
+    fun painter(ctx: Context, id: Int): androidx.compose.ui.graphics.painter.Painter = synchronized(cache) {
+        cache.getOrPut(id) {
+            val o = android.graphics.BitmapFactory.Options().apply { inSampleSize = 2 }
+            val b = android.graphics.BitmapFactory.decodeResource(ctx.resources, id, o)
+                ?: android.graphics.Bitmap.createBitmap(4, 4, android.graphics.Bitmap.Config.ARGB_8888)
+            androidx.compose.ui.graphics.painter.BitmapPainter(b.asImageBitmap())
+        }
+    }
+}
+
 /** Picture that falls back to a landscape when there is no image or it fails to load. */
 @Composable
 fun OnyxImage(url: String?, key: String, modifier: Modifier = Modifier, maxW: Int = 360, scale: ContentScale = ContentScale.Crop, highQuality: Boolean = false, wide: Boolean = false,
               align: androidx.compose.ui.Alignment = androidx.compose.ui.Alignment.Center, crossfade: Boolean = true) {
     val ctx = LocalContext.current
-    val fb = painterResource(fallbackFor(key))
+    // ROTOR 17: the fallback landscape is decoded ONCE per process (half size), not again on the UI thread for every poster
+    val fb = FallbackArt.painter(ctx, fallbackFor(key))
     if (url.isNullOrBlank()) Image(fb, null, modifier, contentScale = ContentScale.Crop)
     else {
         // never decode more pixels than the screen shows; Lite also uses half the memory per pixel

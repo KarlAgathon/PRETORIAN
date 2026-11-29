@@ -532,11 +532,12 @@ private fun TvList(nav: Nav) {
                         is GRow.Find -> { Preview.stop(); PreviewSel.ch = null; openScopedSearch(nav, "tv") }
                     }
                 }
-                val items = list.map { x ->
+                // ROTOR 17: built once per list, one override parse per playlist (not one per group on every key press)
+                val items = remember(list, st.rev) { val ovrs = HashMap<String, Ovr>(); list.map { x ->
                     when (x) {
                         is GRow.Group -> {
                             val g = x.ref
-                            val locked = g.pid?.let { Ovr(ctx, it).isLocked("live", g.cat.id) } ?: false
+                            val locked = g.pid?.let { ovrs.getOrPut(it) { Ovr(ctx, it) }.isLocked("live", g.cat.id) } ?: false
                             RotorItem(x.id, g.cat.name, when { locked -> R.drawable.lc_lock; g.pid == null && g.cat.id == RECENT_GROUP -> R.drawable.lc_history; g.pid == null -> R.drawable.lc_star; else -> R.drawable.lc_tv }, chevron = true)
                         }
                         is GRow.Header -> RotorItem(x.id, x.p.name, if (x.open) R.drawable.lc_chevron_down else R.drawable.lc_chevron_right, value = expiryText(x.p.exp)?.first)
@@ -546,8 +547,8 @@ private fun TvList(nav: Nav) {
                         is GRow.Catchup -> RotorItem(x.id, tr("Catch Up"), R.drawable.lc_history, chevron = true)
                         is GRow.Find -> RotorItem(x.id, tr("Traži kanale"), R.drawable.lc_search, chevron = true)
                     }
-                }
-                val byId = list.associateBy { it.id }
+                } }
+                val byId = remember(list) { list.associateBy { it.id } }
                 Rotor(items, st.focusKey.takeIf { k -> byId.containsKey(k) }, focusRequester = st.focusFr,
                     onSelect = { st.focusKey = it.id },
                     onActivate = { byId[it.id]?.let(::openRow) },
@@ -780,13 +781,19 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                         T(if (picked == null) "Uređivanje · OK uzmi kanal · Back gotovo" else "▲▼ pomjeri · OK spusti", 13.sp, Color(0xFFDDE1E6))
                     }
                     // ROTARY 2027 (owner 29.11.): the channels are the shared rotor too — number, logo, name; the fixed selector in the middle
-                    val items = list.mapIndexed { i, ch ->
-                        val ovr = Ovr(ctx, ch.pid.ifBlank { g.pid ?: Store.active(ctx)?.id ?: "" })
-                        val locked = ovr.isChLocked(ch)
+                    // ROTOR 17: the rows are built once per list (not on every key press). Before, every UP/DOWN rebuilt
+                    // all rows and parsed the whole override JSON once PER CHANNEL on the UI thread (Ovr(...) per row).
+                    val previewUrl = PreviewSel.ch?.url
+                    val items = remember(list, gone, previewUrl, quickMenu, menuUrl) {
+                      val ovrs = HashMap<String, Ovr>()
+                      list.mapIndexed { i, ch ->
+                        val pid = ch.pid.ifBlank { g.pid ?: Store.active(ctx)?.id ?: "" }
+                        val locked = ovrs.getOrPut(pid) { Ovr(ctx, pid) }.isChLocked(ch)
                         RotorItem(ch.url, "%02d   ".format(i + 1) + ch.name + if (ch.url in gone) " · " + tr("Uklonjeno · dugi OK vrati") else "",  // i18n-ignore
                             lead = { d -> Box(Modifier.size(d), contentAlignment = Alignment.Center) { ChannelLogo(ch.logo, ch.name) } },
                             value = listOfNotNull(qualityTag(ch.name), if (locked) "PIN" else null).joinToString(" ").ifBlank { null },  // i18n-ignore
-                            badge = PreviewSel.ch?.url == ch.url)
+                            badge = previewUrl == ch.url)
+                      }
                     }
                     LaunchedEffect(rotSel) { list.firstOrNull { it.url == rotSel }?.let { lastUrl = it.url; if (!edit) onFocusCh(it) } }
                     Rotor(items, rotSel, focusRequester = chRotorFr, autoFocus = false, rowsWidth = if (side != null) .34f else .80f, round = true,
@@ -1328,7 +1335,8 @@ fun Bell(count: Int) {
 }
 
 /** "HRT 1 FHD" → "FHD": the quality written in the channel's name, or null. */
-fun qualityTag(name: String): String? = Regex("\\b(4K|UHD|FHD|HD|SD)\\b", RegexOption.IGNORE_CASE).find(name)?.value?.uppercase()
+private val QUALITY_RX = Regex("\\b(4K|UHD|FHD|HD|SD)\\b", RegexOption.IGNORE_CASE)
+fun qualityTag(name: String): String? = QUALITY_RX.find(name)?.value?.uppercase()
 
 
 /** Keeps the rows of a list in place while it is open: rows that left the source stay (shown as removed), new rows
