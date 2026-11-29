@@ -110,7 +110,8 @@ fun DawnShell(top: Screen, nav: Nav, content: @Composable () -> Unit) {
                 menu -> listOf("▲▼" to "Navigacija", "OK" to "Odaberi")
                 else -> listOf("▲▼" to "Navigacija", "OK" to "Odaberi", "Back" to "Nazad")
             }
-            DawnHintBar(hints)
+            // ROTARY 2027 (owner references): no key-hint strip at the bottom; the rotor and its panels carry their own hints
+            @Suppress("UNUSED_VARIABLE") val unusedHints = hints
         }
     }
 }

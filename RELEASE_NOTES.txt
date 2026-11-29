@@ -1,3 +1,13 @@
+Media Center 3.0.1.2 Stable – ROTARY 2027 corrections after the owner's TV review (nothing removed, no data reset)
+- Home: only the rotor; the section name big on the right; one status bar at the top (MEDIA CENTER · time · playlist · days · bell); no rows.
+- TV: the channels are the rotor with round logos and a round selector; on the right group, channel, NOW / NEXT; OK watches at once; long OK = channel menu.
+- Full screen TV and film / episode: the controls are a rotor along the bottom arc with Pause in the middle; every sub-menu (EPG, Picture, History, More, Subtitles, Audio, Playback…) opens as a rotor on the left with the picture visible on the right.
+- Every options window (long OK, season menu…) is the same rotary sheet: navy, arc, the chosen line in the middle, one text colour.
+- Movies and Series categories: only "Category (count)" and big posters, four in a row, rows glide; OK opens the title (no Watch / Trailer / description strip).
+- Search: TV · Movies · Series · Sport · Settings on the rotor, never mixed; suggestions under the field; TV results as compact two-column channel rows, Movies / Series as four posters per row.
+- Sport: Search · My List · Live · Live Broadcasts · Upcoming · Finished · Settings on the rotor; matches filtered per category with their details and channels.
+- No key-hint strip at the bottom of the screens any more.
+
 Media Center 3.0.1.1 Stable – ROTARY 2027 in every section (nothing removed, no data reset)
 - One navy palette for the whole app (the graphite picture is gone); selection = navy with a thin silver line.
 - TV: the groups (Search channels, Sport, Catch Up, favourites, recently watched, provider groups) are the shared rotor; the channel list keeps the focused channel in the middle and fades both ends; ◀ from the groups goes back to Home.
