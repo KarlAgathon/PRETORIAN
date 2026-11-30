@@ -383,7 +383,7 @@ class PagerCtl(start: Int = 0) {
     var tick by androidx.compose.runtime.mutableIntStateOf(0)
     private val frs = HashMap<Int, FocusRequester>()
     fun fr(i: Int) = frs.getOrPut(i) { FocusRequester() }
-    fun focus() { fr(idx).tryFocus() }
+    suspend fun focus() { fr(idx).tryFocus() }
 }
 
 @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class)
