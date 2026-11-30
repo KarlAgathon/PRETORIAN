@@ -1,3 +1,11 @@
+PRETORIAN 3.0.2.2 Stable – the cause of the slowness found in the diagnostic report (nothing removed, no data reset)
+- Speed: matching titles (similar films on a movie page, "In cinemas", the streaming services) no longer reads the whole film or series catalogue into memory every time — that was tens of thousands of entries at once, which caused the stalls in Movies and on movie pages, the heavy memory clean-ups and the slow Settings.
+- Speed: the quiet background work (sport guide, streaming matches, today's matches, search list) now waits until the remote has been still for 15 seconds, so it never runs while you move through a screen.
+- Speed: Movies / Series menu — the category counts are worked out off the screen, and the "+N new" badges in one pass instead of one pass per category.
+- Subtitles: Subtitle offset (sync) now works for the stream's own subtitle without switching to an online file — "+" makes it come later at once (also after pause and seek); SYNC keeps it for that title. Earlier ("−") still needs an online or downloaded subtitle, because a line the stream has not delivered yet cannot be shown earlier.
+- Subtitles: when no Podnapisi address can be reached on your network, it is skipped for 30 minutes instead of being tried again for every search.
+- Diagnostic report: old weather rows are no longer listed.
+
 PRETORIAN 3.0.2.1 Stable – speed and the last open points (nothing removed, no data reset)
 - Speed: the right-hand panel in Settings no longer rebuilds its layout on every move, and scrolling it no longer redraws the whole rotor; the movie and series background paints about 40 % less of the screen per frame and the plain base only while no picture covers it.
 - Settings › Playlists › Groups and channels: now on the rotor — TV channels / Movies / Series, then the groups, then a group's channels; the right side shows the position, Visible / Hidden / Locked; OK opens or shows the options (move, top, bottom, hide, lock with PIN, rename, move to group), Back goes one level up.
