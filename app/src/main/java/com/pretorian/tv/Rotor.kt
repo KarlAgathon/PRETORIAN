@@ -527,8 +527,10 @@ val ARC_ROW_START = 30.dp
 fun RotorLabel(text: String, font: Float, on: Boolean, modifier: Modifier) {
     var w by remember { mutableStateOf(0) }
     val c = if (on) Color.White else Rot.Text
-    val st = androidx.compose.ui.text.TextStyle(fontFamily = Inter, fontSize = font.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
-        brush = if (w > 0) Brush.horizontalGradient(.84f to c, 1f to c.copy(alpha = 0f), startX = 0f, endX = w.toFloat()) else null, color = c)
+    val fw = if (on) FontWeight.Bold else FontWeight.Normal
+    val st = if (w > 0) androidx.compose.ui.text.TextStyle(brush = Brush.horizontalGradient(.84f to c, 1f to c.copy(alpha = 0f), startX = 0f, endX = w.toFloat()),
+            fontFamily = Inter, fontSize = font.sp, fontWeight = fw)
+        else androidx.compose.ui.text.TextStyle(color = c, fontFamily = Inter, fontSize = font.sp, fontWeight = fw)
     androidx.compose.material3.Text(text, style = st, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
         modifier = modifier.onSizeChanged { w = it.width })
 }

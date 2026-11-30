@@ -1417,11 +1417,11 @@ fun TvSideEpg(ch: Channel?) {
 
 /** One line only, fixed size: at most ~15 characters fully visible, the rest fades into the background (never wraps, no "…"). */
 @Composable
-fun FadeTitle(text: String, size: androidx.compose.ui.unit.TextUnit) {
+fun FadeTitle(text: String, fs: androidx.compose.ui.unit.TextUnit) {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val style = androidx.compose.ui.text.TextStyle(fontFamily = Inter, fontSize = size, fontWeight = FontWeight.SemiBold, color = Color.White)
+    val style = androidx.compose.ui.text.TextStyle(fontFamily = Inter, fontSize = fs, fontWeight = FontWeight.SemiBold, color = Color.White)
     val dens = androidx.compose.ui.platform.LocalDensity.current
-    val limitPx = remember(text, size) {
+    val limitPx = remember(text, fs) {
         val it = java.text.BreakIterator.getCharacterInstance(); it.setText(text)
         var cut = 0; var n = 0
         while (n < 15) { val nx = it.next(); if (nx == java.text.BreakIterator.DONE) { cut = text.length; break }; cut = nx; n++ }
@@ -1429,7 +1429,7 @@ fun FadeTitle(text: String, size: androidx.compose.ui.unit.TextUnit) {
     }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
         val maxPx = with(dens) { maxWidth.toPx() }
-        val fullPx = remember(text, size) { measurer.measure(text, style, maxLines = 1, softWrap = false).size.width.toFloat() }
+        val fullPx = remember(text, fs) { measurer.measure(text, style, maxLines = 1, softWrap = false).size.width.toFloat() }
         val fades = fullPx > maxPx || limitPx < fullPx
         val boxPx = if (fades) minOf(maxPx, limitPx + with(dens) { 48.dp.toPx() }) else fullPx
         androidx.compose.material3.Text(text, style = style, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
