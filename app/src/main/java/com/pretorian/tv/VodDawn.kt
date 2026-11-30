@@ -99,6 +99,15 @@ object VodMatch {
             kotlinx.coroutines.delay(4_000)
         }
     }
+    /** 3.0.2.3: the films of every streaming service, matched the same way (Movies › Streaming opens at once) */
+    suspend fun prefetchMovieServices(p: Playlist) {
+        for (s in MOVIE_SERVICES) {
+            UserIdle.await()
+            if (Work.playing() || Import.busy()) return
+            try { match(p, false, "msvc:" + s.name, Tmdb.providerMovies(s.providers)) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) {}  // i18n-ignore
+            kotlinx.coroutines.delay(3_000)
+        }
+    }
     private val mem = java.util.concurrent.ConcurrentHashMap<String, List<VItem>>()
     suspend fun match(p: Playlist, series: Boolean, key: String, hits: List<Tmdb.Hit>): List<VItem> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { matchNow(p, series, key, hits) }
     private suspend fun matchNow(p: Playlist, series: Boolean, key: String, hits: List<Tmdb.Hit>): List<VItem> {
@@ -106,8 +115,8 @@ object VodMatch {
         mem[ck]?.let { return it }
         // 3.0.2.3 (Strong report: 1590 database searches in 6 min): a match is kept on the box for a day, so a restart
         // does not search the whole catalogue again for every streaming service
-        val disk = "vm_" + ck.hashCode()  // i18n-ignore
-        try { val o = org.json.JSONObject(Prefs.str(disk, "{}"))
+        val disk = DiskKv.file("vm_" + ck.hashCode())  // i18n-ignore
+        try { val o = org.json.JSONObject(DiskKv.read(disk) ?: "{}")
             if (System.currentTimeMillis() - o.optLong("at") < 86_400_000L && o.optString("pl") == p.id) {
                 val a = o.getJSONArray("l")
                 val l = (0 until a.length()).map { i -> val x = a.getJSONObject(i)
@@ -118,18 +127,21 @@ object VodMatch {
         // 3.0.2.2: only make sure the catalogue is there — never read the whole of it (that was the Movies / movie page stall)
         try { CatalogDb.prepare(p, kind) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) {}
         val out = LinkedHashMap<String, VItem>()
-        run {
-            hits.forEach { h ->
-                val want = setOf(Sports.norm(h.title), Sports.norm(h.original)).filter { it.isNotBlank() }
-                val words = Sports.norm(h.title).split(' ').filter { it.length >= 2 }.take(3).ifEmpty { listOf(Sports.norm(h.title)) }
-                CatalogDb.search(listOf(p.id), kind, words, 40).forEach { r ->
-                    val (t0, y) = cleanTitle(r.n)
-                    // "Show (AU)", "Show (US)" in the playlist are the same show; a series' year is the year of its latest season, so it is not compared
-                    val t = t0.replace(COUNTRY_TAG, "")
-                    val yOk = series || y == null || h.year == null || kotlin.math.abs((y.toIntOrNull() ?: 0) - (h.year.toIntOrNull() ?: 0)) <= 1
-                    if ((Sports.norm(t) in want || Sports.norm(t0) in want) && yOk && out.values.none { it.id == r.id }) out[h.id.toString() + "|" + r.id] =
-                        VItem(r.id, r.n, h.poster ?: r.i, r.r, r.u, series, p.id)
-                }
+        // 3.0.2.3 (speed): one database pass for all titles (each title's most telling word), then the exact check in memory
+        val prepared = hits.map { h ->
+            val want = setOf(Sports.norm(h.title), Sports.norm(h.original)).filter { it.isNotBlank() }
+            val words = Sports.norm(h.title).split(' ').filter { it.length >= 2 }.take(3).ifEmpty { listOf(Sports.norm(h.title)) }
+            Triple(h, want, words)
+        }
+        val pool = CatalogDb.searchAny(listOf(p.id), kind, prepared.map { (_, _, w) -> w.maxByOrNull { it.length } ?: "" }.filter { it.isNotBlank() })
+        prepared.forEach { (h, want, words) ->
+            pool.asSequence().filter { r -> words.all { w -> r.k.contains(w) } }.take(40).forEach { r ->
+                val (t0, y) = cleanTitle(r.n)
+                // "Show (AU)", "Show (US)" in the playlist are the same show; a series' year is the year of its latest season, so it is not compared
+                val t = t0.replace(COUNTRY_TAG, "")
+                val yOk = series || y == null || h.year == null || kotlin.math.abs((y.toIntOrNull() ?: 0) - (h.year.toIntOrNull() ?: 0)) <= 1
+                if ((Sports.norm(t) in want || Sports.norm(t0) in want) && yOk && out.values.none { it.id == r.id }) out[h.id.toString() + "|" + r.id] =
+                    VItem(r.id, r.n, h.poster ?: r.i, r.r, r.u, series, p.id)
             }
         }
         // one entry per TMDB title (the playlist may have the same film twice, e.g. in two languages)
@@ -137,7 +149,7 @@ object VodMatch {
         mem[ck] = list
         if (hits.isNotEmpty() && !key.startsWith("sim:")) try { val a = org.json.JSONArray()
             list.take(400).forEach { v -> a.put(org.json.JSONObject().put("id", v.id).put("n", v.name).put("i", v.image ?: "").put("r", v.rating ?: "").put("u", v.url)) }
-            Prefs.put(disk, org.json.JSONObject().put("at", System.currentTimeMillis()).put("pl", p.id).put("l", a).toString()) } catch (_: Exception) {}
+            DiskKv.write(disk, org.json.JSONObject().put("at", System.currentTimeMillis()).put("pl", p.id).put("l", a).toString()) } catch (_: Exception) {}
         return list
     }
 }
@@ -154,13 +166,20 @@ private sealed class VL {
     data class Gallery(val id: String, val title: String, val icon: Int) : VL()
     object Streaming : VL()
     data class Svc(val s: Service) : VL()
-    val key get() = when (this) { Menu -> "m"; is Gallery -> "g:$id"; Streaming -> "st"; is Svc -> "sv:" + s.name }
+    /** 3.0.2.3: Movies › Streaming, Top rated, Collections / Franchises, Because you watched */
+    data class Pane(val kind: String, val title: String) : VL()
+    val key get() = when (this) { Menu -> "m"; is Gallery -> "g:$id"; Streaming -> "st"; is Svc -> "sv:" + s.name; is Pane -> "pn:$kind" }
 }
 
 const val VG_CONT = "__continue__"
 const val VG_NEW = "__new__"
 const val VG_MY = "__mylist__"
 const val VG_CINEMA = "__cinema__"
+const val VG_NEWEP = "__newep__"
+private const val PN_STREAM = "mstream"  // i18n-ignore
+private const val PN_TOP = "top"  // i18n-ignore
+private const val PN_FR = "fr"  // i18n-ignore
+private const val PN_BEC = "bec"  // i18n-ignore
 
 @Composable
 fun DawnVod(nav: Nav, series: Boolean) {
@@ -187,7 +206,7 @@ fun DawnVod(nav: Nav, series: Boolean) {
     var cats by remember { mutableStateOf(emptyList<Category>()) }
     var rev by remember { mutableStateOf(0) }
     LaunchedEffect(top) {
-        Dawn.crumb = when (top) { VL.Menu -> ""; is VL.Gallery -> top.title; VL.Streaming -> "Streaming"; is VL.Svc -> top.s.name }
+        Dawn.crumb = when (top) { VL.Menu -> ""; is VL.Gallery -> top.title; VL.Streaming -> "Streaming"; is VL.Svc -> top.s.name; is VL.Pane -> top.title }
     }
     DisposableEffect(Unit) { onDispose { Dawn.crumb = "" } }
     Box(Modifier.fillMaxSize().padding(start = 34.dp, end = 38.dp, top = 6.dp, bottom = 8.dp)) {
@@ -202,6 +221,7 @@ fun DawnVod(nav: Nav, series: Boolean) {
                     // spec 13: rows on the left, the focused category on the right, one button, the module's own illustration
                     val myCount = remember(MyList.rev) { MyList.items(kind).size }
                     val newAll = remember(NewContent.rev) { NewContent.count(kind) }
+                    val newEp = remember(Follow.rev) { if (series) Follow.fresh().size else 0 }
                     fun plus(n: Int) = if (n > 0) trf("+%s novih", n) else null
                     // FIX 1: "U kinima" only when at least one current cinema film is in the playlist
                     val cinemaN by produceState<Int?>(null, p.id) { value = if (series) 0 else runCatching { VodMatch.match(p, false, "cinema", Tmdb.nowPlaying()).size }.getOrDefault(0) }
@@ -210,9 +230,16 @@ fun DawnVod(nav: Nav, series: Boolean) {
                         BrowseRow("find", tr(if (series) "Traži serije" else "Traži filmove"), R.drawable.lc_search, direct = true) { openScopedSearch(nav, if (series) "series" else "vod") },
                         BrowseRow("cont", tr("Nastavi gledati"), R.drawable.lc_play) { stack.add(VL.Gallery(VG_CONT, tr("Nastavi gledati"), R.drawable.lc_play)) },
                         BrowseRow("new", tr("Nedavno dodano"), R.drawable.lc_clock, badge = plus(newAll), onLong = { clearNew = true }) { stack.add(VL.Gallery(VG_NEW, tr("Nedavno dodano"), R.drawable.lc_clock)) },
+                        // 3.0.2.3 (owner): Series › New episodes of the series you follow
+                        if (series) BrowseRow("newep", tr("Nove epizode"), R.drawable.lc_bell, badge = newEp.takeIf { it > 0 }?.let { trf("+%s novih", it) }) { stack.add(VL.Gallery(VG_NEWEP, tr("Nove epizode"), R.drawable.lc_bell)) } else null,
                         if (series) BrowseRow("stream", tr("Streaming"), R.drawable.lc_tv) { stack.add(VL.Streaming) }
                         else if ((cinemaN ?: 0) == 0) null
                         else BrowseRow("cinema", tr("U kinima"), R.drawable.lc_film) { stack.add(VL.Gallery(VG_CINEMA, tr("U kinima"), R.drawable.lc_film)) },
+                        // 3.0.2.3 (owner): Movies › Streaming — films only, by service
+                        if (series) null else BrowseRow("mstream", tr("Streaming"), R.drawable.lc_tv) { stack.add(VL.Pane(PN_STREAM, tr("Streaming"))) },
+                        BrowseRow("top", tr("Najbolje ocijenjeno"), R.drawable.lc_star) { stack.add(VL.Pane(PN_TOP, tr("Najbolje ocijenjeno"))) },
+                        BrowseRow("fr", tr(if (series) "Franšize" else "Kolekcije"), R.drawable.lc_layers) { stack.add(VL.Pane(PN_FR, tr(if (series) "Franšize" else "Kolekcije"))) },
+                        BrowseRow("bec", tr("Zato što si gledao"), R.drawable.lc_sparkles) { stack.add(VL.Pane(PN_BEC, tr("Zato što si gledao"))) },
                         BrowseRow("my", tr("Moja lista"), R.drawable.lc_bookmark, count = myCount.takeIf { it > 0 }?.toString()) { stack.add(VL.Gallery(VG_MY, tr("Moja lista"), R.drawable.lc_bookmark)) },
                     )
                     val provider = ((groups as? Load.Ok)?.value ?: emptyList()).mapIndexed { i, g ->
@@ -231,6 +258,11 @@ fun DawnVod(nav: Nav, series: Boolean) {
                                 "new" -> if (series) "Najnovije serije u tvojoj playlisti." else "Najnoviji filmovi u tvojoj playlisti."
                                 "cinema" -> "Filmovi koji su sada u kinima, a nalaze se u tvojoj playlisti."
                                 "stream" -> "Serije po streaming servisima, iz tvoje playliste."
+                                "mstream" -> "Filmovi po streaming servisima, iz tvoje playliste."
+                                "newep" -> "Serije koje pratiš, a imaju novu epizodu."
+                                "top" -> if (series) "Najbolje ocijenjene serije iz tvoje playliste, po ocjeni, godini i žanru." else "Najbolje ocijenjeni filmovi iz tvoje playliste, po ocjeni, godini i žanru."
+                                "fr" -> if (series) "Serije istog svijeta zajedno, npr. Star Trek, Marvel, NCIS." else "Filmske kolekcije redom, npr. Harry Potter, James Bond, Marvel."
+                                "bec" -> if (series) "Preporuke na osnovu serija koje si gledao." else "Preporuke na osnovu filmova koje si gledao."
                                 "my" -> "Naslovi koje si sačuvao za kasnije."
                                 else -> if (series) "Pregledaj serije u ovoj kategoriji." else "Pregledaj filmove u ovoj kategoriji."
                             }
@@ -239,6 +271,12 @@ fun DawnVod(nav: Nav, series: Boolean) {
                         })
                 }
                 is VL.Gallery -> VodGalleryLevel(p, series, top, mem, nav)
+                is VL.Pane -> when (top.kind) {
+                    PN_STREAM -> MovieStreamingPane(p, mem, nav)
+                    PN_TOP -> TopRatedPane(p, series, mem, nav)
+                    PN_FR -> FranchisePane(p, series, mem, nav)
+                    else -> BecausePane(p, series, mem, nav)
+                }
                 VL.Streaming -> StreamingTwoPane(p, mem, nav)
                 is VL.Svc -> {
                     val items by load(top.s.name) { VodMatch.match(p, true, "svc:" + top.s.name, (Tmdb.network(top.s.networks) + Tmdb.provider(top.s.providers)).distinctBy { it.id }) }
@@ -271,14 +309,16 @@ private fun VodGalleryLevel(p: Playlist, series: Boolean, g: VL.Gallery, mem: Ha
             VG_NEW -> NewContent.items(p.id, kind).map { o -> VItem(o.str("id"), o.str("n"), o.str("i").orNullIfBlank(), o.str("r").orNullIfBlank(), o.str("u"), series, p.id) }
             VG_MY -> MyList.items(kind).map { o -> VItem(o.str("id"), o.str("n"), o.str("i").orNullIfBlank(), null, o.str("u"), series, o.str("p").ifBlank { p.id }) }
             VG_CINEMA -> VodMatch.match(p, false, "cinema", Tmdb.nowPlaying())
+            VG_NEWEP -> Follow.fresh().map { f -> VItem(f.id, f.name, f.cover, null, "", true, f.pid) }
             else -> if (series) Repo.series(p, g.id).map { VItem(it.id, it.name, it.cover, it.rating, "", true, p.id) }
                     else Repo.movies(p, g.id).map { VItem(it.id, it.name, it.poster, it.rating, it.url, false, p.id) }
         }
     }
-    LaunchedEffect(g.id) { if (g.id != VG_NEW && g.id != VG_MY && g.id != VG_CINEMA) (items as? Load.Ok)?.value?.forEach { VodMemory.catOf[it.id] = g.title } }
+    LaunchedEffect(g.id) { if (g.id != VG_NEW && g.id != VG_MY && g.id != VG_CINEMA && g.id != VG_NEWEP) (items as? Load.Ok)?.value?.forEach { VodMemory.catOf[it.id] = g.title } }
     VodGalleryBody(g.title, g.icon, items, mem, g.key, nav, my = g.id == VG_MY, empty = when (g.id) {
         VG_MY -> "Lista je prazna. U detaljima filma ili serije izaberi „Dodaj na moju listu“."
         VG_NEW -> "Ništa novo od zadnjeg ažuriranja playliste"
+        VG_NEWEP -> "Nema novih epizoda u serijama koje gledaš."
         VG_CINEMA -> if (!Tmdb.enabled()) "Ova lista trenutno nije dostupna" else "Nijedan film iz kina trenutno nije u tvojoj playlisti"
         else -> "Kategorija je prazna"
     })
@@ -611,7 +651,7 @@ private fun StreamingTwoPane(p: Playlist, mem: HashMap<String, Int>, nav: Nav) {
 }
 
 @Composable
-private fun ServiceLogo(s: Service, d: androidx.compose.ui.unit.Dp) {
+internal fun ServiceLogo(s: Service, d: androidx.compose.ui.unit.Dp) {
     val logo by produceState<String?>(null, s.networks) { value = try { Tmdb.providerLogo(s.providers) ?: Tmdb.networkLogo(s.networks) } catch (_: Exception) { null } }
     if (logo != null) coil.compose.AsyncImage(model = logo, contentDescription = s.name, contentScale = ContentScale.Fit, modifier = Modifier.size(d * 1.25f, d))
     else Ico(R.drawable.lc_tv, d * .8f, Rot.Text)
@@ -619,7 +659,7 @@ private fun ServiceLogo(s: Service, d: androidx.compose.ui.unit.Dp) {
 
 /** The category the title was opened from (for the breadcrumb of the movie / series view). */
 fun vodCrumb(series: Boolean): String? = when (val t = VodMemory.stack[if (series) "series" else "vod"]?.lastOrNull()) {
-    is VL.Gallery -> t.title; is VL.Svc -> t.s.name; VL.Streaming -> "Streaming"; else -> null
+    is VL.Gallery -> t.title; is VL.Svc -> t.s.name; VL.Streaming -> "Streaming"; is VL.Pane -> t.title; else -> null
 }
 
 

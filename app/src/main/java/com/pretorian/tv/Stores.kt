@@ -206,6 +206,9 @@ object Watch {
 
     /** started and not finished, plus "next episode" entries, newest first — only from playlists that are switched on.
      *  A switched-off playlist keeps its entries: they come back when it is switched on again. */
+    /** 3.0.2.3: everything watched or started, newest first (Because you watched) */
+    fun history(ctx: Context): List<Progress> = synchronized(this) { all(ctx).values.sortedByDescending { it.ts } }
+
     fun continueList(ctx: Context): List<Progress> {
         val on = Store.actives(ctx).map { it.id }.toSet()
         if (on.isEmpty()) return emptyList()

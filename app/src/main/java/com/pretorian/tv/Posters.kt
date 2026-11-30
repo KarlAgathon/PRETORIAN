@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -40,13 +41,17 @@ object PosterFix {
 
     private fun load() {
         if (loaded) return; loaded = true
-        try { val o = JSONObject(Prefs.str(PREF, "{}")); o.keys().forEach { k -> mem[k] = o.optString(k) } } catch (_: Exception) {}
+        try { val o = JSONObject(DiskKv.read(DiskKv.file(PREF)) ?: "{}"); o.keys().forEach { k -> mem[k] = o.optString(k) } } catch (_: Exception) {}
     }
+    @Volatile private var dirty = false
+    /** written at most every 10 s (a page of 20 posters is one write, not 20) — a file in the cache, not the settings */
     private fun save() {
-        val o = JSONObject()
-        // keep the newest 3000 (insertion order is not kept by the map; any 3000 is fine — it is only a cache)
-        mem.entries.take(3000).forEach { o.put(it.key, it.value) }
-        Prefs.put(PREF, o.toString())
+        if (dirty) return; dirty = true
+        kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+            kotlinx.coroutines.delay(10_000); dirty = false
+            val o = JSONObject(); mem.entries.take(3000).forEach { o.put(it.key, it.value) }
+            DiskKv.write(DiskKv.file(PREF), o.toString())
+        }
     }
     private fun key(name: String, series: Boolean): String { val (t, y) = cleanTitle(name); return (if (series) "s|" else "m|") + FreeMeta.key(t) + "|" + (y ?: "") }
 
@@ -103,4 +108,13 @@ fun SmartPoster(it: VItem, modifier: Modifier) {
         if (fixing) LaunchedEffect(Unit) { PosterFix.find(it.name, it.series)?.let { f -> url = f }; fixing = false }
         if (url.isNullOrBlank() && !fixing) T(cleanTitle(it.name).first, 13.sp, C.Text, FontWeight.SemiBold, maxLines = 3, modifier = Modifier.align(Alignment.Center).padding(8.dp))
     }
+}
+
+/** 3.0.2.3 (speed): bigger caches live in small files in the app's cache folder, never in the settings file
+ *  (Android rewrites the whole settings file on every change and keeps it all in memory) */
+object DiskKv {
+    fun file(name: String): java.io.File? = Repo.diskDir?.resolve("kv")?.also { it.mkdirs() }?.resolve(name.replace(Regex("[^A-Za-z0-9_.-]"), "_"))
+    fun read(f: java.io.File?): String? = try { f?.takeIf { it.isFile }?.readText() } catch (_: Exception) { null }
+    fun write(f: java.io.File?, text: String) { if (f == null) return
+        try { val tmp = java.io.File(f.path + ".tmp"); tmp.writeText(text); tmp.renameTo(f) } catch (_: Exception) {} }
 }

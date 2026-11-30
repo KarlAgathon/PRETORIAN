@@ -306,6 +306,11 @@ fun PretorianApp() {
         if (!Perf.lite) try { Sports.guide(ctx, Store.actives(ctx)) } catch (_: Exception) {}
         // owner 30.11.: the streaming services' series are matched in the background while the box is idle
         try { if (Tmdb.enabled()) Store.actives(ctx).firstOrNull()?.let { VodMatch.prefetchServices(it) } } catch (_: Exception) {}
+        // 3.0.2.3 (owner): Movies › Streaming and the collections / franchises are sorted the same way, quietly, step by step
+        try { if (Tmdb.enabled()) Store.actives(ctx).firstOrNull()?.let { p ->
+            VodMatch.prefetchMovieServices(p)
+            Franchise.prepare(p, false); Franchise.prepare(p, true)
+        } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) {}
         // owner 30.11.: today's matches of the chosen sports are fetched quietly once, so Sport never opens empty
         UserIdle.await()
         try { if (SportPrefs.sports().isNotEmpty() && System.currentTimeMillis() - SportCache.todayAt > 10 * 60_000L) { SportCache.today = Sports.day(0); SportCache.todayAt = System.currentTimeMillis() } } catch (_: Exception) {}

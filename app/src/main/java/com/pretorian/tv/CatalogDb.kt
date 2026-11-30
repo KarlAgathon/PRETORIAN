@@ -178,6 +178,38 @@ object CatalogDb {
         } }
     }
 
+    /** 3.0.2.3 (speed): ONE pass over the catalogue for many titles at once — a row is returned when its name contains
+     *  any of [patterns] (each the most telling word of one title). Matching 100 titles costs one scan instead of 100. */
+    fun searchAny(pls: List<String>, kind: String, patterns: List<String>, limit: Int = 6000): List<Row> {
+        val d = db() ?: return emptyList()
+        if (pls.isEmpty() || patterns.isEmpty()) return emptyList()
+        val out = ArrayList<Row>()
+        patterns.distinct().chunked(150).forEach { part ->
+            val where = StringBuilder("kind=? AND pl IN (" + pls.joinToString(",") { "?" } + ") AND (") // i18n-ignore
+            val args = ArrayList<String>().apply { add(kind); addAll(pls) }
+            part.forEachIndexed { i, w -> if (i > 0) where.append(" OR "); where.append("COALESCE(k, lower(n)) LIKE ?"); args += "%" + w.replace("%", "").replace("_", "") + "%" } // i18n-ignore
+            where.append(")")
+            DiagII.timed("search", { it.size.toLong() }) { d.rawQuery("SELECT pl, id, c, n, i, r, u, k FROM items WHERE $where LIMIT $limit", args.toTypedArray()).use { c -> // i18n-ignore
+                val l = ArrayList<Row>()
+                while (c.moveToNext()) l += Row(c.getString(0) ?: "", c.getString(1) ?: "", c.getString(2) ?: "", c.getString(3) ?: "",
+                    c.getString(4)?.ifBlank { null }, c.getString(5)?.ifBlank { null }, c.getString(6) ?: "", c.getString(7) ?: (c.getString(3) ?: "").lowercase())
+                l
+            } }.let { out += it }
+        }
+        return out.distinctBy { it.pl + "|" + it.id }
+    }
+
+    /** 3.0.2.3: the best-rated titles of a playlist by the provider's own rating (Top rated without a TMDB key) */
+    fun topRated(pl: String, kind: String, min: Double, limit: Int = 400): List<Row> = try {
+        db()?.rawQuery("SELECT pl, id, c, n, i, r, u, k FROM items WHERE pl=? AND kind=? AND CAST(r AS REAL) >= ? AND CAST(r AS REAL) <= 10 ORDER BY CAST(r AS REAL) DESC LIMIT $limit", // i18n-ignore
+            arrayOf(pl, kind, min.toString()))?.use { c ->
+            val l = ArrayList<Row>()
+            while (c.moveToNext()) l += Row(c.getString(0) ?: "", c.getString(1) ?: "", c.getString(2) ?: "", c.getString(3) ?: "",
+                c.getString(4)?.ifBlank { null }, c.getString(5)?.ifBlank { null }, c.getString(6) ?: "", c.getString(7) ?: (c.getString(3) ?: "").lowercase())
+            l
+        } ?: emptyList()
+    } catch (e: Throwable) { DiagII.dbError("top rated", e); emptyList() }  // i18n-ignore
+
     /** the newest titles of a playlist: the provider gives no reliable "added" date in the catalog, so the
      *  documented fallback is the highest stream id first (Xtream gives new titles ever higher ids) */
     fun newest(pl: String, kind: String, limit: Int): List<Row> = try {

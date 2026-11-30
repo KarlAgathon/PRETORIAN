@@ -262,8 +262,8 @@ fun Rotor(
                     }
                     true
                 }
-                AKey.KEYCODE_DPAD_RIGHT -> if (down) (onRight?.invoke() == true || (sideScroll.maxValue > 0 && side != null).also { if (it) inSide = true })
-                    else (onRight != null || (sideScroll.maxValue > 0 && side != null))
+                AKey.KEYCODE_DPAD_RIGHT -> if (down) (onRight?.invoke() == true || (sideScroll.canMore() && side != null).also { if (it) inSide = true })
+                    else (onRight != null || (sideScroll.canMore() && side != null))
                 AKey.KEYCODE_DPAD_LEFT -> if (down) onLeft?.invoke() == true else onLeft != null
                 else -> false
             }
@@ -365,7 +365,7 @@ fun Rotor(
 
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.SideMore(sc: androidx.compose.foundation.ScrollState, inSide: Boolean) {
-    if (!inSide && sc.maxValue > 0 && sc.value < sc.maxValue)
+    if (!inSide && sc.canMore() && sc.value < sc.maxValue)
         T("▶ " + tr("više") + "  ▼", 13.sp, Rot.Soft, modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp))  // i18n-ignore
 }
 
@@ -736,3 +736,7 @@ class Rearrange {
         true
     }
 }
+
+/** 3.0.2.3: a panel that never attached the scroll reports Int.MAX_VALUE — that is "nothing to scroll", not "more below"
+ *  (the "▶ more ▼" sign stood under panels with nothing more, e.g. Movies › In cinemas) */
+fun androidx.compose.foundation.ScrollState.canMore(): Boolean = maxValue in 1 until Int.MAX_VALUE

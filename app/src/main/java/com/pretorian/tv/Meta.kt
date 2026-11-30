@@ -153,7 +153,8 @@ object Tmdb {
     suspend fun list(path: String, query: String, pages: Int, tv: Boolean): List<Hit> = withContext(Dispatchers.IO) {
         if (!enabled()) return@withContext emptyList()
         val ck = "tmdbl_" + (path + "?" + query).hashCode()
-        val saved = Prefs.str(ck)
+        // 3.0.2.3 (speed): TMDB lists live in small cache files, not in the settings file
+        val saved = DiskKv.read(DiskKv.file(ck)) ?: Prefs.str(ck)
         if (saved.isNotBlank()) try {
             val o = JSONObject(saved)
             if (System.currentTimeMillis() - o.optLong("at") < 12 * 3600_000L) {
@@ -174,7 +175,8 @@ object Tmdb {
             if (pg >= r.optInt("total_pages", 1)) break
         }
         val a = JSONArray(); out.forEach { a.put(JSONObject().put("id", it.id).put("t", it.title).put("o", it.original).put("y", it.year ?: "").put("p", it.poster ?: "")) }
-        Prefs.put(ck, JSONObject().put("at", System.currentTimeMillis()).put("h", a).toString())
+        DiskKv.write(DiskKv.file(ck), JSONObject().put("at", System.currentTimeMillis()).put("h", a).toString())
+        if (Prefs.str(ck).isNotEmpty()) Prefs.remove(ck)
         out
     }
 
@@ -209,6 +211,64 @@ object Tmdb {
         return list("/discover/tv", "language=en-US&sort_by=popularity.desc&watch_region=$cc&with_watch_providers=$ids", 5, tv = true)
             .ifEmpty { list("/discover/tv", "language=en-US&sort_by=popularity.desc&watch_region=US&with_watch_providers=$ids", 5, tv = true) }
     }
+    /** 3.0.2.3: films a streaming service offers in this country (flat-rate), most popular first; US list when this country has none */
+    suspend fun providerMovies(ids: String): List<Hit> {
+        if (ids.isBlank()) return emptyList()
+        val cc = java.util.Locale.getDefault().country.ifBlank { "DE" }
+        val q = "language=en-US&sort_by=popularity.desc&with_watch_monetization_types=flatrate&with_watch_providers=$ids"  // i18n-ignore
+        return list("/discover/movie", "$q&watch_region=$cc", 5, tv = false).ifEmpty { list("/discover/movie", "$q&watch_region=US", 5, tv = false) }  // i18n-ignore
+    }
+    /** 3.0.2.3: the best-rated titles (enough votes), optionally of one genre and a range of years */
+    suspend fun topRated(tv: Boolean, minVote: Int, fromYear: Int?, toYear: Int?, genre: Int?): List<Hit> {
+        val dateKey = if (tv) "first_air_date" else "primary_release_date"  // i18n-ignore
+        var q = "language=en-US&sort_by=vote_average.desc&vote_count.gte=${if (tv) 250 else 600}&vote_average.gte=$minVote"  // i18n-ignore
+        fromYear?.let { q += "&$dateKey.gte=$it-01-01" }; toYear?.let { q += "&$dateKey.lte=$it-12-31" }  // i18n-ignore
+        genre?.let { q += "&with_genres=$it" }  // i18n-ignore
+        return list(if (tv) "/discover/tv" else "/discover/movie", q, 5, tv)  // i18n-ignore
+    }
+    /** 3.0.2.3: recommendations for a series (like [similar] for films) */
+    suspend fun similarTv(rawTitle: String): List<Hit> {
+        val m = find(rawTitle, tv = true) ?: return emptyList()
+        if (m.tmdbId <= 0) return emptyList()
+        return list("/tv/${m.tmdbId}/recommendations", "language=en-US", 2, tv = true).ifEmpty { list("/tv/${m.tmdbId}/similar", "language=en-US", 1, tv = true) }  // i18n-ignore
+    }
+    /** 3.0.2.3: one film collection (Harry Potter, James Bond…) found by name, its films in release order; kept 7 days */
+    suspend fun collection(name: String): List<Hit> = withContext(Dispatchers.IO) {
+        if (!enabled()) return@withContext emptyList()
+        val f = DiskKv.file("col_" + FreeMeta.key(name))  // i18n-ignore
+        try { val o = JSONObject(DiskKv.read(f) ?: "{}"); if (System.currentTimeMillis() - o.optLong("at") < 7 * 86_400_000L) return@withContext hitsOf(o.getJSONArray("h")) } catch (_: Exception) {}
+        val want = FreeMeta.key(name)
+        val res = get("/search/collection", "query=" + Net.enc(name) + "&language=en-US").optJSONArray("results") ?: return@withContext emptyList()  // i18n-ignore
+        val c = (0 until minOf(res.length(), 6)).mapNotNull { res.optJSONObject(it) }.firstOrNull { FreeMeta.key(it.str("name")).startsWith(want) } ?: return@withContext emptyList()
+        val parts = get("/collection/" + c.optInt("id"), "language=en-US").optJSONArray("parts") ?: return@withContext emptyList()  // i18n-ignore
+        val out = (0 until parts.length()).mapNotNull { parts.optJSONObject(it) }.filter { it.str("release_date").isNotBlank() }
+            .sortedBy { it.str("release_date") }
+            .map { x -> Hit(x.optInt("id"), x.str("title"), x.str("original_title"), x.str("release_date").take(4).orNullIfBlank(), x.str("poster_path").orNullIfBlank()?.let { IMG + "w342" + it }) }
+        DiskKv.write(f, JSONObject().put("at", System.currentTimeMillis()).put("h", hitsJson(out)).toString())
+        out
+    }
+    /** 3.0.2.3: series of a franchise — every name in [names] searched, only shows whose title contains that name; by first year */
+    suspend fun franchiseTv(key: String, names: List<String>): List<Hit> = withContext(Dispatchers.IO) {
+        if (!enabled()) return@withContext emptyList()
+        val f = DiskKv.file("frtv_" + FreeMeta.key(key))  // i18n-ignore
+        try { val o = JSONObject(DiskKv.read(f) ?: "{}"); if (System.currentTimeMillis() - o.optLong("at") < 7 * 86_400_000L) return@withContext hitsOf(o.getJSONArray("h")) } catch (_: Exception) {}
+        val out = LinkedHashMap<Int, Hit>()
+        names.forEach { n ->
+            val a = try { get("/search/tv", "query=" + Net.enc(n) + "&language=en-US").optJSONArray("results") } catch (_: Exception) { null } ?: return@forEach  // i18n-ignore
+            val w = FreeMeta.key(n)
+            (0 until minOf(a.length(), 20)).mapNotNull { a.optJSONObject(it) }.filter { FreeMeta.key(it.str("name")).contains(w) && it.optInt("vote_count") >= 5 }.forEach { x ->
+                out.putIfAbsent(x.optInt("id"), Hit(x.optInt("id"), x.str("name"), x.str("original_name"), x.str("first_air_date").take(4).orNullIfBlank(), x.str("poster_path").orNullIfBlank()?.let { IMG + "w342" + it }))
+            }
+        }
+        val l = out.values.sortedBy { it.year ?: "9999" }
+        DiskKv.write(f, JSONObject().put("at", System.currentTimeMillis()).put("h", hitsJson(l)).toString())
+        l
+    }
+    /** 3.0.2.3: the films of one studio (Marvel Studios = 420) in release order */
+    suspend fun companyMovies(id: Int): List<Hit> = list("/discover/movie", "language=en-US&sort_by=primary_release_date.asc&with_companies=$id&vote_count.gte=200", 4, tv = false)  // i18n-ignore
+    private fun hitsJson(l: List<Hit>) = JSONArray().also { a -> l.forEach { a.put(JSONObject().put("id", it.id).put("t", it.title).put("o", it.original).put("y", it.year ?: "").put("p", it.poster ?: "")) } }
+    private fun hitsOf(a: JSONArray) = (0 until a.length()).map { val x = a.getJSONObject(it); Hit(x.optInt("id"), x.str("t"), x.str("o"), x.str("y").orNullIfBlank(), x.str("p").orNullIfBlank()) }
+
     /** the network's own logo from TMDB (kept on the box); null when TMDB has none — then only the name is shown */
     suspend fun networkLogo(ids: String): String? = withContext(Dispatchers.IO) {
         val id = ids.substringBefore("%7C").substringBefore("|")
