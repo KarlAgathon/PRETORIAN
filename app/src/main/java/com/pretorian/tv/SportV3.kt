@@ -117,10 +117,32 @@ object SportPrefs {
         val favL = favs().filter { it.sport in sp }.map { it.league }.toSet()
         val favC = favs().mapNotNull { it.id.removePrefix("cc:").takeIf { _ -> it.id.startsWith("cc:") } }.toSet()
         val nat = nations().any { it.sport in sp } || favC.isNotEmpty() || favs().any { it.league in NATIONAL }
+        val home = autoCountry()
         return Sports.LEAGUES.filter { it.sport in sp }.filter { l ->
+            (home != null && (countryOf(l.path) == home || (home in REGION_CC && l.abbr in Sports.REGION_LEAGUES))) ||
             l.abbr in Sports.BIG || l.abbr in comps || countryOf(l.path) in cs || countryOf(l.path) in favC || l.abbr in favL || (nat && l.abbr in NATIONAL)
         }
     }
+
+    /** owner 30.11.: nothing chosen in Settings › Sport (no country, competition, team or national team) → the competitions
+     *  of the country the box is in (by its time zone, else its language region) are added, so Sport is never empty.
+     *  Worked out on the box; nothing is sent anywhere. Any own choice switches this off. */
+    fun autoCountry(): String? {
+        if (countries().isNotEmpty() || comps().isNotEmpty() || favs().isNotEmpty() || nations().isNotEmpty()) return null
+        return homeCountry()
+    }
+    fun homeCountry(): String? {
+        val tz = java.util.TimeZone.getDefault().id
+        TZ_CC[tz]?.let { return it }
+        return Locale.getDefault().country.lowercase().takeIf { it.length == 2 }
+    }
+    private val TZ_CC = mapOf("Europe/Berlin" to ("de"), "Europe/Busingen" to ("de"), "Europe/Sarajevo" to ("ba"), "Europe/Belgrade" to ("rs"),  // i18n-ignore
+        "Europe/Zagreb" to ("hr"), "Europe/Vienna" to ("at"), "Europe/Zurich" to ("ch"), "Europe/London" to ("gb"), "Europe/Rome" to ("it"),  // i18n-ignore
+        "Europe/Madrid" to ("es"), "Europe/Paris" to ("fr"), "Europe/Istanbul" to ("tr"), "Europe/Amsterdam" to ("nl"), "Europe/Lisbon" to ("pt"),  // i18n-ignore
+        "Europe/Ljubljana" to ("si"), "Europe/Podgorica" to ("me"), "Europe/Skopje" to ("mk"), "America/New_York" to ("us"), "America/Chicago" to ("us"),  // i18n-ignore
+        "America/Denver" to ("us"), "America/Los_Angeles" to ("us"))  // i18n-ignore
+    /** the region where the ex-Yugoslav leagues all count as "home" */
+    private val REGION_CC = setOf(("ba"), ("rs"), ("hr"), ("me"), ("si"), ("mk"))  // i18n-ignore
 
     /** Strict order on the dashboard (owner's rule): 0 favourites · 1 followed matches · 2 national teams · 3 competitions ·
      *  4 countries · 5 everything else. A preference, never an exclusion. */
@@ -136,6 +158,7 @@ object SportPrefs {
         if (nations().any { n -> n.sport == e.sport && (n.id in ids || nameKey(n.name) in names) }) return 2
         if (e.leagueAbbr in comps()) return 3
         if (countries().any { c -> e.country == c || countryKey(c) in names }) return 4
+        if (autoCountry()?.let { it == e.country || countryOf(Sports.LEAGUES.firstOrNull { l -> e.id.startsWith(l.path + "/") }?.path ?: "") == it } == true) return 4
         return 5
     }
     /** "Bosnia-Herzegovina" and "Bosnia and Herzegovina" are the same team */

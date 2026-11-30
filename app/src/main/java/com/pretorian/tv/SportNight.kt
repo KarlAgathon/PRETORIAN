@@ -130,14 +130,17 @@ fun rememberSportFeed(): SportFeed {
     }
     val list = remember(all, matched, SportPrefs.rev, MatchFollow.rev) {
         val byId = matched.associateBy { it.id }
-        all.map { e -> val m = byId[e.id]; if (m == null || m.start != e.start) e else e.copy(channels = m.channels, ai = m.ai, maybe = m.maybe) }
+        // 3.0.2.5 (owner: "no live matches" while sport ran on his channels): a match your TV guide shows on air now is
+        // listed under Live too ("On your channels", no score — the guide has none)
+        val onAir = matched.filter { it.fromGuide && it.onAir && !it.replay && it.channels.isNotEmpty() }
+        (all.map { e -> val m = byId[e.id]; if (m == null || m.start != e.start) e else e.copy(channels = m.channels, ai = m.ai, maybe = m.maybe) } + onAir)
             .sortedWith(compareBy({ SportPrefs.tier(it) }, { if (it.live) 0 else if (it.state == "pre") 1 else 2 }, { if (it.state == "post") -it.start else it.start }))
     }
     return SportFeed(list, loading, sports.isEmpty(), favNext.second, at)
 }
 
 private fun sportFilter(list: List<SportEvent>, cat: String, bcOnly: Boolean): List<SportEvent> = when (cat) {
-    "live" -> list.filter { it.live && (!bcOnly || it.channels.isNotEmpty()) }
+    "live" -> list.filter { (it.live || it.onAir) && (!bcOnly || it.channels.isNotEmpty()) }.sortedBy { if (it.live) 0 else 1 }
     "soon" -> list.filter { it.state == "pre" }.sortedBy { it.start }
     "done" -> list.filter { it.over }.sortedByDescending { it.start }
     "my" -> list.filter { MatchFollow.has(it.id) }
@@ -251,7 +254,7 @@ fun StadiumBackground(modifier: Modifier) {
 private fun SportLanding(feed: SportFeed, nav: Nav) {
     val frs = remember { List(CATS.size + 2) { FocusRequester() } }
     LaunchedEffect(Unit) { delay(60); frs.getOrNull(SportNav.tile)?.tryFocus() }
-    val nLive = feed.list.count { it.live }
+    val nLive = feed.list.count { it.live || it.onAir }
     val nSoon = feed.list.count { it.state == "pre" }
     val nDone = feed.list.count { it.over }
     val nMy = feed.list.count { MatchFollow.has(it.id) }
@@ -478,6 +481,11 @@ private fun MatchStatus(e: SportEvent, big: Int) {
             LiveBadge(13)
             score?.let { T(it, big.sp, Color.White, FontWeight.Bold) }
             e.clock?.ifBlank { null }?.let { T(it, 15.sp, SN_SOFT) }
+        }
+        e.onAir -> {
+            Row(Modifier.clip(Rnd(6.dp)).background(Color(0xFF2F6FB0)).padding(horizontal = 9.dp, vertical = 2.dp)) { T(tr("NA TV"), 13.sp, Color.White, FontWeight.Bold) }
+            T(SimpleDateFormat("HH:mm", appLocale()).format(Date(e.start)), (big * .6f).toInt().sp, Color.White, FontWeight.SemiBold)  // i18n-ignore
+            e.channels.firstOrNull()?.let { T(it.name, 13.sp, SN_SOFT, maxLines = 1) }
         }
         e.over -> { T(tr("Kraj"), 14.sp, SN_SOFT); score?.let { T(it, big.sp, Color.White, FontWeight.Bold) } }
         e.stale -> { T(tr("Rezultat kasni"), 13.sp, SN_SOFT); score?.let { T(it, big.sp, Color.White, FontWeight.Bold) } }
