@@ -186,33 +186,60 @@ internal fun CuArchiveView(ch: Channel, mem: HashMap<String, Int>, key: String, 
     val list by load(ch.url) { if (p == null) emptyList() else cuArchive(p, ch) }
     @Suppress("UNUSED_VARIABLE") val wr = Watch.rev
     var pick by remember { mutableStateOf<EpgItem?>(null) }
-    Column(Modifier.fillMaxSize().padding(top = 8.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            ChannelLogo(ch.logo, ch.name)
-            T(ch.name, 26.sp, Color.White, FontWeight.Bold, modifier = Modifier.weight(1f))
-            T(trf("Arhiva: %s dana", ch.archive.coerceIn(1, 14)), 15.sp, Color(0xFF9AA3AF))
-        }
-        when (val s = list) {
-            is Load.Loading -> Loading("Učitavam arhivu…")
-            is Load.Err -> Message("Arhiva nije dostupna", s.message)
-            is Load.Ok -> {
-                val items = remember(s.value) { cuItems(p, ch, s.value, System.currentTimeMillis()) }
-                val days = remember(items) { cuDays(items) }
-                if (days.isEmpty()) { Message("Nema emisija u arhivi", null); return@Column }
-                var day by remember { mutableIntStateOf(mem[key + ":day"]?.takeIf { it in days } ?: days.first()) }
-                CuDayTabs(days, day, 6) { day = it; mem[key + ":day"] = it }
-                val shown = items.filter { dayOffset(it.e.start) == day }
-                val first = remember(day) { FocusRequester() }
-                LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
-                    itemsIndexed(shown, key = { _, it -> it.e.start }) { i, it ->
-                        val url = Catchups.url(p, ch, it.e)
-                        val pr = url?.let { u -> Watch.get(ctx, u) }
-                        CuProgRow(it, pr, if (i == 0) first else null, 66.dp, onLong = { pick = it.e }) {
-                            cuPlay(ctx, nav, ch, it.e, if (pr != null && pr.started && !pr.watched) pr.pos else 0L)
-                        }
+    // owner 30.11. (prime directive): the archive is the shared rotor — day labels on the arc, the shows of each day under
+    // them, the newest show in the fixed frame; the focused show's details on the right; OK plays / resumes, long OK = more
+    val title = ch.name + "  ·  " + trf("Arhiva: %s dana", ch.archive.coerceIn(1, 14))
+    when (val s = list) {
+        is Load.Loading -> Loading("Učitavam arhivu…")
+        is Load.Err -> Message("Arhiva nije dostupna", s.message)
+        is Load.Ok -> {
+            val items = remember(s.value) { cuItems(p, ch, s.value, System.currentTimeMillis()) }
+            val days = remember(items) { cuDays(items) }
+            if (days.isEmpty()) { Message("Nema emisija u arhivi", null); return }
+            val dfmt = remember { java.text.SimpleDateFormat("EEE d. MMM", appLocale()) }  // i18n-ignore
+            val rows = remember(items) {
+                buildList {
+                    days.forEach { d ->
+                        val ofDay = items.withIndex().filter { dayOffset(it.value.e.start) == d }
+                        if (ofDay.isEmpty()) return@forEach
+                        val t0 = ofDay.first().value.e.start
+                        val lbl = if (d >= -1) dayLabel(t0) else dfmt.format(java.util.Date(t0))
+                        add(RotorItem("d:$d", lbl.uppercase()))
+                        ofDay.forEach { (i, it) -> add(RotorItem("c:$i", hm(it.e.start) + "–" + hm(it.e.end) + "   " + it.e.title)) }  // i18n-ignore
                     }
                 }
-                LaunchedEffect(Unit) { first.tryFocus() }
+            }
+            val firstShow = rows.firstOrNull { it.id.startsWith("c:") }?.id ?: rows[0].id
+            Rotor(rows, mem[key + ":sel"]?.let { "c:$it" }?.takeIf { id -> rows.any { it.id == id } } ?: firstShow,
+                onSelect = { a -> a.id.removePrefix("c:").toIntOrNull()?.takeIf { a.id.startsWith("c:") }?.let { mem[key + ":sel"] = it } },
+                rowsWidth = .46f, title = title,
+                onActivate = { a ->
+                    if (a.id.startsWith("c:")) items.getOrNull(a.id.removePrefix("c:").toInt())?.let { it2 ->
+                        val pr = Catchups.url(p, ch, it2.e)?.let { u -> Watch.get(ctx, u) }
+                        cuPlay(ctx, nav, ch, it2.e, if (pr != null && pr.started && !pr.watched) pr.pos else 0L)
+                    }
+                },
+                onLong = { a -> if (a.id.startsWith("c:")) items.getOrNull(a.id.removePrefix("c:").toInt())?.let { pick = it.e } },
+            ) { a ->
+                val it2 = if (a.id.startsWith("c:")) items.getOrNull(a.id.removePrefix("c:").toInt()) else null
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ChannelLogo(ch.logo, ch.name); T(ch.name, 16.sp, Rot.Soft, maxLines = 1)
+                    }
+                    if (it2 == null) T(a.label, 22.sp, Color.White, FontWeight.SemiBold)
+                    else {
+                        val e = it2.e
+                        T(e.title, 26.sp, Color.White, FontWeight.SemiBold, maxLines = 2)
+                        val mins = ((e.end - e.start) / 60_000).toInt()
+                        T(dayLabel(e.start) + "  ·  " + hm(e.start) + " – " + hm(e.end) + "  ·  " + (if (mins >= 60) trf("%s h %s min", mins / 60, mins % 60) else trf("%s min", mins)), 15.sp, Rot.Soft)  // i18n-ignore
+                        Box(Modifier.fillMaxWidth(.8f).height(1.dp).background(Color(0x33FFFFFF)))
+                        T(e.desc?.ifBlank { null } ?: tr("Opis nije dostupan."), 15.sp, Color(0xFFDDE1E6), maxLines = 7)
+                        Catchups.url(p, ch, e)?.let { u -> Watch.get(ctx, u) }?.takeIf { it.started && it.dur > 0 && !it.watched }?.let { pr ->
+                            Box(Modifier.fillMaxWidth(.6f).height(3.dp).background(Color(0x33FFFFFF))) { Box(Modifier.fillMaxWidth(pr.fraction.coerceIn(.02f, 1f)).fillMaxHeight().background(Color.White)) }
+                        }
+                        T(tr("OK · Gledaj"), 13.sp, Rot.Soft)
+                    }
+                }
             }
         }
     }

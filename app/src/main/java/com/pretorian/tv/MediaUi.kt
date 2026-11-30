@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -53,58 +55,124 @@ fun MediaIcon(icon: Int, label: String, open: Boolean, fr: FocusRequester? = nul
 /** A small heading inside a floating menu. */
 @Composable
 fun MenuHead(t: String) {
-    T(t, 12.sp, Silver.TextSoft, FontWeight.SemiBold, modifier = Modifier.arcItem(dot = false).padding(start = ARC_ROW_START, top = 4.dp))
+    T(t, rotFont(.62f), Silver.TextSoft, FontWeight.SemiBold, modifier = Modifier.arcItem(dot = false).padding(start = ARC_ROW_START, top = 4.dp))
 }
 
 /** A row of a floating menu: the focus is the pill, the active choice has a ✓. OK applies at once (no Save / Cancel). */
 @Composable
 fun MenuRow(label: String, on: Boolean = false, sub: String? = null, fr: FocusRequester? = null, onClick: () -> Unit) {
     Focusable(onClick = onClick, focusRequester = fr, shape = Rnd(3.dp), normal = Color.Transparent, focused = Color.Transparent, focusBorderColor = Color.White, zoom = 1f,
-        modifier = Modifier.arcItem().fillMaxWidth().height(if (sub != null) 54.dp else 44.dp)) { f ->
+        modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = rotRowH())) { f ->
         Row(Modifier.fillMaxWidth().fillMaxHeight().padding(start = ARC_ROW_START, end = 14.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
-                T(label, 15.sp, Color.White, if (f) FontWeight.Bold else if (on) FontWeight.SemiBold else FontWeight.Normal)
-                if (sub != null) T(sub, 12.sp, Silver.TextSoft)
+                T(label, rotFont(), Color.White, if (f) FontWeight.Bold else if (on) FontWeight.SemiBold else FontWeight.Normal)
+                if (sub != null) T(sub, rotFont(.66f), Silver.TextSoft)
             }
-            if (on) Ico(R.drawable.lc_check, 18.dp, Color.White)
+            if (on) Ico(R.drawable.lc_check, 22.dp, Color.White)
         }
     }
 }
 
-/** Playback menu of films and series: Start over · Speed · (series: Auto next, Skip intro) · Sleep timer. */
+/** Playback menu of films and series (owner 30.11.): the shared rotor — Start over · SPEED · (series) · SLEEP TIMER as labels
+ *  on the arc; on the right what the focused choice does. OK applies at once. */
 @Composable
 fun PlaybackMenu(
     speed: Float, onSpeed: (Float) -> Unit, onStartOver: (() -> Unit)?, startOverLabel: String = "Pusti od početka",
     series: Boolean = false, onDismiss: () -> Unit,
 ) {
-    Popup("Reprodukcija", onDismiss) {
-        if (onStartOver != null) MenuRow(startOverLabel) { onStartOver() }
-        MenuHead(tr("Brzina"))
-        SPEEDS.forEach { s -> MenuRow(speedLabel(s), on = speed == s) { onSpeed(s) } }
+    val left = if (Sleep.until > 0) ((Sleep.until - System.currentTimeMillis()) / 60_000 + 1).toInt() else 0
+    val auto = Prefs.bool("next_ep", true)
+    val skip = Prefs.long("skip_intro", 0).toInt() != 2
+    val items = buildList {
+        if (onStartOver != null) add(RotorItem("start", tr(startOverLabel), R.drawable.lc_rotate_ccw))
+        add(RotorItem("h:speed", tr("Brzina").uppercase()))
+        SPEEDS.forEach { sp -> add(RotorItem("sp:$sp", speedLabel(sp), check = if (speed == sp) true else null)) }
         if (series) {
-            MenuHead(tr("Serije"))
-            val auto = Prefs.bool("next_ep", true)
-            MenuRow("Automatski sljedeća epizoda", on = auto, sub = tr(if (auto) "Uključeno" else "Isključeno")) { Prefs.put("next_ep", !auto); onDismiss() }
-            val skip = Prefs.long("skip_intro", 0).toInt() != 2
-            MenuRow("Preskoči uvod", on = skip, sub = tr(if (skip) "Uključeno" else "Isključeno")) { Prefs.put("skip_intro", if (skip) 2L else 0L); onDismiss() }
+            add(RotorItem("h:series", tr("Serije").uppercase()))
+            add(RotorItem("auto", tr("Automatski sljedeća epizoda"), check = auto))
+            add(RotorItem("skip", tr("Preskoči uvod"), check = skip))
         }
-        MenuHead(tr("Tajmer za spavanje"))
-        val left = if (Sleep.until > 0) ((Sleep.until - System.currentTimeMillis()) / 60_000 + 1).toInt() else 0
-        SLEEP_MIN.forEach { m ->
-            MenuRow(if (m == 0) tr("Isključen") else trf("%s min", m), on = if (m == 0) Sleep.until <= 0 else false,
-                sub = if (m != 0 && left > 0 && left <= m && left > (SLEEP_MIN.getOrNull(SLEEP_MIN.indexOf(m) - 1) ?: 0)) trf("još %s min", left) else null) {
-                Sleep.until = if (m == 0) 0 else System.currentTimeMillis() + m * 60_000L; onDismiss()
+        add(RotorItem("h:sleep", tr("Tajmer za spavanje").uppercase()))
+        SLEEP_MIN.forEach { m -> add(RotorItem("sl:$m", if (m == 0) tr("Isključen") else trf("%s min", m), check = if (m == 0 && Sleep.until <= 0) true else null)) }
+    }
+    RotorSheet(onDismiss) {
+        Rotor(items, "sp:$speed", onSelect = {}, rowsWidth = .38f, title = tr("Reprodukcija"),
+            onActivate = { a ->
+                when {
+                    a.id == "start" -> onStartOver?.invoke()
+                    a.id.startsWith("sp:") -> onSpeed(a.id.removePrefix("sp:").toFloat())
+                    a.id == "auto" -> { Prefs.put("next_ep", !auto); onDismiss() }
+                    a.id == "skip" -> { Prefs.put("skip_intro", if (skip) 2L else 0L); onDismiss() }
+                    a.id.startsWith("sl:") -> { val m = a.id.removePrefix("sl:").toInt(); Sleep.until = if (m == 0) 0 else System.currentTimeMillis() + m * 60_000L; onDismiss() }
+                }
+            },
+        ) { a ->
+            val (ic, head, body) = when {
+                a.id == "start" -> Triple(R.drawable.lc_rotate_ccw, a.label, tr("Pušta naslov ispočetka, od prve sekunde."))
+                a.id.startsWith("sp") -> Triple(R.drawable.lc_gauge2, tr("Brzina") + " " + (a.id.removePrefix("sp:").toFloatOrNull()?.let { speedLabel(it) } ?: ""),
+                    tr("Ubrzava ili usporava reprodukciju. 1× je normalna brzina; zvuk zadržava visinu glasa."))
+                a.id == "h:series" || a.id == "auto" || a.id == "skip" -> Triple(R.drawable.lc_play, a.label,
+                    tr(if (a.id == "skip") "Kad epizoda ima označen uvod, preskače ga sama." else "Kad epizoda završi, sljedeća kreće sama."))
+                else -> Triple(R.drawable.lc_moon, tr("Tajmer za spavanje"),
+                    if (left > 0) trf("Reprodukcija se zaustavlja za %s min.", left) else tr("Zaustavlja reprodukciju nakon izabranog vremena."))
             }
+            MenuExplain(ic, head, body, active = a.check == true)
         }
     }
 }
 
-/** Picture menu: exactly Default, Fit, Fill, Stretch, 4:3. */
+/** The right-hand explanation of a menu choice: an outline icon, its name, what it does; "Aktivno" only for the applied one. */
+@Composable
+fun MenuExplain(icon: Int?, head: String, body: String, active: Boolean = false, art: (@Composable () -> Unit)? = null) {
+    Column(Modifier.fillMaxWidth(.86f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
+        if (art != null) art() else if (icon != null) Ico(icon, 56.dp, Color.White)
+        T(head, rotFont(1.25f), Color.White, FontWeight.SemiBold, maxLines = 2)
+        T(body, rotFont(.78f), Color(0xFFDDE1E6), maxLines = 5)
+        if (active) T(tr("Aktivno"), rotFont(.62f), Color.White, FontWeight.SemiBold)
+    }
+}
+
+/** Picture (owner 30.11. sketch): the shared rotor on the left; on the right a small drawing of how the picture sits on the
+ *  screen in the focused mode, its name and one or two sentences. */
 @Composable
 fun PictureMenu(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
-    Popup("Slika", onDismiss) {
-        PICTURE_MODES.forEach { (i, label) -> MenuRow(tr(label), on = current == i) { onPick(i) } }
+    RotorSheet(onDismiss) {
+        Rotor(PICTURE_MODES.map { (i, label) -> RotorItem("p:$i", tr(label), check = if (current == i) true else null) },
+            "p:$current", onSelect = {}, rowsWidth = .36f, title = tr("Slika"),
+            onActivate = { a -> onPick(a.id.removePrefix("p:").toInt()) },
+        ) { a ->
+            val m = a.id.removePrefix("p:").toInt()
+            MenuExplain(null, a.label, tr(PICTURE_DESC[m] ?: ""), active = m == current, art = { PictureModeArt(m) })
+        }
+    }
+}
+
+val PICTURE_DESC = mapOf(
+    0 to "Slika onako kako je šalje izvor.",
+    6 to "Cijela slika na ekranu; gore/dolje ili sa strane mogu ostati crne trake.",
+    5 to "Slika popunjava cijeli ekran, bez crnih traka. Rubovi slike mogu biti malo odrezani.",
+    4 to "Slika se razvlači preko cijelog ekrana; likovi mogu izgledati širi ili uži.",
+    1 to "Stari format 4:3 u sredini ekrana, crne trake sa strane.",
+)
+
+/** A small drawing: the TV screen (solid frame) and where the picture lies in it (filled) for the mode. */
+@Composable
+fun PictureModeArt(mode: Int) {
+    androidx.compose.foundation.Canvas(Modifier.width(260.dp).height(160.dp)) {
+        val sw = size.width * .78f; val sh = sw * 9f / 16f
+        val sx = (size.width - sw) / 2; val sy = (size.height - sh) / 2
+        val pic = Color(0x8C5A7FC8)
+        val (pw, ph) = when (mode) {
+            6 -> sw * .82f to sh                      // fit: bars at the sides
+            5 -> sw * 1.12f to sh * 1.12f             // fill: crosses the edges
+            4 -> sw to sh                             // stretch: exactly the screen
+            1 -> sh * 4f / 3f to sh                   // 4:3
+            else -> sw * .94f to sh * .94f            // default
+        }
+        drawRect(pic, androidx.compose.ui.geometry.Offset(sx + (sw - pw) / 2, sy + (sh - ph) / 2), androidx.compose.ui.geometry.Size(pw, ph))
+        drawRect(Color.White, androidx.compose.ui.geometry.Offset(sx, sy), androidx.compose.ui.geometry.Size(sw, sh),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
     }
 }
 

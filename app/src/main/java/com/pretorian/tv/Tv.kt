@@ -161,6 +161,7 @@ const val ALL_GROUP = "__all__"
 
 /** Channels of a group: favourites, all channels, or a provider group with your changes. */
 const val RECENT_GROUP = "__recent__"
+const val CLEAR_ROW = "__clear_all__"
 
 suspend fun channelsOf(ctx: android.content.Context, ref: GroupRef): List<Channel> {
     if (ref.cat.id == RECENT_GROUP) return Recent.list().map { it.ch }
@@ -513,7 +514,10 @@ private fun TvList(nav: Nav) {
             placed = true
             if (!freshEntry) backToGroups() else {
                 st.group = null; TvMemory.group = null; TvMemory.channel = -1
-                st.focusKey = "find"; Chrome.rail = 2; st.refocus++
+                // owner 30.11.: a fresh TV opens on the FIRST group of the provider (so the user sees there are channels);
+                // Search, Sport, Catch Up, Favourites and Recently watched stay above it on the arc
+                val firstProv = ((rows as? Load.Ok)?.value ?: emptyList()).firstOrNull { it is GRow.Group && it.ref.pid != null && it.ref.cat.id != ALL_GROUP }
+                st.focusKey = firstProv?.id ?: "find"; Chrome.rail = 2; st.refocus++
                 focusScope.launch { runCatching { gState.scrollToItem(0) }; delay(180); runCatching { st.focusFr.requestFocus() } }
             }
         }
@@ -737,6 +741,7 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
     var menu by remember { mutableStateOf<Channel?>(null) }
     var menuUrl by remember { mutableStateOf<String?>(null) }
     var favAsk by remember { mutableStateOf<Channel?>(null) }
+    var clearAllAsk by remember { mutableStateOf(false) }
     var favMove by remember { mutableStateOf<Channel?>(null) }
     var lastUrl by remember { mutableStateOf<String?>(null) }
     /** after a channel left the list: the row that took its place gets the focus */
@@ -793,13 +798,21 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                             lead = { d -> Box(Modifier.size(d), contentAlignment = Alignment.Center) { ChannelLogo(ch.logo, ch.name) } },
                             value = listOfNotNull(qualityTag(ch.name), if (locked) "PIN" else null).joinToString(" ").ifBlank { null },  // i18n-ignore
                             badge = previewUrl == ch.url)
-                      }
+                      } + listOfNotNull(
+                          // owner 30.11.: the last row of Recently watched / a favourites list empties the whole list (after a question)
+                          when {
+                              list.isEmpty() -> null
+                              g.cat.id == RECENT_GROUP -> RotorItem(CLEAR_ROW, tr("Obriši listu"), R.drawable.lc_trash_2)
+                              isFavGroup(g.cat.id) -> RotorItem(CLEAR_ROW, tr("Ukloni sve iz favorita"), R.drawable.lc_trash_2)
+                              else -> null
+                          })
                     }
                     LaunchedEffect(rotSel) { list.firstOrNull { it.url == rotSel }?.let { lastUrl = it.url; if (!edit) onFocusCh(it) } }
                     Rotor(items, rotSel, focusRequester = chRotorFr, autoFocus = false, rowsWidth = if (side != null) .34f else .80f, round = true,
                         title = MC_TV + " / " + g.cat.name,
                         onSelect = { ri -> rotSel = ri.id },
                         onActivate = { ri ->
+                            if (ri.id == CLEAR_ROW) { clearAllAsk = true; return@Rotor }
                             val i = list.indexOfFirst { it.url == ri.id }; val ch = list.getOrNull(i) ?: return@Rotor
                             if (ch.url in gone) return@Rotor
                             if (edit) { if (list.size > 1) { menuUrl = ch.url; favMove = ch }; return@Rotor }
@@ -875,6 +888,13 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                         listRev++
                         if (close) quickMenu = null
                         if (reload) onChanged()
+                    }
+                }
+                if (clearAllAsk) Popup(tr(if (g.cat.id == RECENT_GROUP) "Obrisati Nedavno gledano?" else "Ukloniti sve iz favorita?"), onDismiss = { clearAllAsk = false }) {
+                    OptionRow("Odustani", R.drawable.lc_x) { clearAllAsk = false }
+                    OptionRow(if (g.cat.id == RECENT_GROUP) "Obriši listu" else "Ukloni sve iz favorita", R.drawable.lc_trash_2, color = C.Danger) {
+                        if (g.cat.id == RECENT_GROUP) { Recent.clear(); clearPlayerChannelHistory() } else Favs.clearList(favListId(g.cat.id))
+                        clearAllAsk = false; listRev++; onBackToGroups()
                     }
                 }
                 favAsk?.let { ch ->
@@ -1415,29 +1435,23 @@ fun TvSideEpg(ch: Channel?) {
     }
 }
 
-/** One line only, fixed size: at most ~15 characters fully visible, the rest fades into the background (never wraps, no "…"). */
+/** One line only, fixed size: the name runs the full width of the panel (to the end of the EPG lines); only a name that
+ *  does not fit fades out over its last stretch, right at the line's end (owner 30.11.) — never wraps, no "…". */
 @Composable
 fun FadeTitle(text: String, fs: androidx.compose.ui.unit.TextUnit) {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val style = androidx.compose.ui.text.TextStyle(fontFamily = Inter, fontSize = fs, fontWeight = FontWeight.SemiBold, color = Color.White)
-    val dens = androidx.compose.ui.platform.LocalDensity.current
-    val limitPx = remember(text, fs) {
-        val it = java.text.BreakIterator.getCharacterInstance(); it.setText(text)
-        var cut = 0; var n = 0
-        while (n < 15) { val nx = it.next(); if (nx == java.text.BreakIterator.DONE) { cut = text.length; break }; cut = nx; n++ }
-        if (cut >= text.length) Float.MAX_VALUE else measurer.measure(text.substring(0, cut), style, maxLines = 1, softWrap = false).size.width.toFloat()
-    }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val dens = androidx.compose.ui.platform.LocalDensity.current
         val maxPx = with(dens) { maxWidth.toPx() }
         val fullPx = remember(text, fs) { measurer.measure(text, style, maxLines = 1, softWrap = false).size.width.toFloat() }
-        val fades = fullPx > maxPx || limitPx < fullPx
-        val boxPx = if (fades) minOf(maxPx, limitPx + with(dens) { 48.dp.toPx() }) else fullPx
+        val fades = fullPx > maxPx
         androidx.compose.material3.Text(text, style = style, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
-            modifier = Modifier.width(with(dens) { boxPx.toDp() }).semantics { contentDescription = text }
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = text }
                 .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
-                    if (fades) drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(.72f to Color.Black, 1f to Color.Transparent,
+                    if (fades) drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(.86f to Color.Black, 1f to Color.Transparent,
                         startX = 0f, endX = size.width), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
                 })
     }

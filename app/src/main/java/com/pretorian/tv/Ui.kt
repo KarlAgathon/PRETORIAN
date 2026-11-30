@@ -342,7 +342,7 @@ fun RotorSheet(onDismiss: () -> Unit, content: @Composable BoxScope.() -> Unit) 
 fun OptionRow(label: String, icon: Int? = null, sub: String? = null, value: String? = null, selected: Boolean = false,
               focusRequester: FocusRequester? = null, color: Color? = null, valueColor: Color? = null, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     Focusable(
-        modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = 54.dp),
+        modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = rotRowH()),
         onClick = onClick,
         onMenu = onLong,
         focusRequester = focusRequester,
@@ -357,10 +357,10 @@ fun OptionRow(label: String, icon: Int? = null, sub: String? = null, value: Stri
                 Ico(icon, 20.dp, Rot.Text)
             }
             Column(Modifier.weight(1f)) {
-                T(label, 16.sp, if (f) Color.White else Rot.Text, if (f) FontWeight.Bold else FontWeight.Medium)
-                if (sub != null) T(sub, 12.sp, C.Muted, maxLines = 2)
+                T(label, rotFont(), if (f) Color.White else Rot.Text, if (f) FontWeight.Bold else FontWeight.Medium)
+                if (sub != null) T(sub, rotFont(.66f), C.Muted, maxLines = 2)
             }
-            if (value != null) T(value, 14.sp, valueColor ?: C.Soft, if (valueColor != null) FontWeight.Bold else FontWeight.Medium, modifier = Modifier.widthIn(max = 260.dp))
+            if (value != null) T(value, rotFont(.8f), valueColor ?: C.Soft, if (valueColor != null) FontWeight.Bold else FontWeight.Medium, modifier = Modifier.widthIn(max = 260.dp))
             if (selected) Ico(R.drawable.lc_check, 18.dp, Color.White)
         }
     }

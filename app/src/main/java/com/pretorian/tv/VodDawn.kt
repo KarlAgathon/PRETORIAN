@@ -193,7 +193,7 @@ fun DawnVod(nav: Nav, series: Boolean) {
                             gate.run("$kind:${g.id}", locked) { stack.add(VL.Gallery(g.id, g.name, R.drawable.lc_layers)) }
                         }
                     }
-                    TwoColBrowser(fixed + provider, mem, "menu", tr("Pregledaj kategoriju"), R.drawable.lc_chevron_right,
+                    TwoColBrowser(fixed + provider, mem, "menu", tr("Pregledaj kategoriju"), R.drawable.lc_chevron_right, defaultId = provider.firstOrNull()?.id,
                         art = if (series) R.drawable.pretorian_tv_camera else R.drawable.pretorian_film_reel,
                         panel = { r ->
                             val desc = when (r.id) {

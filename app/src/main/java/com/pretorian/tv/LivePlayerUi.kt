@@ -188,13 +188,13 @@ fun LivePanel(title: String, icon: Int?, wide: Boolean, first: FocusRequester, c
 fun LiveRow(label: String, on: Boolean = false, sub: String? = null, value: String? = null, fr: FocusRequester? = null, icon: Int? = null,
             dimValue: Boolean = false, onClick: () -> Unit) {
     Focusable(onClick = onClick, focusRequester = fr, shape = Rnd(3.dp), normal = Color.Transparent, focused = Color.Transparent, focusBorderColor = Color.White, zoom = 1f,
-        modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = 44.dp)) { f ->
+        modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = rotRowH())) { f ->
         Row(Modifier.fillMaxWidth().padding(start = ARC_ROW_START, end = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (icon != null) Ico(icon, 18.dp, Color(0xFFDDE1E6))
             Column(Modifier.weight(1f)) {
-                T(label, 15.sp, Color.White, if (f) FontWeight.Bold else if (on) FontWeight.SemiBold else FontWeight.Normal)
-                if (sub != null) T(sub, 12.sp, Color(0xFFB8BEC6), maxLines = 2)
+                T(label, rotFont(), Color.White, if (f) FontWeight.Bold else if (on) FontWeight.SemiBold else FontWeight.Normal)
+                if (sub != null) T(sub, rotFont(.66f), Color(0xFFB8BEC6), maxLines = 2)
             }
             if (value != null) T(value, 13.sp, if (dimValue) Color(0x80DDE1E6) else Color(0xFFDDE1E6))
             if (on) Ico(R.drawable.lc_check, 17.dp, Color.White)
@@ -365,17 +365,18 @@ object SameEvent {
 
 /** The SAME EVENT panel top right while the dock is open; only shown when there are real alternatives. */
 @Composable
-fun SameEventPanel(list: List<Channel>, playingUrl: String, onPick: (Channel) -> Unit) {
-    // ROTOR 09: the alternatives are the mirrored rotor on the right — arc from the top-right to the bottom-right corner,
-    // fixed frame at half height, the live picture stays visible; quality only from the channel's own label (never measured here)
+fun SameEventPanel(list: List<Channel>, playingUrl: String, fr: FocusRequester? = null, onPick: (Channel) -> Unit) {
+    // ROTOR 09 + owner 30.11.: the mirrored rotor on the right, sitting higher on the screen (above the control bar);
+    // UP from the control bar enters it, OK switches to the channel, Back returns to the bar
     Box(Modifier.reveal().fillMaxSize()
         .background(androidx.compose.ui.graphics.Brush.horizontalGradient(.45f to Color.Transparent, 1f to Rot.Bg1.copy(alpha = .85f)))) {
         T(tr("Isti događaj").uppercase(), 13.sp, Color(0xFFDDE1E6), FontWeight.SemiBold, modifier = Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 40.dp))
-        Rotor(list.map { c ->
-                val q = qualityTag(c.name)
-                RotorItem(c.url, c.name.substringAfterLast('|').trim(), lead = { d -> Box(Modifier.size(d * 1.25f, d)) { ChannelLogo(c.logo, c.name) } },
-                    value = listOfNotNull(if (c.url == playingUrl) tr("Gledaš") else null, q).joinToString(" · ").ifBlank { null })
-            }, playingUrl, onSelect = {}, rowsWidth = .36f, autoFocus = false, mirror = true,
-            onActivate = { a -> if (a.id != playingUrl) list.firstOrNull { it.url == a.id }?.let(onPick) })
+        Box(Modifier.fillMaxWidth().fillMaxHeight(.72f).align(Alignment.TopCenter)) {
+            Rotor(list.map { c ->
+                    RotorItem(c.url, c.name.substringAfterLast('|').trim(), lead = { d -> Box(Modifier.size(d * 1.25f, d)) { ChannelLogo(c.logo, c.name) } },
+                        badge = c.url == playingUrl, value = qualityTag(c.name))
+                }, playingUrl, onSelect = {}, rowsWidth = .46f, autoFocus = false, mirror = true, focusRequester = fr,
+                onActivate = { a -> if (a.id != playingUrl) list.firstOrNull { it.url == a.id }?.let(onPick) })
+        }
     }
 }

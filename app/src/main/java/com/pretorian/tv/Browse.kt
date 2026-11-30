@@ -49,13 +49,15 @@ fun TwoColBrowser(
     rows: List<BrowseRow>, mem: HashMap<String, Int>, key: String, button: String, buttonIcon: Int,
     panel: @Composable ColumnScope.(BrowseRow) -> Unit,
     art: Int? = null,
+    /** owner 30.11.: with no remembered row the rotor opens here (the provider's first category) */
+    defaultId: String? = null,
 ) {
     if (rows.isEmpty()) return
     val rk = System.identityHashCode(mem).toString() + "|" + key
     val wanted = focusedRowId[rk]
     val found = rows.indexOfFirst { it.id == wanted }
     // a list that is still loading is shorter: the row is found by id once it is complete, never clamped to another row
-    val start = if (found >= 0) found else if (wanted == null) (mem[key] ?: 0).coerceIn(0, rows.size - 1) else 0
+    val start = if (found >= 0) found else if (wanted == null) (mem[key] ?: rows.indexOfFirst { it.id == defaultId }.takeIf { it >= 0 } ?: 0).coerceIn(0, rows.size - 1) else 0
     var sel by remember(key) { mutableStateOf(start) }
     var lastOpen by remember { mutableStateOf(0L) }
     fun openNow(r: BrowseRow) {

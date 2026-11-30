@@ -53,22 +53,28 @@ fun AudioPicker(url: String, current: String?, onDismiss: () -> Unit, onPick: (S
         if (r == null) failed = true
         tracks = r?.first ?: emptyList()
     }
-    Popup("Audio staze", onDismiss) {
-        val list = tracks
-        when {
-            list == null -> Box(Modifier.fillMaxWidth().height(110.dp)) { Loading("Provjeravam audio staze…") }
-            failed -> T("Staze se nisu mogle pročitati. Izaberi audio u plejeru: strelica dole › Audio.", 14.sp, C.Muted, maxLines = 3)
-            list.size <= 1 -> {
-                T("Film ima samo jednu audio stazu", 15.sp, C.Text)
-                list.firstOrNull()?.let { OptionRow(trackLabel(it, true), R.drawable.lc_volume, selected = true) { onDismiss() } }
-            }
-            else -> {
-                OptionRow("Automatski", R.drawable.lc_volume, sub = langList(Prefs.audioLangs), selected = current == null) { onPick(null) }
-                list.forEach { f ->
-                    val t = StreamTrack(iso2(f.language), f.label, trackLabel(f, true))
-                    OptionRow(t.title, R.drawable.lc_volume, selected = current == t.title) { onPick(t) }
+    // owner 30.11.: the audio tracks on the shared rotor, the right side explains the focused one
+    val list = tracks
+    val items = when {
+        list == null -> listOf(RotorItem("x", tr("Provjeravam audio staze…")))
+        failed -> listOf(RotorItem("x", tr("Staze se nisu mogle pročitati. Izaberi audio u plejeru: strelica dole › Audio.")))
+        list.size <= 1 -> listOfNotNull(list.firstOrNull()?.let { RotorItem("one", trackLabel(it, true), R.drawable.lc_volume, check = true) } ?: RotorItem("x", tr("Film ima samo jednu audio stazu")))
+        else -> listOf(RotorItem("auto", tr("Automatski"), R.drawable.lc_volume, check = if (current == null) true else null)) +
+            list.mapIndexed { i, f -> RotorItem("t:$i", trackLabel(f, true), R.drawable.lc_volume, check = if (current == trackLabel(f, true)) true else null) }
+    }
+    RotorSheet(onDismiss) {
+        Rotor(items, items.firstOrNull { it.check == true }?.id ?: items[0].id, onSelect = {}, rowsWidth = .40f, title = tr("Audio staze"),
+            onActivate = { a ->
+                when {
+                    a.id == "auto" -> onPick(null)
+                    a.id == "one" -> onDismiss()
+                    a.id.startsWith("t:") -> list?.getOrNull(a.id.removePrefix("t:").toInt())?.let { f -> onPick(StreamTrack(iso2(f.language), f.label, trackLabel(f, true))) }
                 }
-            }
+            },
+        ) { a ->
+            MenuExplain(R.drawable.lc_volume, a.label,
+                if (a.id == "auto") tr("Bira stazu po tvojim jezicima zvuka:") + " " + langList(Prefs.audioLangs) else tr("Zvuk filma na ovom jeziku i u ovom formatu."),
+                active = a.check == true)
         }
     }
 }

@@ -301,6 +301,7 @@ fun Rotor(
                     if (round) Spacer(Modifier.width(H * .04f))
                     RotorLabel(it.label, font, on, Modifier.weight(1f))
                     if (it.badge) Box(Modifier.padding(end = 8.dp).size(7.dp).background(Rot.Text, CircleShape))
+                    if (it.value != null || it.check != null || it.chevron) Spacer(Modifier.width(H * .02f))
                     RotorTrail(it, glyph, font)
                 }
             }
@@ -550,3 +551,12 @@ fun RotorLabel(text: String, font: Float, on: Boolean, modifier: Modifier) {
     androidx.compose.material3.Text(text, style = st, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
         modifier = modifier.onSizeChanged { w = it.width })
 }
+
+
+/** owner 30.11. (one size everywhere): the text size of every menu row on the arc, proportional to the TV screen —
+ *  the same as the main rotors (about 4 % of the screen height). */
+@Composable
+fun rotFont(k: Float = 1f): androidx.compose.ui.unit.TextUnit =
+    ((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * .038f * k).coerceIn(14f, 34f)).sp
+@Composable
+fun rotRowH(): Dp = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * .085f).coerceIn(44f, 96f).dp

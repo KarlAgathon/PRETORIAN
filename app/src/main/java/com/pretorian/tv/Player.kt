@@ -345,6 +345,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     var epgDirect by remember { mutableStateOf(false) }   // EPG opened with ▶ (Back → clean picture) or from the dock (Back → dock)
     var backArmed by remember { mutableStateOf(false) }
     var altFocused by remember { mutableStateOf(false) }   // the focus is in the SAME EVENT panel
+    val altFr = remember { FocusRequester() }               // owner 30.11.: UP from the control bar enters the alternatives
+    var altCount by remember { mutableStateOf(0) }
     var keyTick by remember { mutableIntStateOf(0) }
     var upSel by remember { mutableIntStateOf(0) }
     var autoCancel by remember { mutableStateOf(false) }
@@ -779,6 +781,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 if (e.type == KeyEventType.KeyDown) keyTick++
                 if (dialog != null || side != null || resume != null || bar || e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 // an open action bar or panel gets the keys itself (nothing reaches the player underneath)
+                if (s.live && lv == LiveUi.OPTIONS && altCount > 1 && !altFocused && e.key == Key.DirectionUp) { runCatching { altFr.requestFocus() }; return@onPreviewKeyEvent true }
                 if (s.live && lv != LiveUi.NONE && lv != LiveUi.INFO) return@onPreviewKeyEvent false
                 if (error != null && (e.key == Key.DirectionCenter || e.key == Key.Enter)) { error = null; retried = false; reconnect = 0; retryToken++; return@onPreviewKeyEvent true }
                 // live: numbers on the remote pick a channel; 0 alone goes back to the previous channel
@@ -893,7 +896,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                     // a list on the left or the guide on the right: the subtitles move into the free part of the picture (never cut)
                     if (Prefs.bool("sub_shift", true)) v.subtitleView?.let { sv ->
                         val dens = v.resources.displayMetrics.density
-                        val l = if (side == "channels" || side == "groups") (380 * dens).toInt() else 0
+                        val l = if (side == "channels" || side == "groups") (v.width * 0.5f).toInt() else 0
                         val r = if (side == "epg") (v.width * 0.4f).toInt() else 0
                         if (sv.paddingLeft != l || sv.paddingRight != r) sv.setPadding(l, sv.paddingTop, r, sv.paddingBottom)
                     }
@@ -1195,8 +1198,9 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 value = if (lv == LiveUi.OPTIONS && ch != null) SameEvent.find(ctx, ch) else emptyList()
             }
             if (lv == LiveUi.OPTIONS && alts.size > 1) Box(Modifier.fillMaxSize().onFocusChanged { altFocused = it.hasFocus }) {
-                SameEventPanel(alts, item.url) { c -> lv = LiveUi.NONE; altFocused = false; tune(c) }
+                SameEventPanel(alts, item.url, altFr) { c -> lv = LiveUi.NONE; altFocused = false; tune(c) }
             } else if (altFocused) altFocused = false
+            androidx.compose.runtime.SideEffect { altCount = if (lv == LiveUi.OPTIONS) alts.size else 0 }
             // MASTER DIRECTIVE 04–07 (owner 30.11.): EPG, Picture, History, More and every child of More are the SHARED vertical
             // rotor over the whole picture — arc corner to corner, fixed frame at half height, rows on the arc, fading by distance.
             // The bottom control bar is not touched (08): it is drawn after this, above it, unchanged.
@@ -1217,7 +1221,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                                 val curI = list.indexOfFirst { it.start <= nowT && it.end > nowT }.takeIf { it >= 0 } ?: list.indexOfFirst { it.start > nowT }.coerceAtLeast(0)
                                 fun canStart(e: EpgItem) = e.start <= nowT && catchupOk && ch != null && !expired(ch, e.start)
                                 Rotor(list.mapIndexed { i, e -> RotorItem("e:$i", hm.format(Date(e.start)) + "–" + hm.format(Date(e.end)) + "   " + e.title) },  // i18n-ignore
-                                    "e:$curI", onSelect = {}, rowsWidth = .42f, title = title, focusRequester = panelFr,
+                                    "e:$curI", onSelect = {}, rowsWidth = .42f, title = title, focusRequester = panelFr, scale = .8f,  // owner 30.11.: ~20 % smaller rows
                                     onActivate = { a -> list.getOrNull(a.id.removePrefix("e:").toInt())?.let { e -> if (canStart(e)) playArchive(e) } },
                                 ) { a ->
                                     val e = list[a.id.removePrefix("e:").toInt()]
@@ -1743,11 +1747,13 @@ private fun SideLists(mode: String, sideGroup: GroupRef?, items: List<PlayItem>,
     var has by remember { mutableStateOf(false) }
     // a slow list can come after the first focus try: keep trying for a few seconds until the panel holds the focus
     LaunchedEffect(mode) { repeat(30) { delay(200); if (!has) try { fr.requestFocus() } catch (_: Exception) {} } }
+    // owner 30.11.: the channel list (and the groups) on the left of the player is the SAME rotor as everywhere —
+    // arc, fixed frame in the middle, fading; logo, number and name; ◀ groups, ▶ / Back closes; the picture stays visible
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxHeight().width(400.dp).background(Color(0xE6142036)).padding(horizontal = 16.dp, vertical = 20.dp)
+        Box(Modifier.fillMaxHeight().fillMaxWidth(.50f)
+            .background(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Rot.Bg1.copy(alpha = .94f), .75f to Rot.Bg1.copy(alpha = .80f), 1f to Color.Transparent))
             .onFocusChanged { has = it.hasFocus }
             .onPreviewKeyEvent { e ->
-                // Back works like Left: channels → groups → out of the player to TV
                 if (e.key == Key.Back || e.key == Key.Escape) {
                     if (e.type == KeyEventType.KeyUp) onClose()
                     return@onPreviewKeyEvent true
@@ -1758,58 +1764,31 @@ private fun SideLists(mode: String, sideGroup: GroupRef?, items: List<PlayItem>,
                     Key.DirectionRight -> { onClose(); true }
                     else -> false
                 }
-            }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            }) {
             if (mode == "groups") {
-                T("Grupe", 20.sp, C.Text, FontWeight.Bold)
                 val rows by load(Favs.rev) { groupRows(ctx).mapNotNull { (it as? GRow.Group)?.ref } }
-                when (val s = rows) {
-                    is Load.Ok -> {
-                        // the current group may be far down the list: scroll to it first, else the focus has nowhere to go (stuck panel)
-                        val gList = rememberLazyListState()
+                when (val st = rows) {
+                    is Load.Ok -> if (st.value.isNotEmpty()) {
                         val curKey = (sideGroup ?: TvMemory.group)?.key
-                        val target = s.value.indexOfFirst { it.key == curKey }.coerceAtLeast(0)
-                        LaunchedEffect(Unit) { gList.scrollToItem((target - 3).coerceAtLeast(0)); delay(60); fr.tryFocus() }
-                        LazyColumn(state = gList, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        itemsIndexed(s.value, key = { _, g -> g.key }) { i, g ->
-                            val sel = curKey == g.key
-                            Focusable(modifier = Modifier.fillMaxWidth().height(Rows.group), onClick = { onGroup(g) },
-                                focusRequester = if (i == target) fr else null,
-                                normal = if (sel) C.CardFocus else Color.Transparent, zoom = 1f) { _ ->
-                                T(g.cat.name, 15.sp, C.Text, if (sel) FontWeight.Bold else FontWeight.Normal,
-                                    modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 12.dp))
-                            }
-                        }
-                        }
+                        Rotor(st.value.map { g -> RotorItem(g.key, g.cat.name, R.drawable.lc_tv, check = if (g.key == curKey) true else null) },
+                            curKey?.takeIf { k -> st.value.any { it.key == k } } ?: st.value[0].key, onSelect = {}, rowsWidth = .90f,
+                            title = tr("Grupe"), focusRequester = fr,
+                            onActivate = { a -> st.value.firstOrNull { it.key == a.id }?.let(onGroup) })
                     }
                     else -> Loading("Učitavam grupe…")
                 }
             } else {
-                T(sideGroup?.cat?.name ?: TvMemory.group?.cat?.name ?: tr("Kanali"), 20.sp, C.Text, FontWeight.Bold)
-                T("◀ grupe · ▶ / Back zatvori", 12.sp, C.Muted)
                 val list by load(sideGroup?.key) { sideGroup?.let { channelsOf(ctx, it) } ?: items.mapNotNull { it.channel } }
-                val state = rememberLazyListState()
-                when (val s = list) {
-                    is Load.Ok -> {
+                when (val st = list) {
+                    is Load.Ok -> if (st.value.isNotEmpty()) {
                         val cur = if (sideGroup == null) index else -1
-                        LazyColumn(state = state, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            itemsIndexed(s.value, key = { i, c -> "$i${c.url}" }) { i, c ->
-                                Focusable(modifier = Modifier.fillMaxWidth().height(ListStyle.sideRow), onClick = { onChannel(s.value, i) },
-                                    focusRequester = if (i == cur.coerceAtLeast(0)) fr else null,
-                                    normal = Color.Transparent, focused = Dawn.pill, zoom = 1f) { f ->
-                                    Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        T("%02d".format(i + 1), 13.sp, if (f) Color.White else C.Muted, modifier = Modifier.width(30.dp))
-                                        ChannelLogo(c.logo, c.name)
-                                        T(c.name, 14.sp, if (f || i == cur) Color.White else C.Soft, if (f || i == cur) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.weight(1f))
-                                        qualityTag(c.name)?.let { q -> T(q, 10.sp, Color(0xFFDDE1E6), FontWeight.Bold) }
-                                        HealthLamp(c.url, 7.dp)
-                                        // the channel that is playing: its own mark, independent of the focus
-                                        if (i == cur) Ico(R.drawable.lc_play, 14.dp, Color.White)
-                                    }
-                                }
-                            }
-                        }
-                        LaunchedEffect(Unit) { if (cur > 3) state.scrollToItem(cur - 3); delay(80); fr.tryFocus() }
+                        val rows = remember(st.value, cur) { st.value.mapIndexed { i, c ->
+                            RotorItem("$i|${c.url}", "%02d   ".format(i + 1) + c.name, value = qualityTag(c.name), badge = i == cur,  // i18n-ignore
+                                lead = { d -> Box(Modifier.size(d * 1.25f, d)) { ChannelLogo(c.logo, c.name) } })
+                        } }
+                        Rotor(rows, rows[cur.coerceIn(0, rows.lastIndex)].id, onSelect = {}, rowsWidth = .90f, round = true,
+                            title = sideGroup?.cat?.name ?: TvMemory.group?.cat?.name ?: tr("Kanali"), focusRequester = fr,
+                            onActivate = { a -> onChannel(st.value, a.id.substringBefore('|').toInt()) })
                     }
                     else -> Loading("Učitavam kanale…")
                 }

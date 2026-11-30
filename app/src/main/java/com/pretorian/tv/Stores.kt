@@ -76,6 +76,8 @@ object Favs {
     private fun save(id: String, l: List<Channel>) { val a = JSONArray(); l.forEach { a.put(chJson(it)) }; Prefs.put("favch_$id", a.toString()); rev++ }
 
     fun contains(id: String, ch: Channel) = channels(id).any { it.url == ch.url }
+    /** owner 30.11.: empties one favourites list (the list itself stays) */
+    fun clearList(id: String) = save(id, emptyList())
     fun inAny(ctx: Context, ch: Channel) = lists(ctx).any { contains(it.id, ch) }
     /** The one Favorites list of the TV screen: its id (the first list; created when missing). */
     fun mainId(ctx: Context): String = lists(ctx).firstOrNull()?.id ?: addList(ctx, "Favoriti").id
