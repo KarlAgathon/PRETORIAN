@@ -176,6 +176,7 @@ Prijedlozi|Suggestions|Vorschläge|Prijedlozi|Предлози|Предложе�
 Prenosi uživo|Live broadcasts|Live-Übertragungen|Prijenosi uživo|Преноси уживо|Предавания на живо|Transmisiuni live|Canlı yayınlar|Dirette|البث المباشر
 Moja lista je prazna|My List is empty|Meine Liste ist leer|Moj popis je prazan|Моја листа је празна|Моят списък е празен|Lista mea este goală|Listem boş|La mia lista è vuota|قائمتي فارغة
 OK aktivira|OK activates|OK aktiviert|OK aktivira|OK активира|OK активира|OK activează|OK etkinleştirir|OK attiva|OK للتفعيل
+OK · Gledaj od početka|OK · Watch from the start|OK · Von Anfang an ansehen|OK · Gledaj od početka|OK · Гледај од почетка|OK · Гледай от началото|OK · Vezi de la început|OK · Baştan izle|OK · Guarda dall'inizio|OK · شاهد من البداية
 Dodaj u favorite|Add to favourites|Zu Favoriten|Dodaj u favorite|Додај у омиљене|Добави в любими|Adaugă la favorite|Favorilere ekle|Aggiungi ai preferiti|إضافة إلى المفضلة
 Ukloni iz favorita|Remove from favourites|Aus Favoriten entfernen|Ukloni iz favorita|Уклони из омиљених|Премахни от любими|Elimină din favorite|Favorilerden çıkar|Rimuovi dai preferiti|إزالة من المفضلة
 Dodano u favorite|Added to favourites|Zu Favoriten hinzugefügt|Dodano u favorite|Додато у омиљене|Добавено в любими|Adăugat la favorite|Favorilere eklendi|Aggiunto ai preferiti|أضيف إلى المفضلة

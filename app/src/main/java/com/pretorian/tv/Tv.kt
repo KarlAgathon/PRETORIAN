@@ -51,6 +51,10 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -583,13 +587,9 @@ private fun TvList(nav: Nav) {
                 ChannelList(g, nav, st.gate, rows, enterTick, onFocusCh = { focusedCh = it; ChannelHealth.focus(it.url) },
                     onBackToGroups = { PreviewSel.ch = null; Preview.stop(); backToGroups() }, onChanged = { st.rev++ }, focusOnStart = true,
                     side = { c ->
-                        // owner reference: group in small capitals, the channel big, NOW / NEXT, "OK · Gledaj" — no preview
-                        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
-                            RotorKicker(g.cat.name)
-                            T(c?.name ?: "", 34.sp, Rot.Text, FontWeight.Normal, maxLines = 2)
-                            DawnNowNext(c, Modifier.fillMaxWidth().height(84.dp))
-                            T(tr("OK · Gledaj"), 13.sp, Rot.Soft)
-                        }
+                        // ROTOR 02 (owner 30.11.): the channel name ONCE, on ONE line (15 characters, then it fades), under it the
+                        // vertical programme schedule — no group label (the top bar has it), no second name, no hint
+                        TvSideEpg(c)
                     })
             }
         }
@@ -1377,5 +1377,68 @@ object TvFocus {
         val fire = if (back) e.action == android.view.KeyEvent.ACTION_UP else e.action == android.view.KeyEvent.ACTION_DOWN
         if (fire) { log("to list (" + (if (back) "Back" else "Left") + ")"); go() }
         return true
+    }
+}
+
+
+/** The right panel of the TV channel list: one-line channel title (fades after 15 characters) and the vertical EPG. */
+@Composable
+fun TvSideEpg(ch: Channel?) {
+    val ctx = LocalContext.current
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+        if (ch == null) return@Column
+        FadeTitle(ch.name, 30.sp)
+        Spacer(Modifier.height(18.dp))
+        val st by load(ch.url, EpgShift.rev) { Store.byId(ctx, ch.pid)?.let { Repo.epg(it, ch, 8) } ?: emptyList() }
+        val now = System.currentTimeMillis()
+        val list = (st as? Load.Ok)?.value.orEmpty().filter { it.end > now }.sortedBy { it.start }.take(5)
+        if (list.isEmpty()) {
+            T(if (st is Load.Loading) tr("Učitavam program…") else tr("EPG nije dostupan"), 15.sp, Rot.Soft)
+            return@Column
+        }
+        val hm = remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()) }
+        list.forEachIndexed { i, e ->
+            val cur = e.start <= now
+            Column(Modifier.fillMaxWidth().padding(vertical = 9.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    T(hm.format(java.util.Date(e.start)) + " – " + hm.format(java.util.Date(e.end)), 16.sp,  // i18n-ignore
+                        if (cur) Color.White else Rot.Soft, if (cur) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.width(140.dp), maxLines = 1)
+                    T(e.title, 17.sp, if (cur) Color.White else Rot.Text.copy(alpha = .8f), if (cur) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
+                        modifier = Modifier.weight(1f))
+                }
+                if (cur) Box(Modifier.padding(top = 7.dp).fillMaxWidth().height(3.dp).background(Color(0x33FFFFFF))) {
+                    Box(Modifier.fillMaxWidth(e.progress(now)).fillMaxHeight().background(Color.White))
+                }
+            }
+            if (i < list.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
+        }
+    }
+}
+
+/** One line only, fixed size: at most ~15 characters fully visible, the rest fades into the background (never wraps, no "…"). */
+@Composable
+fun FadeTitle(text: String, size: androidx.compose.ui.unit.TextUnit) {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val style = androidx.compose.ui.text.TextStyle(fontFamily = Inter, fontSize = size, fontWeight = FontWeight.SemiBold, color = Color.White)
+    val dens = androidx.compose.ui.platform.LocalDensity.current
+    val limitPx = remember(text, size) {
+        val it = java.text.BreakIterator.getCharacterInstance(); it.setText(text)
+        var cut = 0; var n = 0
+        while (n < 15) { val nx = it.next(); if (nx == java.text.BreakIterator.DONE) { cut = text.length; break }; cut = nx; n++ }
+        if (cut >= text.length) Float.MAX_VALUE else measurer.measure(text.substring(0, cut), style, maxLines = 1, softWrap = false).size.width.toFloat()
+    }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val maxPx = with(dens) { maxWidth.toPx() }
+        val fullPx = remember(text, size) { measurer.measure(text, style, maxLines = 1, softWrap = false).size.width.toFloat() }
+        val fades = fullPx > maxPx || limitPx < fullPx
+        val boxPx = if (fades) minOf(maxPx, limitPx + with(dens) { 48.dp.toPx() }) else fullPx
+        androidx.compose.material3.Text(text, style = style, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
+            modifier = Modifier.width(with(dens) { boxPx.toDp() }).semantics { contentDescription = text }
+                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    if (fades) drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(.72f to Color.Black, 1f to Color.Transparent,
+                        startX = 0f, endX = size.width), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+                })
     }
 }

@@ -22,6 +22,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import java.util.Locale
+import java.util.Date
+import java.text.SimpleDateFormat
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.Row
@@ -1195,87 +1197,123 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             if (lv == LiveUi.OPTIONS && alts.size > 1) Box(Modifier.fillMaxSize().onFocusChanged { altFocused = it.hasFocus }) {
                 SameEventPanel(alts, item.url) { c -> lv = LiveUi.NONE; altFocused = false; tune(c) }
             } else if (altFocused) altFocused = false
-            if (lv == LiveUi.INFO) LiveInfoOverlay(item, index + 1, if (videoH > 0) qualityLabel(videoH) else null, liveEpg)
-            else Column(Modifier.fillMaxSize().padding(bottom = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-                key(lv) {
+            // MASTER DIRECTIVE 04–07 (owner 30.11.): EPG, Picture, History, More and every child of More are the SHARED vertical
+            // rotor over the whole picture — arc corner to corner, fixed frame at half height, rows on the arc, fading by distance.
+            // The bottom control bar is not touched (08): it is drawn after this, above it, unchanged.
+            if (lv in LIVE_ROTOR_PAGES) key(lv) {
+                Box(Modifier.fillMaxSize()
+                    .background(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Rot.Bg1.copy(alpha = .90f), .38f to Rot.Bg1.copy(alpha = .72f), .62f to Color.Transparent))
+                    .trapFocus()) {
+                    val nowT = System.currentTimeMillis()
+                    val hm = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+                    val dm = remember { SimpleDateFormat("EEEE, d.M.", appLocale()) }  // i18n-ignore
+                    fun info(t: String) = listOf(RotorItem("x", t))
                     when (lv) {
-                        LiveUi.EPG -> LiveEpgPanel(ch?.name ?: item.title, liveEpg, { e -> catchupOk && ch != null && !expired(ch, e.start) }, { e -> playArchive(e) }, panelFr)
-                        LiveUi.CATCHUP -> {
-                            val arch by load(ch?.url) { if (p != null && ch != null) cuArchive(p, ch) else emptyList() }
-                            LiveCatchupPanel(ch, p, ch?.name ?: item.title, arch, { e -> playArchive(e) }, panelFr)
-                        }
-                        LiveUi.PICTURE -> LivePanel(tr("Slika"), R.drawable.lc_monitor, false, panelFr) {
-                            PICTURE_MODES.forEachIndexed { k, (i, label) ->
-                                LiveRow(tr(label), on = resize == i, fr = if (k == 0) panelFr else null) {
-                                    resize = i; ch?.let { Prefs.put("fmt_v2_" + it.url.hashCode(), i.toLong()) }; PreviewFmt.rev++
-                                }
-                            }
-                        }
-                        LiveUi.HISTORY -> LiveHistoryPanel(Recent.list().map { it.ch }.distinctBy { it.url }.take(10), { c -> lv = LiveUi.NONE; tune(c) }, { clearAsk = true }, panelFr)
-                        LiveUi.MORE -> LivePanel(tr("Više"), R.drawable.lc_more_horizontal, false, panelFr) {
-                            // FIX 10: always the same six rows, in this order; what the channel does not have says "Nema"
-                            val auds = tracksOf(player, MC.TRACK_TYPE_AUDIO); val subs = tracksOf(player, MC.TRACK_TYPE_TEXT)
-                            val subOff = player.trackSelectionParameters.disabledTrackTypes.contains(MC.TRACK_TYPE_TEXT) || subs.none { it.selected }
-                            val chUrl = item.channel?.url ?: item.url
-                            LiveRow(tr("Audio"), value = if (auds.size > 1) auds.firstOrNull { it.selected }?.label?.substringBefore(" · ") else tr("Nema"),
-                                dimValue = auds.size <= 1, icon = R.drawable.lc_volume, fr = panelFr) { if (auds.size > 1) lv = LiveUi.MORE_AUDIO }
-                            LiveRow(tr("Titlovi"), value = if (subs.isEmpty()) tr("Nema") else if (subOff) tr("Isključeno") else subTrackNames(subs).getOrNull(subs.indexOfFirst { it.selected }),
-                                dimValue = subs.isEmpty(), icon = R.drawable.lc_captions) { if (subs.isNotEmpty()) lv = LiveUi.MORE_SUBS }
-                            LiveRow(tr("Tajmer za spavanje"), value = if (Sleep.until > 0) trf("još %s min", ((Sleep.until - System.currentTimeMillis()) / 60_000 + 1).coerceAtLeast(1)) else tr("Isključen"),
-                                icon = R.drawable.lc_moon) { lv = LiveUi.MORE_SLEEP }
-                            LiveRow(tr("Ponovo učitaj kanal"), icon = R.drawable.lc_refresh_cw) {
-                                lv = LiveUi.NONE; error = null; reconnect = 0; gaveUp = false; frozenMsg = false
-                                loadMedia(items[index], subFile, 0L)
-                            }
-                            LiveRow(tr("Označi da kanal ne radi"), icon = R.drawable.lc_alert_triangle) {
-                                ChannelHealth.mark(chUrl, false); lv = LiveUi.NONE
-                                Toast.makeText(ctx, tr("Kanal označen: trenutno ne radi"), Toast.LENGTH_SHORT).show()
-                            }
-                            // 3.0.0.4: one manual light check, only on request (never automatic, never scheduled)
-                            LiveRow(tr("Provjeri ovaj kanal"), icon = R.drawable.lc_wifi) {
-                                lv = LiveUi.NONE
-                                playerScope.launch {
-                                    val res = withContext(Dispatchers.IO) { runCatching { ChannelHealth.check(chUrl) }.getOrDefault(ChannelHealth.Res.UNSURE) }
-                                    when (res) {
-                                        ChannelHealth.Res.OK -> { ChannelHealth.probeResult(chUrl, true); Toast.makeText(ctx, tr("Kanal radi ✓"), Toast.LENGTH_SHORT).show() }
-                                        ChannelHealth.Res.LIMIT -> Toast.makeText(ctx, tr("Provajder trenutno ograničava provjere – pokušaj kasnije"), Toast.LENGTH_SHORT).show()
-                                        ChannelHealth.Res.NO_NET -> Toast.makeText(ctx, tr("Nema interneta"), Toast.LENGTH_SHORT).show()
-                                        else -> { ChannelHealth.probeResult(chUrl, false); Toast.makeText(ctx, tr("Kanal trenutno ne radi"), Toast.LENGTH_SHORT).show() }
+                        LiveUi.EPG -> {
+                            val list = liveEpg.orEmpty().sortedBy { it.start }
+                            val title = tr("EPG") + " — " + (ch?.name ?: item.title).uppercase()
+                            if (list.isEmpty()) Rotor(info(tr(if (liveEpg == null) "Učitavam program…" else "Nema EPG podataka.")), "x", {}, {}, focusRequester = panelFr, title = title)
+                            else {
+                                val curI = list.indexOfFirst { it.start <= nowT && it.end > nowT }.takeIf { it >= 0 } ?: list.indexOfFirst { it.start > nowT }.coerceAtLeast(0)
+                                fun canStart(e: EpgItem) = e.start <= nowT && catchupOk && ch != null && !expired(ch, e.start)
+                                Rotor(list.mapIndexed { i, e -> RotorItem("e:$i", hm.format(Date(e.start)) + "–" + hm.format(Date(e.end)) + "   " + e.title) },  // i18n-ignore
+                                    "e:$curI", onSelect = {}, rowsWidth = .42f, title = title, focusRequester = panelFr,
+                                    onActivate = { a -> list.getOrNull(a.id.removePrefix("e:").toInt())?.let { e -> if (canStart(e)) playArchive(e) } },
+                                ) { a ->
+                                    val e = list[a.id.removePrefix("e:").toInt()]
+                                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+                                        // NOW only for the programme that really runs now — never for the focused one
+                                        if (e.start <= nowT && e.end > nowT) T(tr("Sada").uppercase(), 13.sp, Color.White, FontWeight.Bold)
+                                        T(e.title, 26.sp, Color.White, FontWeight.SemiBold, maxLines = 2)
+                                        T(hm.format(Date(e.start)) + " – " + hm.format(Date(e.end)) + "  ·  " + dm.format(Date(e.start)), 15.sp, Rot.Soft)  // i18n-ignore
+                                        Box(Modifier.fillMaxWidth(.8f).height(1.dp).background(Color(0x33FFFFFF)))
+                                        T(e.desc?.ifBlank { null } ?: tr("Opis nije dostupan."), 15.sp, Color(0xFFDDE1E6), maxLines = 8)
+                                        if (canStart(e)) T(tr("OK · Gledaj od početka"), 13.sp, Rot.Soft)
                                     }
                                 }
                             }
-                            // 3.0.0.8 (owner): link this channel to a channel of the guide by hand, straight from the channel
-                            if (item.channel != null && p != null) LiveRow(tr("Dodijeli EPG"), value = EpgMap.of(p.id, chUrl)?.let { "✓" }, icon = R.drawable.lc_calendar) { lv = LiveUi.NONE; dialog = "epgpick" }
-                            LiveRow(tr("Informacije o streamu"), icon = R.drawable.lc_info) { lv = LiveUi.MORE_INFO }
                         }
-                        LiveUi.MORE_SLEEP -> LivePanel(tr("Tajmer za spavanje"), R.drawable.lc_moon, false, panelFr) {
-                            LiveRow(tr("Isključen"), on = Sleep.until <= 0, fr = panelFr) { Sleep.until = 0; lv = LiveUi.MORE }
-                            listOf(30, 60, 90).forEach { m -> LiveRow(trf("%s min", m)) { Sleep.until = System.currentTimeMillis() + m * 60_000L; lv = LiveUi.MORE } }
+                        LiveUi.PICTURE -> Rotor(PICTURE_MODES.map { (i, label) -> RotorItem("p:$i", tr(label), check = if (resize == i) true else null) },
+                            "p:$resize", onSelect = {}, rowsWidth = .36f, title = tr("Slika"), focusRequester = panelFr,
+                            onActivate = { a -> val i = a.id.removePrefix("p:").toInt(); resize = i; ch?.let { Prefs.put("fmt_v2_" + it.url.hashCode(), i.toLong()) }; PreviewFmt.rev++ })
+                        LiveUi.HISTORY -> {
+                            val hist = Recent.list().map { it.ch }.distinctBy { it.url }.take(10)
+                            if (hist.isEmpty()) Rotor(info(tr("Još nema gledanih kanala.")), "x", {}, {}, focusRequester = panelFr, title = tr("Historija – zadnjih 10 kanala"))
+                            else Rotor(hist.mapIndexed { i, c -> RotorItem(c.url, "${i + 1}   " + c.name, lead = { d -> Box(Modifier.size(d * 1.25f, d)) { ChannelLogo(c.logo, c.name) } }) } +  // i18n-ignore
+                                    RotorItem("clear", tr("Obriši historiju"), R.drawable.lc_trash_2),
+                                hist.firstOrNull { it.url == (ch?.url ?: item.url) }?.url ?: hist[0].url, onSelect = {}, rowsWidth = .36f,
+                                title = tr("Historija – zadnjih 10 kanala"), focusRequester = panelFr,
+                                onActivate = { a -> if (a.id == "clear") clearAsk = true else hist.firstOrNull { it.url == a.id }?.let { c -> lv = LiveUi.NONE; tune(c) } },
+                            ) { a -> hist.firstOrNull { it.url == a.id }?.let { TvSideEpg(it) } }
                         }
-                        LiveUi.MORE_AUDIO -> LivePanel(tr("Audio"), R.drawable.lc_volume, false, panelFr) {
-                            tracksOf(player, MC.TRACK_TYPE_AUDIO).forEachIndexed { k, t ->
-                                LiveRow(t.label, on = t.selected, fr = if (k == 0) panelFr else null) {
+                        LiveUi.MORE -> {
+                            val auds = tracksOf(player, MC.TRACK_TYPE_AUDIO); val subs = tracksOf(player, MC.TRACK_TYPE_TEXT)
+                            val subOff = player.trackSelectionParameters.disabledTrackTypes.contains(MC.TRACK_TYPE_TEXT) || subs.none { it.selected }
+                            val chUrl = item.channel?.url ?: item.url
+                            val rows = listOfNotNull(
+                                RotorItem("audio", tr("Audio"), R.drawable.lc_volume, value = if (auds.size > 1) auds.firstOrNull { it.selected }?.label?.substringBefore(" · ") else tr("Nema")),
+                                RotorItem("subs", tr("Titlovi"), R.drawable.lc_captions, value = if (subs.isEmpty()) tr("Nema") else if (subOff) tr("Isključeno") else subTrackNames(subs).getOrNull(subs.indexOfFirst { it.selected })),
+                                RotorItem("sleep", tr("Tajmer za spavanje"), R.drawable.lc_moon, value = if (Sleep.until > 0) trf("još %s min", ((Sleep.until - System.currentTimeMillis()) / 60_000 + 1).coerceAtLeast(1)) else tr("Isključen")),
+                                RotorItem("reload", tr("Ponovo učitaj kanal"), R.drawable.lc_refresh_cw),
+                                RotorItem("broken", tr("Označi da kanal ne radi"), R.drawable.lc_alert_triangle),
+                                RotorItem("check", tr("Provjeri ovaj kanal"), R.drawable.lc_wifi),
+                                if (item.channel != null && p != null) RotorItem("epgmap", tr("Dodijeli EPG"), R.drawable.lc_calendar, value = EpgMap.of(p.id, chUrl)?.let { "✓" }) else null,
+                                RotorItem("info", tr("Informacije o streamu"), R.drawable.lc_info),
+                            )
+                            Rotor(rows, MoreMem.sel ?: "audio", onSelect = { MoreMem.sel = it.id }, rowsWidth = .42f, title = tr("Više"), focusRequester = panelFr,
+                                onActivate = { a ->
+                                    when (a.id) {
+                                        "audio" -> if (auds.size > 1) lv = LiveUi.MORE_AUDIO
+                                        "subs" -> if (subs.isNotEmpty()) lv = LiveUi.MORE_SUBS
+                                        "sleep" -> lv = LiveUi.MORE_SLEEP
+                                        "reload" -> { lv = LiveUi.NONE; error = null; reconnect = 0; gaveUp = false; frozenMsg = false; loadMedia(items[index], subFile, 0L) }
+                                        "broken" -> { ChannelHealth.mark(chUrl, false); lv = LiveUi.NONE; Toast.makeText(ctx, tr("Kanal označen: trenutno ne radi"), Toast.LENGTH_SHORT).show() }
+                                        "check" -> {
+                                            lv = LiveUi.NONE
+                                            playerScope.launch {
+                                                val res = withContext(Dispatchers.IO) { runCatching { ChannelHealth.check(chUrl) }.getOrDefault(ChannelHealth.Res.UNSURE) }
+                                                when (res) {
+                                                    ChannelHealth.Res.OK -> { ChannelHealth.probeResult(chUrl, true); Toast.makeText(ctx, tr("Kanal radi ✓"), Toast.LENGTH_SHORT).show() }
+                                                    ChannelHealth.Res.LIMIT -> Toast.makeText(ctx, tr("Provajder trenutno ograničava provjere – pokušaj kasnije"), Toast.LENGTH_SHORT).show()
+                                                    ChannelHealth.Res.NO_NET -> Toast.makeText(ctx, tr("Nema interneta"), Toast.LENGTH_SHORT).show()
+                                                    else -> { ChannelHealth.probeResult(chUrl, false); Toast.makeText(ctx, tr("Kanal trenutno ne radi"), Toast.LENGTH_SHORT).show() }
+                                                }
+                                            }
+                                        }
+                                        "epgmap" -> { lv = LiveUi.NONE; dialog = "epgpick" }
+                                        "info" -> lv = LiveUi.MORE_INFO
+                                    }
+                                })
+                        }
+                        LiveUi.MORE_SLEEP -> Rotor(listOf(RotorItem("0", tr("Isključen"), check = if (Sleep.until <= 0) true else null)) +
+                                listOf(30, 60, 90).map { m -> RotorItem("$m", trf("%s min", m)) },
+                            "0", onSelect = {}, rowsWidth = .36f, title = tr("Tajmer za spavanje"), focusRequester = panelFr,
+                            onActivate = { a -> val m = a.id.toInt(); Sleep.until = if (m == 0) 0 else System.currentTimeMillis() + m * 60_000L; lv = LiveUi.MORE })
+                        LiveUi.MORE_AUDIO -> {
+                            val auds = tracksOf(player, MC.TRACK_TYPE_AUDIO)
+                            Rotor(auds.mapIndexed { k, t -> RotorItem("a:$k", t.label, check = if (t.selected) true else null) }.ifEmpty { info(tr("Nema")) },
+                                "a:" + auds.indexOfFirst { it.selected }.coerceAtLeast(0), onSelect = {}, rowsWidth = .42f, title = tr("Audio"), focusRequester = panelFr,
+                                onActivate = { a -> auds.getOrNull(a.id.removePrefix("a:").toIntOrNull() ?: -1)?.let { t ->
                                     player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setOverrideForType(TrackSelectionOverride(t.group.mediaTrackGroup, t.index)).build()
-                                    lv = LiveUi.MORE
-                                }
-                            }
+                                    lv = LiveUi.MORE } })
                         }
-                        LiveUi.MORE_SUBS -> LivePanel(tr("Titlovi"), R.drawable.lc_captions, false, panelFr) {
-                            // live TV: only the stream's own subtitles, no online search
+                        LiveUi.MORE_SUBS -> {
                             val subs = tracksOf(player, MC.TRACK_TYPE_TEXT)
                             val off = player.trackSelectionParameters.disabledTrackTypes.contains(MC.TRACK_TYPE_TEXT) || subs.none { it.selected }
-                            LiveRow(tr("Isključeno"), on = off, fr = panelFr) {
-                                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, true).build(); lv = LiveUi.MORE
-                            }
-                            subTrackNames(subs).forEachIndexed { i, nm ->
-                                val t = subs[i]
-                                LiveRow(nm, on = !off && t.selected) {
-                                    player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, false)
-                                        .setOverrideForType(TrackSelectionOverride(t.group.mediaTrackGroup, t.index)).build(); lv = LiveUi.MORE
-                                }
-                            }
+                            val names = subTrackNames(subs)
+                            Rotor(listOf(RotorItem("off", tr("Isključeno"), check = if (off) true else null)) +
+                                    names.mapIndexed { i, nm -> RotorItem("s:$i", nm, check = if (!off && subs[i].selected) true else null) },
+                                if (off) "off" else "s:" + subs.indexOfFirst { it.selected }, onSelect = {}, rowsWidth = .42f, title = tr("Titlovi"), focusRequester = panelFr,
+                                onActivate = { a ->
+                                    if (a.id == "off") player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, true).build()
+                                    else subs.getOrNull(a.id.removePrefix("s:").toInt())?.let { t ->
+                                        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, false)
+                                            .setOverrideForType(TrackSelectionOverride(t.group.mediaTrackGroup, t.index)).build()
+                                    }
+                                    lv = LiveUi.MORE
+                                })
                         }
-                        LiveUi.MORE_INFO -> LivePanel(tr("Informacije o streamu"), R.drawable.lc_info, true, panelFr) {
+                        LiveUi.MORE_INFO -> {
                             val v = player.videoFormat; val a = player.audioFormat
                             val proto = when { item.url.contains(".m3u8") -> "HLS"; item.url.contains(".mpd") -> "DASH"; item.url.endsWith(".ts") || item.url.contains("/live/") -> "MPEG-TS"; else -> null }  // i18n-ignore
                             val rows = listOfNotNull(
@@ -1290,7 +1328,20 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                                 tr("Bafer") to trf("%s s", (player.totalBufferedDuration / 1000).coerceAtLeast(0)),
                                 tr("Stanje") to tr(if (buffering) "Učitava se" else if (player.isPlaying) "Reprodukcija" else "Pauzirano"),
                             )
-                            rows.forEachIndexed { i, (k, v2) -> LiveRow(k, value = v2, fr = if (i == 0) panelFr else null) {} }
+                            Rotor(rows.mapIndexed { i, (k, v2) -> RotorItem("i:$i", k, value = v2) }, "i:0", onSelect = {}, onActivate = {}, rowsWidth = .46f,
+                                title = tr("Informacije o streamu"), focusRequester = panelFr)
+                        }
+                        else -> {}
+                    }
+                }
+            }
+            if (lv == LiveUi.INFO) LiveInfoOverlay(item, index + 1, if (videoH > 0) qualityLabel(videoH) else null, liveEpg)
+            else Column(Modifier.fillMaxSize().padding(bottom = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                key(lv) {
+                    when (lv) {
+                        LiveUi.CATCHUP -> {
+                            val arch by load(ch?.url) { if (p != null && ch != null) cuArchive(p, ch) else emptyList() }
+                            LiveCatchupPanel(ch, p, ch?.name ?: item.title, arch, { e -> playArchive(e) }, panelFr)
                         }
                         else -> {}
                     }

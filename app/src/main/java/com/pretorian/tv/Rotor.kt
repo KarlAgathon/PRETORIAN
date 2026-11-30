@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.composed
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
@@ -223,7 +224,7 @@ fun Rotor(
         .semantics { contentDescription = items[index].label }
         .focusable()) {
         val W = maxWidth; val H = maxHeight
-        val apex = W * .13f                 // the arc's rightmost point (the selector sits on it)
+        val apex = W * .09f                 // the arc's rightmost point (the selector sits on it) — owner 30.11.: a flatter belly, rows further left
         val step = H * .118f                // distance between two rows (three rows above and below the selector)
         val rowH = H * .085f
         val selX = apex - H * .05f
@@ -282,8 +283,7 @@ fun Rotor(
                         .clip(CircleShape).background(Rot.Sel), contentAlignment = Alignment.Center) { it.lead?.invoke(glyph * .8f) ?: it.icon?.let { ic -> Ico(ic, glyph * .6f, Rot.Text) } }
                     else if (it.lead != null || it.flag != null || it.icon != null) { RotorGlyph(it, glyph); Spacer(Modifier.width(H * .022f)) }
                     if (round) Spacer(Modifier.width(H * .04f))
-                    T(it.label, font.sp, if (on) Color.White else Rot.Text, if (on) FontWeight.Bold else FontWeight.Normal,
-                        modifier = Modifier.weight(1f), maxLines = 1)
+                    RotorLabel(it.label, font, on, Modifier.weight(1f))
                     if (it.badge) Box(Modifier.padding(end = 8.dp).size(7.dp).background(Rot.Text, CircleShape))
                     RotorTrail(it, glyph, font)
                 }
@@ -354,7 +354,7 @@ fun RotaryFrame(modifier: Modifier = Modifier, title: String? = null, widthFract
     val frame = remember { ArcFrame() }
     BoxWithConstraints(modifier.fillMaxSize().onGloballyPositioned { c -> frame.x0 = c.positionInWindow().x; frame.y0 = c.positionInWindow().y; frame.full = c.size.height.toFloat() }) {
         val W = maxWidth; val H = maxHeight
-        val apex = W * .13f
+        val apex = W * .09f
         Canvas(Modifier.fillMaxSize()) {
             val a = apex.toPx()
             val p = Path().apply { moveTo(0f, 0f); quadraticTo(2 * a, size.height / 2, 0f, size.height) }
@@ -520,3 +520,15 @@ fun Modifier.arcItem(dot: Boolean = true): Modifier = this.then(Modifier.compose
 /** where a row's dot sits inside the row (rows start their text after [ARC_ROW_START]) */
 val ARC_DOT_INSET = 14.dp
 val ARC_ROW_START = 30.dp
+
+
+/** A rotor row's label: one line, never "…" — a long name fades out at the right edge (owner rule 30.11.). */
+@Composable
+fun RotorLabel(text: String, font: Float, on: Boolean, modifier: Modifier) {
+    var w by remember { mutableStateOf(0) }
+    val c = if (on) Color.White else Rot.Text
+    val st = androidx.compose.ui.text.TextStyle(fontFamily = Inter, fontSize = font.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+        brush = if (w > 0) Brush.horizontalGradient(.84f to c, 1f to c.copy(alpha = 0f), startX = 0f, endX = w.toFloat()) else null, color = c)
+    androidx.compose.material3.Text(text, style = st, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
+        modifier = modifier.onSizeChanged { w = it.width })
+}

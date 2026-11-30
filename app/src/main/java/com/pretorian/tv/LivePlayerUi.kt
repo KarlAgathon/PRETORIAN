@@ -58,6 +58,13 @@ import java.util.Locale
 /* Live TV fullscreen player (spec 07): one authoritative overlay state, six small centred actions,
  * every floating panel centred on the screen and opening upward above the actions. */
 
+val LIVE_ROTOR_PAGES = setOf("epg", "picture", "history", "more", "more_audio", "more_subs", "more_info", "more_sleep")
+object MoreMem { var sel: String? = null }
+
+/** keeps the D-pad focus inside a full-screen player rotor (Back closes it from the player's key handler) */
+@OptIn(ExperimentalComposeUiApi::class)
+fun Modifier.trapFocus(): Modifier = this.focusProperties { exit = { FocusRequester.Cancel } }.focusGroup()
+
 object LiveUi {
     const val NONE = "none"
     const val INFO = "info"
