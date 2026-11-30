@@ -544,3 +544,40 @@ object NewContent {
     }
 }
 private const val LEAD_K = "lead"  // i18n-ignore
+
+/** 3.0.2.4: favourite shows from the TV guide — long OK on a show sets a reminder for every airing of that title on that
+ *  channel; new airings are added by themselves from the guide (checked quietly every half hour, never while playing). */
+object ShowFavs {
+    var rev by mutableIntStateOf(0)
+    data class Fav(val title: String, val ch: Channel)
+    fun all(): List<Fav> = try {
+        val a = JSONArray(Prefs.str(SF_KEY, "[]"))
+        (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { o ->
+            Fav(o.str("t"), Channel(o.str("id"), 0, o.str("n"), o.str("l").ifBlank { null }, "", o.str("u"), o.str("e").ifBlank { null }, o.str("p")))
+        }
+    } catch (_: Exception) { emptyList() }
+    private fun key(t: String) = t.trim().lowercase()
+    fun has(title: String, ch: Channel) = all().any { key(it.title) == key(title) && it.ch.url == ch.url }
+    fun toggle(title: String, ch: Channel): Boolean {
+        val l = all().toMutableList(); val on = l.removeAll { key(it.title) == key(title) && it.ch.url == ch.url }.not()
+        if (on) l += Fav(title.trim(), ch)
+        else Reminders.all().filter { it.kind == SF_KIND && key(it.title) == key(title) && it.channelUrl == ch.url && !it.fired }.forEach { Reminders.remove(it.id) }
+        val a = JSONArray(); l.takeLast(60).forEach { f -> a.put(JSONObject().put("t", f.title).put("id", f.ch.id).put("n", f.ch.name).put("l", f.ch.logo ?: "")
+            .put("u", f.ch.url).put("e", f.ch.epg ?: "").put("p", f.ch.pid)) }
+        Prefs.put(SF_KEY, a.toString()); rev++
+        return on
+    }
+    /** the coming airings (next 2 days) of every favourite become reminders */
+    suspend fun sync(ctx: Context) {
+        for (f in all()) {
+            val p = Store.byId(ctx, f.ch.pid) ?: continue
+            val list = try { Repo.epg(p, f.ch, 48) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { continue }
+            val now = System.currentTimeMillis()
+            list.filter { it.start > now && it.start < now + 2 * 86_400_000L && key(it.title) == key(f.title) }.forEach { e ->
+                if (!Reminders.has(e.title, e.start)) Reminders.add(Reminder("sf${e.start}${e.title.hashCode()}", e.title, e.start, f.ch.url, f.ch.name, f.ch.logo, f.ch.pid, SF_KIND))
+            }
+        }
+    }
+}
+private const val SF_KEY = "show_favs"  // i18n-ignore
+private const val SF_KIND = "tv"  // i18n-ignore

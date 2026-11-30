@@ -1342,6 +1342,8 @@ fun EpgList(ch: Channel, limit: Int = 12, modifier: Modifier = Modifier, compact
     // the list is not loaded again when a reminder changes: the focus stays on the show
     val st by load(ch.url, limit, EpgShift.rev) { Store.byId(ctx, ch.pid)?.let { Repo.epg(it, ch, limit) } ?: emptyList() }
     val remRev = Reminders.rev
+    val sfRev = ShowFavs.rev
+    val scopeSf = rememberCoroutineScope()
     when (val s = st) {
         is Load.Loading -> T("Učitavam program…", 13.sp, C.Muted)
         // no guide for this channel: nothing is shown (approved: missing EPG is never a warning)
@@ -1359,11 +1361,17 @@ fun EpgList(ch: Channel, limit: Int = 12, modifier: Modifier = Modifier, compact
                         val on = Reminders.toggle(Reminder("r${e.start}${e.title.hashCode()}", e.title, e.start, ch.url, ch.name, ch.logo, ch.pid, "tv"))
                         Toast.makeText(ctx, tr(if (on) "Podsjetnik postavljen" else "Podsjetnik uklonjen"), Toast.LENGTH_SHORT).show()
                     }
+                }, onLongClick = {
+                    // 3.0.2.4: long OK = remind me of every airing of this show on this channel
+                    val on = ShowFavs.toggle(e.title, ch)
+                    if (on) scopeSf.launch { try { ShowFavs.sync(ctx) } catch (_: Exception) {} }
+                    Toast.makeText(ctx, tr(if (on) "Omiljena emisija: podsjetnik za svako emitovanje" else "Omiljena emisija uklonjena"), Toast.LENGTH_SHORT).show()
                 }, normal = if (now) EpgLook.cell(C.CardFocus, true) else EpgLook.cell(C.Card), shape = Rnd(12.dp), zoom = 1.01f) { _ ->
                     Column(Modifier.fillMaxWidth().padding(if (compact) 8.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             T(e.times(), EpgLook.sp(if (compact) 11.sp else 12.sp), if (now) C.RedText else C.Muted, FontWeight.SemiBold)
                             if (now) Chip("SADA", C.Red, C.OnRed) else if (next) Chip("SLIJEDI", C.Card, C.Soft)
+                            if (remember(sfRev) { ShowFavs.has(e.title, ch) }) Ico(R.drawable.lc_star_filled, 14.dp, C.Amber)
                             if (rem) { Ico(R.drawable.lc_bell, 14.dp, C.Amber); T("OK = ukloni podsjetnik", 11.sp, C.Amber) }
                             if (!now && !rem && Hints.always) T("OK = podsjeti me", 11.sp, C.Muted)
                         }

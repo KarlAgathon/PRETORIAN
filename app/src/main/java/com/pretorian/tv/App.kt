@@ -321,6 +321,15 @@ fun PretorianApp() {
         UserIdle.await()
         if (!Lean.search) try { SearchIndex.get(ctx) } catch (_: Exception) {}
     }
+    // 3.0.2.4: favourite shows from the guide get their coming airings as reminders (every 30 min, remote still, nothing playing)
+    LaunchedEffect(Unit) {
+        delay(30_000)
+        while (true) {
+            UserIdle.await()
+            if (!Work.playing() && ShowFavs.all().isNotEmpty()) try { ShowFavs.sync(ctx) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) {}
+            delay(30 * 60_000L)
+        }
+    }
     // reminders: checked every 15 seconds, wherever you are in the app
     LaunchedEffect(Unit) {
         while (true) {

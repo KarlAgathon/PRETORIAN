@@ -505,6 +505,8 @@ Klupa|Bench|Bank|Klupa|Клупа|Резерви|Rezerve|Yedekler|Panchina|ال�
 Tim|Team|Team|Momčad|Тим|Отбор|Echipă|Takım|Squadra|الفريق
 Bod.|Pts|Pkt.|Bod.|Бод.|Т.|Pct.|P|Pt.|نقاط
 Statistika|Statistics|Statistik|Statistika|Статистика|Статистика|Statistici|İstatistik|Statistiche|الإحصاءات
+Omiljena emisija: podsjetnik za svako emitovanje|Favourite show: reminder for every airing|Lieblingssendung: Erinnerung bei jeder Ausstrahlung|Omiljena emisija: podsjetnik za svako emitiranje|Омиљена емисија: подсетник за свако емитовање|Любимо предаване: напомняне за всяко излъчване|Emisiune preferată: memento la fiecare difuzare|Favori program: her yayında hatırlatıcı|Programma preferito: promemoria per ogni messa in onda|برنامج مفضل: تذكير بكل بث
+Omiljena emisija uklonjena|Favourite show removed|Lieblingssendung entfernt|Omiljena emisija uklonjena|Омиљена емисија уклоњена|Любимото предаване е премахнато|Emisiunea preferată a fost eliminată|Favori program kaldırıldı|Programma preferito rimosso|أزيل البرنامج المفضل
 Dodaj u favorite|Add to favourites|Zu Favoriten|Dodaj u favorite|Додај у омиљене|Добави в любими|Adaugă la favorite|Favorilere ekle|Aggiungi ai preferiti|إضافة إلى المفضلة
 Ukloni iz favorita|Remove from favourites|Aus Favoriten entfernen|Ukloni iz favorita|Уклони из омиљених|Премахни от любими|Elimină din favorite|Favorilerden çıkar|Rimuovi dai preferiti|إزالة من المفضلة
 Dodano u favorite|Added to favourites|Zu Favoriten hinzugefügt|Dodano u favorite|Додато у омиљене|Добавено в любими|Adăugat la favorite|Favorilere eklendi|Aggiunto ai preferiti|أضيف إلى المفضلة
