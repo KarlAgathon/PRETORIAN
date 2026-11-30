@@ -363,6 +363,8 @@ fun GroupColumn(
 
 /** State and dialogs the list and the guide share. */
 class TvState {
+    /** owner 30.11.: "Promijeni raspored" of a group, right on the rotor */
+    val rearr = Rearrange()
     var rev by mutableIntStateOf(0)
     var group by mutableStateOf(TvMemory.group)
     var focusKey by mutableStateOf("")
@@ -384,7 +386,13 @@ fun TvDialogs(st: TvState, rows: Load<List<GRow>>) {
         else {
             val ovr = remember(g.pid) { Ovr(ctx, g.pid) }
             val current = (rows as? Load.Ok)?.value?.mapNotNull { (it as? GRow.Group)?.ref }?.filter { it.pid == g.pid && it.cat.id != ALL_GROUP }?.map { it.cat } ?: emptyList()
-            GroupOptions("live", g.cat, ovr, current, onDismiss = { st.groupMenu = null; st.refocus++ }) { close ->
+            GroupOptions("live", g.cat, ovr, current, onDismiss = { st.groupMenu = null; st.refocus++ },
+                onRearrange = {
+                    val ids = (rows as? Load.Ok)?.value?.filter { it is GRow.Group && it.ref.pid == g.pid && it.ref.cat.id != ALL_GROUP }.orEmpty()
+                    val catOf = ids.associate { it.id to (it as GRow.Group).ref.cat.id }
+                    st.groupMenu = null
+                    st.rearr.start(GRow.Group(g).id, ids.map { it.id }) { order -> ovr.setGroupOrder("live", order.mapNotNull { catOf[it] }); st.rev++ }
+                }) { close ->
                 st.rev++
                 if (close) { st.groupMenu = null; st.refocus++ }
             }
@@ -557,7 +565,7 @@ private fun TvList(nav: Nav) {
                     }
                 } }
                 val byId = remember(list) { list.associateBy { it.id } }
-                Rotor(items, st.focusKey.takeIf { k -> byId.containsKey(k) }, focusRequester = st.focusFr,
+                Rotor(st.rearr.apply(items), st.rearr.id ?: st.focusKey.takeIf { k -> byId.containsKey(k) }, focusRequester = st.focusFr, modifier = st.rearr.keys(),
                     onSelect = { st.focusKey = it.id },
                     onActivate = { byId[it.id]?.let(::openRow) },
                     onLong = { ri -> (byId[ri.id] as? GRow.Group)?.ref?.let { g -> if (g.pid != null && g.cat.id != ALL_GROUP) { st.focusKey = ri.id; st.groupMenu = g } } },
@@ -615,6 +623,7 @@ private fun TvList(nav: Nav) {
 @Composable
 fun GroupOptions(kind: String, g: Category, ovr: Ovr, current: List<Category>, onDismiss: () -> Unit,
                  onPick: (() -> Unit)? = null, onTop: (() -> Unit)? = null, onBottom: (() -> Unit)? = null, onPosition: (() -> Unit)? = null,
+                 onRearrange: (() -> Unit)? = null,
                  onChanged: (Boolean) -> Unit) {
     val ctx = LocalContext.current
     var rename by remember { mutableStateOf(false) }
@@ -634,6 +643,10 @@ fun GroupOptions(kind: String, g: Category, ovr: Ovr, current: List<Category>, o
     val bottom = onBottom ?: if (pos >= 0) ({ placeAt(current.lastIndex); onChanged(true) }) else null
     Popup(g.name, onDismiss) {
         if (pos >= 0) T("${pos + 1} / ${current.size}", 13.sp, C.Muted)
+        if (onRearrange != null && pos >= 0 && current.size > 1) {
+            // owner 30.11.: one entry — the group then shivers on the rotor and is moved with the remote only
+            OptionRow("Promijeni raspored", R.drawable.lc_hand_grab, sub = "▲▼ jedno mjesto · ◀ na vrh · ▶ na dno · OK sačuvaj") { onRearrange() }
+        } else {
         pick?.let { OptionRow("Uzmi i pomjeri", R.drawable.lc_hand_grab, sub = "▲ ▼ pa OK (drži za brže)", color = C.Amber) { it() } }
         top?.let { OptionRow("Na sam vrh", R.drawable.lc_chevrons_up) { it() } }
         bottom?.let { OptionRow("Na sam kraj", R.drawable.lc_chevrons_down) { it() } }
@@ -645,6 +658,7 @@ fun GroupOptions(kind: String, g: Category, ovr: Ovr, current: List<Category>, o
         OptionRow("Pomjeri dolje", R.drawable.lc_arrow_down) {
             if (pos < 0 || pos >= current.lastIndex) Toast.makeText(ctx, tr("Grupa je već zadnja"), Toast.LENGTH_SHORT).show()
             else { ovr.moveGroup(kind, current, g.id, 1); onChanged(false) }
+        }
         }
         OptionRow("Preimenuj", R.drawable.lc_pencil) { rename = true }
         OptionRow(if (ovr.isHidden(kind, g.id)) "Prikaži grupu" else if (custom) "Sakrij grupu" else "Sakrij / izbriši grupu", R.drawable.lc_eye_off) { ovr.toggleHidden(kind, g.id); onChanged(true) }
@@ -742,6 +756,7 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
     var menuUrl by remember { mutableStateOf<String?>(null) }
     var favAsk by remember { mutableStateOf<Channel?>(null) }
     var clearAllAsk by remember { mutableStateOf(false) }
+    val chRearr = remember { Rearrange() }
     var favMove by remember { mutableStateOf<Channel?>(null) }
     var lastUrl by remember { mutableStateOf<String?>(null) }
     /** after a channel left the list: the row that took its place gets the focus */
@@ -808,7 +823,8 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                           })
                     }
                     LaunchedEffect(rotSel) { list.firstOrNull { it.url == rotSel }?.let { lastUrl = it.url; if (!edit) onFocusCh(it) } }
-                    Rotor(items, rotSel, focusRequester = chRotorFr, autoFocus = false, rowsWidth = if (side != null) .34f else .80f, round = true,
+                    Rotor(chRearr.apply(items), chRearr.id ?: rotSel, focusRequester = chRotorFr, autoFocus = false, rowsWidth = if (side != null) .34f else .80f, round = true,
+                        modifier = chRearr.keys(),
                         title = MC_TV + " / " + g.cat.name,
                         onSelect = { ri -> rotSel = ri.id },
                         onActivate = { ri ->
@@ -879,7 +895,16 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                     }
                 }
                 quickMenu?.let { ch ->
-                    ChannelOptions(g, ch, list.filter { it.url !in gone }, emptyList(), onDismiss = { quickMenu = null }, quick = true, extra = {
+                    ChannelOptions(g, ch, list.filter { it.url !in gone }, emptyList(), onDismiss = { quickMenu = null }, quick = true,
+                        onRearrange = if (g.cat.id == RECENT_GROUP) null else ({
+                            val live = list.filter { it.url !in gone }
+                            quickMenu = null
+                            chRearr.start(ch.url, live.map { it.url }) { order ->
+                                if (favEditable) Favs.setOrder(favListId(g.cat.id), order)
+                                else Ovr(ctx, ch.pid.ifBlank { g.pid ?: Store.active(ctx)?.id ?: "" }).setChannelOrder(g.cat.id, order)
+                                listRev++; onChanged()
+                            }
+                        }), extra = {
                         if (g.cat.id == RECENT_GROUP) {
                             OptionRow("Ukloni iz historije", R.drawable.lc_x) { Recent.remove(ch.url); quickMenu = null; listRev++ }
                             OptionRow("Obriši historiju", R.drawable.lc_trash_2, color = C.Danger) { Recent.clear(); clearPlayerChannelHistory(); quickMenu = null; onBackToGroups() }
@@ -961,6 +986,7 @@ fun FavPicker(ch: Channel, onDismiss: () -> Unit) {
 @Composable
 fun ChannelOptions(g: GroupRef, ch: Channel, list: List<Channel>, groups: List<Category>,
                    onDismiss: () -> Unit, quick: Boolean = false, extra: (@Composable () -> Unit)? = null,
+                   onRearrange: (() -> Unit)? = null,
                    onChanged: (reload: Boolean, close: Boolean) -> Unit) {
     val ctx = LocalContext.current
     val favId = if (g.pid == null) favListId(g.cat.id) else null
@@ -1034,9 +1060,13 @@ fun ChannelOptions(g: GroupRef, ch: Channel, list: List<Channel>, groups: List<C
             }
             OptionRow("Preimenuj kanal", R.drawable.lc_pencil) { mode = "rename" }
             if (g.cat.id != ALL_GROUP && pos >= 0 && list.size > 1) {
-                OptionRow("Pomjeri", R.drawable.lc_hand_grab, sub = "▲ ▼ pa OK") { mode = "carry" }
-                OptionRow("Na sam vrh", R.drawable.lc_chevrons_up) { placeAt(0); onChanged(true, true) }
-                OptionRow("Na samo dno", R.drawable.lc_chevrons_down) { placeAt(list.lastIndex); onChanged(true, true) }
+                // owner 30.11.: one entry — the channel then shivers on the rotor and is moved with the remote only
+                if (onRearrange != null) OptionRow("Promijeni raspored", R.drawable.lc_hand_grab, sub = "▲▼ jedno mjesto · ◀ na vrh · ▶ na dno · OK sačuvaj") { onRearrange() }
+                else {
+                    OptionRow("Pomjeri", R.drawable.lc_hand_grab, sub = "▲ ▼ pa OK") { mode = "carry" }
+                    OptionRow("Na sam vrh", R.drawable.lc_chevrons_up) { placeAt(0); onChanged(true, true) }
+                    OptionRow("Na samo dno", R.drawable.lc_chevrons_down) { placeAt(list.lastIndex); onChanged(true, true) }
+                }
             }
             val inFav = if (favId != null) Favs.contains(favId, ch) else Favs.inAny(ctx, ch)
             OptionRow(if (inFav) "Ukloni iz favorita" else "Dodaj u favorite", R.drawable.lc_star, color = if (inFav) C.Danger else C.Amber) {

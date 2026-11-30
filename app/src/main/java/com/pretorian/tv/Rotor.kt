@@ -51,6 +51,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -103,6 +107,8 @@ data class RotorItem(
     val lead: (@Composable (Dp) -> Unit)? = null,
     /** an icon keeps its own colour (ROTOR 03: the gold favourite star) */
     val keepColor: Boolean = false,
+    /** owner 30.11.: the row being rearranged shivers */
+    val shake: Boolean = false,
 )
 
 /** Rotor click (Codex's sample), quiet, only while the app is in front and nothing plays full screen. Settings › Appearance can turn it off. */
@@ -288,7 +294,7 @@ fun Rotor(
                         .size(dr * 2).graphicsLayer { alpha = Rot.alpha(abs(i - pos.value)) }
                         .background(if (on) Color.White else Rot.Dot, CircleShape))
                 }
-                Row(Modifier.offset {
+                Row(Modifier.then(if (it.shake) Modifier.shiver() else Modifier).offset {
                         val y = yOf(i); val ax = axOf(y)
                         val x = if (round) ax + roundGap else ax + dotRPx + gapPx
                         androidx.compose.ui.unit.IntOffset(x.coerceAtLeast(leftMin).toInt(), (y - rowHPx / 2).toInt()) }
@@ -561,3 +567,49 @@ fun rotFont(k: Float = 1f): androidx.compose.ui.unit.TextUnit =
     ((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * .038f * k).coerceIn(14f, 34f)).sp
 @Composable
 fun rotRowH(): Dp = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * .085f).coerceIn(44f, 96f).dp
+
+
+/** owner 30.11.: a small, steady shiver (the row that is being carried to a new place) */
+@Composable
+fun Modifier.shiver(): Modifier {
+    val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "shiver")  // i18n-ignore
+    val a by t.animateFloat(-1.2f, 1.2f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(110),
+        androidx.compose.animation.core.RepeatMode.Reverse), label = "a")  // i18n-ignore
+    return this.graphicsLayer { rotationZ = a; translationX = a * 1.5f }
+}
+
+/**
+ * owner 30.11. — "Promijeni raspored" straight from the list, only with the remote (no extra menus):
+ * the chosen row shivers; UP / DOWN one place, LEFT to the top, RIGHT to the bottom, OK saves, BACK cancels.
+ */
+class Rearrange {
+    var id by mutableStateOf<String?>(null); private set
+    var order by mutableStateOf<List<String>>(emptyList()); private set
+    private var save: (List<String>) -> Unit = {}
+    val active get() = id != null
+    fun start(moving: String, ids: List<String>, onSave: (List<String>) -> Unit) { if (moving in ids) { order = ids; id = moving; save = onSave } }
+    fun stop() { id = null }
+    private fun put(to: Int) { val m = id ?: return; val l = order.toMutableList(); l.remove(m); l.add(to.coerceIn(0, l.size), m); order = l }
+    /** the rotor rows with the movable ones in their new order (they keep the slots the movable rows had) */
+    fun apply(items: List<RotorItem>): List<RotorItem> {
+        if (id == null) return items
+        val set = order.toHashSet()
+        val byId = items.associateBy { it.id }
+        val seq = order.mapNotNull { byId[it] }.iterator()
+        return items.map { r -> if (r.id in set && seq.hasNext()) seq.next().let { x -> if (x.id == id) x.copy(shake = true) else x } else r }
+    }
+    fun keys(): Modifier = Modifier.onPreviewKeyEvent { e ->
+        val m = id ?: return@onPreviewKeyEvent false
+        val i = order.indexOf(m)
+        val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
+        val back = e.key == Key.Back || e.key == Key.Escape
+        if (e.type == KeyEventType.KeyUp) { if (ok) { save(order); id = null }; if (back) id = null; return@onPreviewKeyEvent ok || back || e.key in listOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight) }
+        when (e.key) {
+            Key.DirectionUp -> put(i - 1)
+            Key.DirectionDown -> put(i + 1)
+            Key.DirectionLeft -> put(0)
+            Key.DirectionRight -> put(order.size)
+        }
+        true
+    }
+}

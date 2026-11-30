@@ -156,6 +156,7 @@ fun DawnVod(nav: Nav, series: Boolean) {
     val gate = remember { PinGate() }
     val ovr = remember { Ovr(ctx, p.id) }
     var groupMenu by remember { mutableStateOf<Category?>(null) }
+    val vodRearr = remember { Rearrange() }
     var clearNew by remember { mutableStateOf(false) }
     var cats by remember { mutableStateOf(emptyList<Category>()) }
     var rev by remember { mutableStateOf(0) }
@@ -193,7 +194,7 @@ fun DawnVod(nav: Nav, series: Boolean) {
                             gate.run("$kind:${g.id}", locked) { stack.add(VL.Gallery(g.id, g.name, R.drawable.lc_layers)) }
                         }
                     }
-                    TwoColBrowser(fixed + provider, mem, "menu", tr("Pregledaj kategoriju"), R.drawable.lc_chevron_right, defaultId = provider.firstOrNull()?.id,
+                    TwoColBrowser(fixed + provider, mem, "menu", tr("Pregledaj kategoriju"), R.drawable.lc_chevron_right, defaultId = provider.firstOrNull()?.id, rearrange = vodRearr,
                         art = if (series) R.drawable.pretorian_tv_camera else R.drawable.pretorian_film_reel,
                         panel = { r ->
                             val desc = when (r.id) {
@@ -225,7 +226,8 @@ fun DawnVod(nav: Nav, series: Boolean) {
         OptionRow("Očisti", R.drawable.lc_trash_2, sub = "Naslovi ostaju u svojim kategorijama.") { NewContent.clear(kind); clearNew = false; rev++ }
     }
     groupMenu?.let { g ->
-        GroupOptions(kind, g, ovr, cats, onDismiss = { groupMenu = null }) { close -> rev++; if (close) groupMenu = null }
+        GroupOptions(kind, g, ovr, cats, onDismiss = { groupMenu = null },
+            onRearrange = { groupMenu = null; vodRearr.start("g:" + g.id, cats.map { "g:" + it.id }) { order -> ovr.setGroupOrder(kind, order.map { it.removePrefix("g:") }); rev++ } }) { close -> rev++; if (close) groupMenu = null }
     }
     PinGateDialog(gate)
 }

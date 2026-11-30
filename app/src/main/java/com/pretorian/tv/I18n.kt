@@ -246,6 +246,8 @@ Kriket|Cricket|Cricket|Kriket|Крикет|Крикет|Cricket|Kriket|Cricket|�
 Ragbi|Rugby|Rugby|Ragbi|Рагби|Ръгби|Rugby|Ragbi|Rugby|الرغبي
 Golf|Golf|Golf|Golf|Голф|Голф|Golf|Golf|Golf|الغولف
 Boks|Boxing|Boxen|Boks|Бокс|Бокс|Box|Boks|Pugilato|الملاكمة
+Promijeni raspored|Rearrange positions|Reihenfolge ändern|Promijeni raspored|Промени распоред|Пренареди позициите|Rearanjează pozițiile|Sırayı değiştir|Riordina le posizioni|إعادة ترتيب المواضع
+▲▼ jedno mjesto · ◀ na vrh · ▶ na dno · OK sačuvaj|▲▼ one place · ◀ to the top · ▶ to the bottom · OK save|▲▼ eine Stelle · ◀ nach oben · ▶ nach unten · OK speichern|▲▼ jedno mjesto · ◀ na vrh · ▶ na dno · OK spremi|▲▼ једно место · ◀ на врх · ▶ на дно · OK сачувај|▲▼ едно място · ◀ най-горе · ▶ най-долу · OK запази|▲▼ o poziție · ◀ sus de tot · ▶ jos de tot · OK salvează|▲▼ bir sıra · ◀ en üste · ▶ en alta · OK kaydet|▲▼ un posto · ◀ in cima · ▶ in fondo · OK salva|▲▼ موضع واحد · ◀ إلى الأعلى · ▶ إلى الأسفل · OK حفظ
 Dodaj u favorite|Add to favourites|Zu Favoriten|Dodaj u favorite|Додај у омиљене|Добави в любими|Adaugă la favorite|Favorilere ekle|Aggiungi ai preferiti|إضافة إلى المفضلة
 Ukloni iz favorita|Remove from favourites|Aus Favoriten entfernen|Ukloni iz favorita|Уклони из омиљених|Премахни от любими|Elimină din favorite|Favorilerden çıkar|Rimuovi dai preferiti|إزالة من المفضلة
 Dodano u favorite|Added to favourites|Zu Favoriten hinzugefügt|Dodano u favorite|Додато у омиљене|Добавено в любими|Adăugat la favorite|Favorilere eklendi|Aggiunto ai preferiti|أضيف إلى المفضلة

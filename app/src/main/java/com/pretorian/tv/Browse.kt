@@ -51,6 +51,8 @@ fun TwoColBrowser(
     art: Int? = null,
     /** owner 30.11.: with no remembered row the rotor opens here (the provider's first category) */
     defaultId: String? = null,
+    /** owner 30.11.: "Promijeni raspored" of a category right on the rotor */
+    rearrange: Rearrange? = null,
 ) {
     if (rows.isEmpty()) return
     val rk = System.identityHashCode(mem).toString() + "|" + key
@@ -73,7 +75,7 @@ fun TwoColBrowser(
         }
     }
     val byId = remember(rows) { rows.associateBy { it.id } }
-    Rotor(items, rows[start].id,
+    Rotor(rearrange?.apply(items) ?: items, rearrange?.id ?: rows[start].id, modifier = rearrange?.keys() ?: Modifier,
         onSelect = { ri -> val i = rows.indexOfFirst { it.id == ri.id }; if (i >= 0) { sel = i; mem[key] = i; focusedRowId[rk] = ri.id } },
         onActivate = { ri -> val r = byId[ri.id] ?: return@Rotor; if (r.direct) { mem[key] = rows.indexOf(r); focusedRowId[rk] = r.id; r.open() } else openNow(r) },
         onLong = { ri -> byId[ri.id]?.onLong?.invoke() },

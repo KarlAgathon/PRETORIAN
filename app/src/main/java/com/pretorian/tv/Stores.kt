@@ -76,6 +76,8 @@ object Favs {
     private fun save(id: String, l: List<Channel>) { val a = JSONArray(); l.forEach { a.put(chJson(it)) }; Prefs.put("favch_$id", a.toString()); rev++ }
 
     fun contains(id: String, ch: Channel) = channels(id).any { it.url == ch.url }
+    /** owner 30.11.: the whole new order of a favourites list at once (after "Promijeni raspored") */
+    fun setOrder(id: String, urls: List<String>) { val l = channels(id); save(id, urls.mapNotNull { u -> l.firstOrNull { it.url == u } } + l.filter { it.url !in urls }) }
     /** owner 30.11.: empties one favourites list (the list itself stays) */
     fun clearList(id: String) = save(id, emptyList())
     fun inAny(ctx: Context, ch: Channel) = lists(ctx).any { contains(it.id, ch) }
