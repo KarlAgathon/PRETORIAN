@@ -717,9 +717,13 @@ private fun McSheet(e: SportEvent, tab: String, modifier: Modifier) {
     val scope = rememberCoroutineScope()
     val scroll = rememberScrollState()
     var fo by remember { mutableStateOf(false) }
-    val data by produceState<Load<Any>>(Load.Loading, e.id, tab, e.state, e.home?.score, e.away?.score) {
-        value = try { Load.Ok(withContext(Dispatchers.IO) { McData.load(e, tab) }) } catch (x: kotlinx.coroutines.CancellationException) { throw x } catch (x: Exception) { Load.Err(x.message ?: "") }
+    // 3.0.2.5 (crash 30.11. 18:05): switching tabs showed the previous tab's data for one frame under the new tab's
+    // layout (Table read as Line-ups). Each result now carries the tab it belongs to; another tab's result is never drawn.
+    val loaded by produceState<Pair<String, Load<Any>>>(tab to Load.Loading, e.id, tab, e.state, e.home?.score, e.away?.score) {
+        val r: Load<Any> = try { Load.Ok(withContext(Dispatchers.IO) { McData.load(e, tab) }) } catch (x: kotlinx.coroutines.CancellationException) { throw x } catch (x: Exception) { Load.Err(x.message ?: "") }
+        value = tab to r
     }
+    val data: Load<Any> = if (loaded.first == tab) loaded.second else Load.Loading
     Box(modifier.clip(Rnd(18.dp)).background(Color(0xD9091222)).border(if (fo) 2.dp else 1.dp, if (fo) SN_FOCUS else SN_LINE, Rnd(18.dp))
         .onFocusChanged { fo = it.isFocused }
         .onPreviewKeyEvent { k ->
@@ -745,7 +749,7 @@ private fun McContent(e: SportEvent, tab: String, v: Any) {
     val none = tr("Za ovu utakmicu izvor trenutno nema ove podatke.")
     when (tab) {
         "over" -> {
-            val lines = v as List<*>
+            val lines = (v as? List<*>).orEmpty()
             if (e.state == "pre") {
                 T(tr("Početak") + ": " + sportWhen(e.start), 17.sp, Color.White)
                 e.venue?.let { T(tr("Mjesto") + ": " + it, 16.sp, SN_SOFT) }
@@ -755,12 +759,12 @@ private fun McContent(e: SportEvent, tab: String, v: Any) {
             lines.forEach { T(it.toString(), 16.sp, Color.White, maxLines = 2) }
         }
         "stats" -> {
-            @Suppress("UNCHECKED_CAST") val st = v as List<Triple<String, String, String>>
+            val st = (v as? List<*>).orEmpty().filterIsInstance<Triple<String, String, String>>()
             if (st.isEmpty()) T(if (e.state == "pre") tr("Statistika je dostupna kad utakmica počne.") else none, 16.sp, SN_SOFT)
             st.forEach { (label, h, a) -> McStat(tr(label), h, a) }
         }
         "lineups" -> {
-            @Suppress("UNCHECKED_CAST") val l = v as List<McData.Lineup>
+            val l = (v as? List<*>).orEmpty().filterIsInstance<McData.Lineup>()
             if (l.isEmpty()) T(if (e.state == "pre") tr("Postave se objavljuju oko sat vremena prije početka.") else none, 16.sp, SN_SOFT)
             else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(30.dp)) {
                 l.take(2).forEach { x ->
@@ -773,7 +777,7 @@ private fun McContent(e: SportEvent, tab: String, v: Any) {
             }
         }
         "table" -> {
-            @Suppress("UNCHECKED_CAST") val t = v as List<Standings.Table>
+            val t = (v as? List<*>).orEmpty().filterIsInstance<Standings.Table>()
             if (t.isEmpty()) T(none, 16.sp, SN_SOFT)
             val mine = setOfNotNull(e.home?.name, e.away?.name).map { Sports.norm(it) }
             t.forEach { tb ->
@@ -793,7 +797,7 @@ private fun McContent(e: SportEvent, tab: String, v: Any) {
             }
         }
         else -> {
-            @Suppress("UNCHECKED_CAST") val g = v as List<McData.Game>
+            val g = (v as? List<*>).orEmpty().filterIsInstance<McData.Game>()
             if (g.isEmpty()) T(none, 16.sp, SN_SOFT)
             g.forEach { x ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
