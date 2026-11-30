@@ -1,3 +1,8 @@
+PRETORIAN 3.0.2.7 Stable – tidier Sport start page (nothing removed, no data reset)
+- Sport › Today: only real matches on the time line (the TV guide's broadcasts stay under Live), at most two side by side — the ones that matter to you first; the rest is counted ("N more in Upcoming") and the number of live broadcasts on your channels is shown in the heading. No more squeezed blocks.
+- Sport › My teams: a team chosen both as a favourite and as a national team shows once; the next match as "25.3. 20:45 · opponent", on two lines when needed.
+- Sport: the row of categories is smaller and moves with the focus, so Tables, No spoilers and Settings are no longer cut off.
+
 PRETORIAN 3.0.2.6 Stable – nicer, more accurate Sport broadcasts (nothing removed, no data reset)
 - Sport: matches found in the TV guide now look right — the programme's own title in full (no made-up "teams" cut from it), the channel with its logo, the sport's icon and colour on the left (football, F1, basketball, winter sports…), a chequered strip for motor racing, and a red LIVE badge for everything running now.
 - Sport accuracy: the sport is taken from the programme itself (title and category) and only then from the channel's name; studio shows, previews, highlights, magazines, press conferences and programmes shorter than 30 minutes no longer count as broadcasts.

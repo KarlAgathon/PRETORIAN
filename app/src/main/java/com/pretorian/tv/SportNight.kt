@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
@@ -276,16 +277,17 @@ private fun SportLanding(feed: SportFeed, nav: Nav) {
         Spacer(Modifier.weight(1f))
         val nLive = feed.list.count { it.live || it.onAir }
         val counts = mapOf("live" to nLive, "soon" to feed.list.count { it.state == "pre" }, "done" to feed.list.count { it.over }, "my" to feed.list.count { MatchFollow.has(it.id) })  // i18n-ignore
-        Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
+        // 3.0.2.7: nine chips do not fit at full size — smaller, and the row moves with the focus (nothing cut off)
+        Row(Modifier.fillMaxWidth().padding(bottom = 14.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CATS.forEachIndexed { i, (id, label, icon) ->
-                SportChip(tr(label) + (counts[id]?.let { "  $it" } ?: ""), icon, id == "live" && nLive > 0, chipFrs[i]) {  // i18n-ignore
+                SportChip(tr(label) + (counts[id]?.let { "  $it" } ?: ""), icon, id == "live" && nLive > 0, chipFrs[i], compact = true) {  // i18n-ignore
                     SportNav.tile = i
                     if (id == "search") openSportSearch(nav) else { SportNav.cat = id; SportNav.page = 0; SportNav.slot = 0; SportNav.level = 1 }
                 }
             }
-            SportChip(tr("Tabele"), R.drawable.lc_list, false, chipFrs[CATS.size]) { SportNav.tile = CATS.size; Preview.stop(); nav.push(Screen.Standings) }
-            SportChip(tr(if (NoSpoil.on) "Bez spojlera ✓" else "Bez spojlera"), R.drawable.lc_eye_off, NoSpoil.on, chipFrs[CATS.size + 1]) { SportNav.tile = CATS.size + 1; NoSpoil.on = !NoSpoil.on }  // i18n-ignore
-            SportChip(tr("Postavke"), R.drawable.lc_settings, false, chipFrs[CATS.size + 2]) { SportNav.tile = CATS.size + 2; SettingsNav.section = "sports"; nav.push(Screen.Settings) }  // i18n-ignore
+            SportChip(tr("Tabele"), R.drawable.lc_list, false, chipFrs[CATS.size], compact = true) { SportNav.tile = CATS.size; Preview.stop(); nav.push(Screen.Standings) }
+            SportChip(tr(if (NoSpoil.on) "Bez spojlera ✓" else "Bez spojlera"), R.drawable.lc_eye_off, NoSpoil.on, chipFrs[CATS.size + 1], compact = true) { SportNav.tile = CATS.size + 1; NoSpoil.on = !NoSpoil.on }  // i18n-ignore
+            SportChip(tr("Postavke"), R.drawable.lc_settings, false, chipFrs[CATS.size + 2], compact = true) { SportNav.tile = CATS.size + 2; SettingsNav.section = "sports"; nav.push(Screen.Settings) }  // i18n-ignore
         }
     }
 }
@@ -355,13 +357,14 @@ private fun scoreOrTime(e: SportEvent): String = when {
 /** your teams (Settings › Sport › Favourites and national teams): next match or last result, OK opens it */
 @Composable
 private fun MyTeamsRow(list: List<SportEvent>, open: (SportEvent) -> Unit, onAdd: () -> Unit) {
-    val teams = remember(SportPrefs.rev) { (SportPrefs.favs() + SportPrefs.nations()).distinctBy { it.id + it.name }.take(4) }
+    // 3.0.2.7: a team chosen both as favourite and as national team ("Bosnia & Herzegovina" / "Bosnia-Herzegovina") is one card
+    val teams = remember(SportPrefs.rev) { (SportPrefs.favs() + SportPrefs.nations()).distinctBy { SportPrefs.nameKey(it.name) }.take(4) }
     T(tr("Moji timovi"), 16.sp, Color.White, FontWeight.SemiBold, modifier = Modifier.padding(bottom = 6.dp))
     if (teams.isEmpty()) {
         SportChip(tr("Dodaj svoje timove u Postavke › Sport"), R.drawable.lc_plus, false, null, modifier = Modifier.fillMaxWidth()) { onAdd() }
         return
     }
-    Row(Modifier.fillMaxWidth().height(62.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.fillMaxWidth().height(64.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         teams.forEach { t ->
             val k = Sports.norm(t.name)
             fun has(e: SportEvent) = !e.fromGuide && listOfNotNull(e.home, e.away).any { (t.id.isNotBlank() && it.id == t.id) || Sports.norm(it.name) == k }
@@ -371,9 +374,9 @@ private fun MyTeamsRow(list: List<SportEvent>, open: (SportEvent) -> Unit, onAdd
             val ev = live ?: next ?: last
             val other = ev?.let { e -> listOfNotNull(e.home, e.away).firstOrNull { !((t.id.isNotBlank() && it.id == t.id) || Sports.norm(it.name) == k) }?.name }
             val line = when {
-                live != null -> tr("UŽIVO") + " " + scoreOrTime(live) + (other?.let { " · vs $it" } ?: "")  // i18n-ignore
-                next != null -> sportWhen(next.start) + (other?.let { " · vs $it" } ?: "")  // i18n-ignore
-                last != null -> tr("Kraj") + " " + scoreOrTime(last) + (other?.let { " · vs $it" } ?: "")  // i18n-ignore
+                live != null -> tr("UŽIVO") + " " + scoreOrTime(live) + (other?.let { " · $it" } ?: "")  // i18n-ignore
+                next != null -> shortWhen(next.start) + (other?.let { " · $it" } ?: "")  // i18n-ignore
+                last != null -> tr("Kraj") + " " + scoreOrTime(last) + (other?.let { " · $it" } ?: "")  // i18n-ignore
                 else -> tr("nema zakazanih utakmica")
             }
             Focusable(onClick = { ev?.let(open) }, shape = Rnd(14.dp), normal = SN_CARD, focused = SN_CARD_F, borderColor = if (live != null) SN_LIVE else SN_LINE,
@@ -381,8 +384,8 @@ private fun MyTeamsRow(list: List<SportEvent>, open: (SportEvent) -> Unit, onAdd
                 Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TeamBadge(Team(t.name, t.name.take(3).uppercase(), t.logo, null, null, null, t.id), 36.dp)
                     Column(Modifier.weight(1f)) {
-                        T(t.name, 16.sp, Color.White, FontWeight.SemiBold, maxLines = 1)
-                        T(line, 13.sp, if (live != null) Color(0xFFFF8A80) else SN_SOFT, maxLines = 1)
+                        T(t.name, 15.sp, Color.White, FontWeight.SemiBold, maxLines = 1)
+                        T(line, 12.sp, if (live != null) Color(0xFFFF8A80) else SN_SOFT, maxLines = 2)
                     }
                 }
             }
@@ -393,17 +396,32 @@ private fun MyTeamsRow(list: List<SportEvent>, open: (SportEvent) -> Unit, onAdd
 /** today on a time line (8 hours in view, a red line for "now"); ◀ ▶ walk the matches in time order, OK opens one */
 @Composable
 private fun DayTimeline(list: List<SportEvent>, modifier: Modifier, open: (SportEvent) -> Unit) {
-    val today = remember(list) { list.filter { it.start >= Sports.dayStart(0) && it.start < Sports.dayStart(1) }.sortedBy { it.start }.take(40) }
-    T(tr("Danas") + "  ·  " + tr("◀ ▶ kroz sate"), 16.sp, Color.White, FontWeight.SemiBold, modifier = Modifier.padding(bottom = 6.dp))  // i18n-ignore
+    // 3.0.2.7 (owner: "what is this squeezed in here?"): only real matches of the score feed (the guide's broadcasts are under
+    // Live), in time order, at most two side by side — a match that would be the third at the same time is counted, not drawn
+    val dur = { e: SportEvent -> if (e.sport == "football") 2 * 3600_000L else 90 * 60_000L }
+    val (today, lanes, hiddenN) = remember(list) {
+        val all = list.filter { !it.fromGuide && it.start >= Sports.dayStart(0) && it.start < Sports.dayStart(1) }
+            .sortedWith(compareBy({ SportPrefs.tier(it) }, { it.start }))
+        val ends = longArrayOf(0L, 0L); val keep = ArrayList<Pair<SportEvent, Int>>()
+        all.sortedBy { it.start }.sortedBy { SportPrefs.tier(it) }.forEach { e ->
+            // the matches that matter to you get a lane first
+            val l = (0..1).firstOrNull { ln -> keep.none { (o, lo) -> lo == ln && o.start < e.start + dur(e) && e.start < o.start + dur(o) } }
+            if (l != null) keep += e to l
+        }
+        @Suppress("UNUSED_VARIABLE") val unused = ends
+        val k = keep.sortedBy { it.first.start }
+        Triple(k.map { it.first }, k.map { it.second }, all.size - k.size)
+    }
+    val guideN = remember(list) { list.count { it.fromGuide && it.onAir } }
+    T(tr("Danas") + "  ·  " + tr("◀ ▶ kroz sate") + (if (hiddenN > 0) "  ·  " + trf("još %s u Predstojeće", hiddenN) else "") +  // i18n-ignore
+        (if (guideN > 0) "  ·  " + trf("%s prenosa uživo na tvojim kanalima", guideN) else ""), 15.sp, Color.White, FontWeight.SemiBold, maxLines = 1,  // i18n-ignore
+        modifier = Modifier.padding(bottom = 6.dp))
     if (today.isEmpty()) { SportChip(tr("Danas nema utakmica za izabrane sportove"), R.drawable.lc_calendar, false, null, modifier = Modifier.fillMaxWidth()) {}; return }
     val now = System.currentTimeMillis()
     var sel by remember(today.size) { mutableIntStateOf(today.indexOfFirst { it.live || it.onAir }.takeIf { it >= 0 } ?: today.indexOfFirst { it.start >= now }.takeIf { it >= 0 } ?: (today.size - 1)) }
     var fo by remember { mutableStateOf(false) }
     val hour = 3600_000L; val span = 8 * hour
     val ws = ((today[sel.coerceIn(0, today.size - 1)].start - 2 * hour) / hour * hour).coerceAtLeast(Sports.dayStart(0)).coerceAtMost(Sports.dayStart(1) - span)
-    val dur = { e: SportEvent -> if (e.sport == "football") 2 * hour else 90 * 60_000L }
-    // two lanes: a match goes to the first lane that is free at its start
-    val lanes = remember(today) { val ends = longArrayOf(0L, 0L); today.map { e -> val l = if (ends[0] <= e.start) 0 else if (ends[1] <= e.start) 1 else 0; ends[l] = e.start + dur(e); l } }
     val hm = remember { SimpleDateFormat("HH:mm", appLocale()) }  // i18n-ignore
     BoxWithConstraints(modifier.clip(Rnd(16.dp)).background(SN_CARD).border(if (fo) 2.5.dp else 1.dp, if (fo) SN_FOCUS else SN_LINE, Rnd(16.dp))
         .onFocusChanged { fo = it.isFocused }
@@ -497,13 +515,14 @@ private fun SportTile(label: String, icon: Int, count: String?, fr: FocusRequest
 }
 
 @Composable
-private fun SportChip(label: String, icon: Int?, on: Boolean, fr: FocusRequester?, modifier: Modifier = Modifier, onFocus: (() -> Unit)? = null, onClick: () -> Unit) {
+private fun SportChip(label: String, icon: Int?, on: Boolean, fr: FocusRequester?, modifier: Modifier = Modifier, onFocus: (() -> Unit)? = null,
+                      compact: Boolean = false, onClick: () -> Unit) {
     Focusable(onClick = onClick, onFocus = onFocus, focusRequester = fr, shape = Rnd(14.dp), normal = if (on) Color(0x33FFFFFF) else SN_CARD,
         focused = SN_CARD_F, borderColor = if (on) Color(0x80FFFFFF) else SN_LINE, focusBorderColor = SN_FOCUS, zoom = 1f,
-        modifier = modifier.height(50.dp)) { f ->
-        Row(Modifier.fillMaxHeight().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            icon?.let { Ico(it, 20.dp, Color.White) }
-            T(label, 17.sp, Color.White, if (f || on) FontWeight.SemiBold else FontWeight.Normal)
+        modifier = modifier.height(if (compact) 44.dp else 50.dp)) { f ->
+        Row(Modifier.fillMaxHeight().padding(horizontal = if (compact) 13.dp else 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            icon?.let { Ico(it, if (compact) 17.dp else 20.dp, Color.White) }
+            T(label, if (compact) 15.sp else 17.sp, Color.White, if (f || on) FontWeight.SemiBold else FontWeight.Normal)
         }
     }
 }
@@ -702,6 +721,8 @@ private fun sportDay(t: Long): String {
     return when { t < Sports.dayStart(0) -> SimpleDateFormat("EEE d.M.", appLocale()).format(Date(t)); d == 0 -> tr("Danas"); d == 1 -> tr("Sutra")  // i18n-ignore
         else -> SimpleDateFormat("EEE d.M.", appLocale()).format(Date(t)) }  // i18n-ignore
 }
+/** "25.3. 20:45" — no weekday, for narrow places */
+private fun shortWhen(t: Long): String = if (t < Sports.dayStart(2)) sportWhen(t) else SimpleDateFormat("d.M. HH:mm", appLocale()).format(Date(t))  // i18n-ignore
 private fun sportWhen(t: Long) = sportDay(t) + " " + SimpleDateFormat("HH:mm", appLocale()).format(Date(t))  // i18n-ignore
 
 /* ==================================================================================== C · match center */
