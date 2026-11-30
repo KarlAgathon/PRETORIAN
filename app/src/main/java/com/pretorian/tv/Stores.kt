@@ -482,6 +482,9 @@ object NewContent {
     fun isNew(pid: String, kind: String, id: String): Boolean { load(); return fresh.containsKey(key(pid, kind, id)) }
     fun seen(pid: String, kind: String, id: String) { load(); if (fresh.remove(key(pid, kind, id)) != null) save() }
     fun count(kind: String): Int { load(); return visible().count { it.key.split('|').getOrNull(1) == kind } }
+    /** all categories of one playlist and kind in one pass (3.0.2.2: was one full pass per category, on the screen's thread) */
+    fun countsByCat(pid: String, kind: String): Map<String, Int> { load(); val pre = "$pid|$kind|"
+        val m = HashMap<String, Int>(); visible().forEach { if (it.key.startsWith(pre)) m.merge(it.value.str("c"), 1, Int::plus) }; return m }
     fun countCat(pid: String, kind: String, cat: String): Int { load(); return visible().count { it.key.startsWith("$pid|$kind|") && it.value.str("c") == cat } }
     fun clear(kind: String? = null) {
         load(); fresh.keys.removeAll { kind == null || it.split('|').getOrNull(1) == kind }; save()

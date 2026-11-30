@@ -121,7 +121,7 @@ class MainActivity : ComponentActivity() {
 
     // TV browser: Back / ◀ in the options row under the preview go to the channel list before Compose sees them
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-        if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) DiagII.key(true)
+        if (event.action == android.view.KeyEvent.ACTION_DOWN) { UserIdle.lastKey = android.os.SystemClock.uptimeMillis(); if (event.repeatCount == 0) DiagII.key(true) }
         if (TvFocus.onKey(event)) return true
         return super.dispatchKeyEvent(event)
     }
@@ -301,11 +301,15 @@ fun PretorianApp() {
     // Sports Center guide and search list are prepared quietly in the background, so they open at once
     LaunchedEffect(Unit) {
         delay(8_000)
+        // 3.0.2.2 (report 14:17): every background step waits until the remote has been still for a while
+        UserIdle.await()
         if (!Perf.lite) try { Sports.guide(ctx, Store.actives(ctx)) } catch (_: Exception) {}
         // owner 30.11.: the streaming services' series are matched in the background while the box is idle
         try { if (Tmdb.enabled()) Store.actives(ctx).firstOrNull()?.let { VodMatch.prefetchServices(it) } } catch (_: Exception) {}
         // owner 30.11.: today's matches of the chosen sports are fetched quietly once, so Sport never opens empty
+        UserIdle.await()
         try { if (SportPrefs.sports().isNotEmpty() && System.currentTimeMillis() - SportCache.todayAt > 10 * 60_000L) { SportCache.today = Sports.day(0); SportCache.todayAt = System.currentTimeMillis() } } catch (_: Exception) {}
+        UserIdle.await()
         if (!Lean.search) try { SearchIndex.get(ctx) } catch (_: Exception) {}
     }
     // reminders: checked every 15 seconds, wherever you are in the app
@@ -538,4 +542,12 @@ object SectionEntry {
     fun mark(s: Screen) { fresh.add(s::class.java.name + s.toString()) }
     /** true once after the section was opened anew */
     fun take(s: Screen): Boolean = fresh.remove(s::class.java.name + s.toString())
+}
+
+
+/** 3.0.2.2: when the remote was last pressed — quiet background work (sport guide, streaming matches) waits for a still remote */
+object UserIdle {
+    @Volatile var lastKey = 0L
+    const val QUIET_MS = 15_000L
+    suspend fun await() { while (true) { val left = lastKey + QUIET_MS - android.os.SystemClock.uptimeMillis(); if (left <= 0) return; kotlinx.coroutines.delay(left) } }
 }

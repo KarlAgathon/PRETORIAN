@@ -393,16 +393,23 @@ object Subs {
         }
     }
 
+    /** 3.0.2.2 (report 14:17: 18 DNS failures in 11 min): when no Podnapisi address resolves on this network, it is skipped for 30 min */
+    @Volatile private var podDeadUntil = 0L
+
     private fun podnapisi(title: String, year: String?, season: Int?, episode: Int?, page: Int = 1): List<SubResult> {
         val out = ArrayList<SubResult>()
+        if (System.currentTimeMillis() < podDeadUntil) return out
         var lastError: Exception? = null; var answered = false
         fun ask(q: String): org.json.JSONArray? {
-            for (host in listOf(podHost, "https://podnapisi.net", "https://www.podnapisi.net").distinct()) {
+            if (System.currentTimeMillis() < podDeadUntil) return null
+            var dns = 0; val hosts = listOf(podHost, "https://podnapisi.net", "https://www.podnapisi.net").distinct()
+            for (host in hosts) {
                 try {
                     val o = JSONObject(Http.request("$host/subtitles/search/advanced?$q", BROWSER))
                     answered = true; podHost = host; return o.optJSONArray("data")
-                } catch (e: Exception) { lastError = e }
+                } catch (e: Exception) { lastError = e; if (e is java.net.UnknownHostException || e.cause is java.net.UnknownHostException) dns++ }
             }
+            if (dns == hosts.size) podDeadUntil = System.currentTimeMillis() + 30 * 60_000L
             return null
         }
         for (lang in langs().ifEmpty { listOf("en") }.take(4)) {

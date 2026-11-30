@@ -238,7 +238,7 @@ internal object DiagReportII {
             val classes = listOf("read timeout", "connection timeout", "connection reset", "connection refused", "DNS resolution failure", "TLS / certificate failure")  // i18n-ignore
             o.line("$M failure classes this session: " + classes.joinToString(" · ") { c -> "$c ${err.filterKeys { it.endsWith(c) }.values.sumOf { it.get() }}" })  // i18n-ignore
             val net = rows("net")  // i18n-ignore
-            if (net.isEmpty()) o.line("$NO no app request rows in history") else net.groupBy { S(it, 2) }.toSortedMap().forEach { (c, r) ->  // i18n-ignore
+            if (net.isEmpty()) o.line("$NO no app request rows in history") else net.groupBy { S(it, 2) }.filterKeys { it != REMOVED_WEATHER }.toSortedMap().forEach { (c, r) ->  // i18n-ignore
                 o.line("$M history $c: " + dist(r.mapNotNull { L(it, 4) }) + " · failures ${r.count { S(it, 7).isNotBlank() }} · statuses " + r.groupBy { S(it, 3).ifBlank { "none" } }.entries.joinToString(" ") { "${it.key}×${it.value.size}" })  // i18n-ignore
             }
             o.line("HTTP response time is not ICMP latency; jitter is not measured.")  // i18n-ignore
@@ -528,3 +528,6 @@ internal object DiagReportII {
             o.line((if (att >= 5) M else ID) + " recovery ${v.label(c)}: ${r.sumOf { L(it, 16) ?: 0L }} of $att attempts succeeded · decoder failures ${dec.count { S(it, 1) in sesOf(c) }} over ${f1(r.sumOf { L(it, 6) ?: 0L } / 3_600_000.0)} playback hours") }  // i18n-ignore
     }
 }
+
+/** rows of the weather requests (feature removed in 3.0.1.7) stay in the journal until they age out, but are not listed */
+private const val REMOVED_WEATHER = "weather"  // i18n-ignore

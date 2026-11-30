@@ -84,6 +84,10 @@ fun AudioPicker(url: String, current: String?, onDismiss: () -> Unit, onPick: (S
  * a second SYNC later in the film stretches the times between the two points, so a subtitle that drifts stays right to the end.
  */
 object SubSync {
+    /** 3.0.2.2: the saved shift of the stream's own subtitle for one title (ms, later only); 0 = none */
+    fun embedded(url: String?): Long = if (url == null) 0L else Prefs.long("emb_shift_" + url.hashCode(), 0L)  // i18n-ignore
+    fun keepEmbedded(url: String, ms: Long) = Prefs.put("emb_shift_" + url.hashCode(), ms)  // i18n-ignore
+
     private val TIME = Regex("(\\d{1,2}):(\\d{2}):(\\d{2})[,.](\\d{3})")
     private fun ms(m: MatchResult) = m.groupValues.let { (it[1].toLong() * 3600 + it[2].toLong() * 60 + it[3].toLong()) * 1000 + it[4].toLong() }
     private fun fmt(t: Long, comma: Boolean): String {
@@ -114,7 +118,7 @@ object SubSync {
         Prefs.put(key(url), f.path); Prefs.put(key(url) + "_at", atMs)
         return f
     }
-    fun forget(url: String) { Prefs.remove(key(url), key(url) + "_at") }
+    fun forget(url: String) { Prefs.remove(key(url), key(url) + "_at", "emb_shift_" + url.hashCode()) }  // i18n-ignore
 }
 
 /** FIX 8: the subtitle choice of each film / episode is kept ("f:<file>", "t:<language>" or "off") and comes back on resume. */

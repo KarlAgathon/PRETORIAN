@@ -356,7 +356,37 @@ fun PlayerSettings(series: Boolean, audio: String?, resize: Int, onDismiss: () -
 
 
 /** owner 30.11.: the player's subtitle timing — the shift of the active subtitle file, applied at once to the whole subtitle */
-class SubShift(val totalMs: Long, val canShift: Boolean, val apply: (Long) -> Unit, val reset: () -> Unit, val sync: () -> Unit = {})
+class SubShift(val totalMs: Long, val canShift: Boolean, val apply: (Long) -> Unit, val reset: () -> Unit, val sync: () -> Unit = {},
+               /** false for the stream's own subtitle: it can only come later (its future lines are not known yet) */
+               val earlierOk: Boolean = true)
+
+/**
+ * 3.0.2.2 (owner): shift of the stream's own (embedded) subtitle, without switching to an online file. Each line Media3
+ * delivers is held back by [ms], measured in playback position — so pause, rewind and seek stay in step. Only later (+)
+ * is possible: a line that is not delivered yet cannot be shown earlier.
+ */
+class EmbShift {
+    var ms by androidx.compose.runtime.mutableLongStateOf(0L); private set
+    private val q = ArrayDeque<Pair<Long, List<androidx.media3.common.text.Cue>>>()
+    private val h = android.os.Handler(android.os.Looper.getMainLooper())
+    private var view: androidx.media3.ui.SubtitleView? = null
+    private var pl: androidx.media3.common.Player? = null
+    private val tick = object : Runnable { override fun run() {
+        val p = pl ?: return; val v = view ?: return
+        val now = try { p.currentPosition } catch (_: Exception) { return }
+        var show: List<androidx.media3.common.text.Cue>? = null
+        while (q.isNotEmpty() && q.first().first <= now) show = q.removeFirst().second
+        show?.let { v.setCues(scaleBitmapCues(it)) }
+        if (q.isNotEmpty()) h.postDelayed(this, 40)
+    } }
+    fun set(v: Long, @Suppress("UNUSED_PARAMETER") at: Long) { ms = v.coerceAtLeast(0L); clear() }
+    fun clear() { q.clear(); h.removeCallbacks(tick) }
+    fun hold(pos: Long, cues: List<androidx.media3.common.text.Cue>, v: androidx.media3.ui.SubtitleView, p: androidx.media3.common.Player) {
+        view = v; pl = p
+        q.addLast(pos + ms to cues)
+        h.removeCallbacks(tick); h.postDelayed(tick, 40)
+    }
+}
 
 private const val SHIFT_RESET = "reset"  // i18n-ignore
 private val SHIFT_STEPS = listOf(-30, -20, -15, -10, -5, -3, -2, -1, 1, 2, 3, 5, 10, 15, 20, 30)
@@ -380,6 +410,13 @@ private fun SubShiftRotor(sh: SubShift, autoOnline: (() -> Unit)?, onBack: () ->
                 else Toast.makeText(ctx, tr("Za ovaj film nema online titla. Pomak radi samo za online i preuzete titlove."), Toast.LENGTH_LONG).show()
                 return@Rotor
             }
+            // the stream's own subtitle: later (+) works directly; earlier (−) needs a subtitle file
+            val step = a.id.removePrefix("s:").toLongOrNull()
+            if (!sh.earlierOk && step != null && sh.totalMs + step * 1000L < 0) {
+                if (autoOnline != null) autoOnline()
+                else Toast.makeText(ctx, tr("Titl iz streama može samo kasnije (+). Za ranije (−) treba online ili preuzeti titl."), Toast.LENGTH_LONG).show()
+                return@Rotor
+            }
             when (a.id) {
                 SHIFT_RESET -> { sh.reset(); Toast.makeText(ctx, tr("Titl je vraćen na zadano."), Toast.LENGTH_SHORT).show() }
                 SHIFT_SYNC -> { sh.sync(); Toast.makeText(ctx, tr("Titl usklađen i snimljen za ovaj film"), Toast.LENGTH_SHORT).show() }
@@ -393,6 +430,7 @@ private fun SubShiftRotor(sh: SubShift, autoOnline: (() -> Unit)?, onBack: () ->
                 !sh.canShift -> tr("Za ovaj film nema online titla. Pomak radi samo za online i preuzete titlove.")
                 a.id == SHIFT_RESET -> tr("Titl se vraća tačno kako je bio.")
                 a.id == SHIFT_SYNC -> tr("Trenutni pomak se trajno snima za ovaj film ili epizodu. Ako titl kasnije opet pobjegne, SYNC na drugom mjestu ispravlja i klizanje.")
+                !sh.earlierOk -> tr("Titl iz streama: sa + dolazi kasnije, odmah i bez online titla. Ranije (−) uključuje online verziju istog jezika.")
                 else -> tr("Sa + titl dolazi kasnije, sa − ranije. Svaki OK se odmah primijeni na cijeli titl i doda se na pomak.")
             },
             tr("OK · Primijeni")) { ChosenList(listOf(trf("Trenutni pomak: %s", signedSec(sh.totalMs)))) }

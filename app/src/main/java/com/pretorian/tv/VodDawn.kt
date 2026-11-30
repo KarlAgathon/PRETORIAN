@@ -92,19 +92,23 @@ object VodMatch {
      *  only while nothing plays and no playlist loads — Streaming then opens at once */
     suspend fun prefetchServices(p: Playlist) {
         for (s in SERVICES) {
+            // 3.0.2.2: only while nobody is pressing the remote — background work never competes with a moving screen
+            UserIdle.await()
             if (Work.playing() || Import.busy()) return
             try { match(p, true, "svc:" + s.name, (Tmdb.network(s.networks) + Tmdb.provider(s.providers)).distinctBy { it.id }) } catch (_: Exception) {}
             kotlinx.coroutines.delay(4_000)
         }
     }
-    private val mem = HashMap<String, List<VItem>>()
-    suspend fun match(p: Playlist, series: Boolean, key: String, hits: List<Tmdb.Hit>): List<VItem> {
+    private val mem = java.util.concurrent.ConcurrentHashMap<String, List<VItem>>()
+    suspend fun match(p: Playlist, series: Boolean, key: String, hits: List<Tmdb.Hit>): List<VItem> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { matchNow(p, series, key, hits) }
+    private suspend fun matchNow(p: Playlist, series: Boolean, key: String, hits: List<Tmdb.Hit>): List<VItem> {
         val ck = p.id + "|" + key
         mem[ck]?.let { return it }
         val kind = if (series) "series" else "vod"
-        try { CatalogDb.ensure(p, kind) } catch (_: Exception) {}
+        // 3.0.2.2: only make sure the catalogue is there — never read the whole of it (that was the Movies / movie page stall)
+        try { CatalogDb.prepare(p, kind) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) {}
         val out = LinkedHashMap<String, VItem>()
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        run {
             hits.forEach { h ->
                 val want = setOf(Sports.norm(h.title), Sports.norm(h.original)).filter { it.isNotBlank() }
                 val words = Sports.norm(h.title).split(' ').filter { it.length >= 2 }.take(3).ifEmpty { listOf(Sports.norm(h.title)) }
@@ -178,7 +182,9 @@ fun DawnVod(nav: Nav, series: Boolean) {
             when (top) {
                 VL.Menu -> {
                     val groups by load(p.id, rev, Parental.rev) { if (p.type == SourceType.M3U) emptyList() else ovr.groups(kind, if (series) Repo.seriesGroups(p) else Repo.vodGroups(p)) }
-                    val totals = remember(p.id) { CatalogDb.counts(p.id, kind) }
+                    // 3.0.2.2: counted off the screen's thread (a GROUP BY over 46 000 rows froze the menu)
+                    val totals by produceState(emptyMap<String, Int>(), p.id) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { CatalogDb.counts(p.id, kind) } }
+                    val newByCat = remember(NewContent.rev, p.id) { NewContent.countsByCat(p.id, kind) }
                     LaunchedEffect(groups) { (groups as? Load.Ok)?.value?.let { cats = it } }
                     // spec 13: rows on the left, the focused category on the right, one button, the module's own illustration
                     val myCount = remember(MyList.rev) { MyList.items(kind).size }
@@ -199,7 +205,7 @@ fun DawnVod(nav: Nav, series: Boolean) {
                     val provider = ((groups as? Load.Ok)?.value ?: emptyList()).mapIndexed { i, g ->
                         val locked = ovr.isLocked(kind, g.id)
                         BrowseRow("g:" + g.id, g.name, if (locked) R.drawable.lc_lock else R.drawable.lc_layers, count = totals[g.id]?.takeIf { it > 0 }?.toString(),
-                            badge = if (locked) null else plus(NewContent.countCat(p.id, kind, g.id)), gapBefore = i == 0, onLong = { groupMenu = g }) {
+                            badge = if (locked) null else plus(newByCat[g.id] ?: 0), gapBefore = i == 0, onLong = { groupMenu = g }) {
                             gate.run("$kind:${g.id}", locked) { stack.add(VL.Gallery(g.id, g.name, R.drawable.lc_layers)) }
                         }
                     }
