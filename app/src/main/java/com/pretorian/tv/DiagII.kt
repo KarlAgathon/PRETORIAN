@@ -461,7 +461,6 @@ object DiagII {
             u.contains("github") -> "application updates"  // i18n-ignore
             u.contains("themoviedb") || u.contains("tmdb") || u.contains("omdbapi") -> "metadata (TMDB/OMDb)"  // i18n-ignore
             u.contains("opensubtitles") || u.contains("subdl") || u.contains("podnapisi") -> "subtitles"  // i18n-ignore
-            u.contains("open-meteo") || u.contains("weather") -> "weather"  // i18n-ignore
             u.contains("sport") || u.contains("football") -> "sports data"  // i18n-ignore
             else -> "other"  // i18n-ignore
         }

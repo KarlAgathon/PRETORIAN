@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -501,7 +502,7 @@ private fun EpisodeCard(r: EpRow, s: SeriesItem, w: Dp, fr: FocusRequester?, key
     val e = r.e
     val pr = e?.let { Watch.get(ctx, it.url) }
     val future = e == null && (r.t?.air == null || r.t.air > today)
-    val generic = Regex("^\\s*(episode|epizoda|ep\\.?|folge|e)\\s*\\d+\\s*$", RegexOption.IGNORE_CASE)
+    val generic = GENERIC_EP
     val own = e?.let { episodeTitle(it.title, it.num) }
     val name = own?.takeUnless { generic.matches(it) } ?: r.t?.name ?: own ?: trf("Epizoda %s", r.num)
     val img = e?.image ?: r.t?.still
@@ -610,7 +611,8 @@ fun DetailBackdrop(backdrop: String?, poster: String?, key: String, ready: Boole
     var state by remember(backdrop) { mutableStateOf(if (backdrop == null) 2 else 0) }   // 0 loading · 1 shown · 2 no backdrop
     var bright by remember(backdrop) { mutableStateOf(0f) }
     val alpha by androidx.compose.animation.core.animateFloatAsState(if (state == 1) 1f else 0f, androidx.compose.animation.core.tween(280), label = "bd")
-    Box(Modifier.fillMaxSize().background(base)) {
+    // speed 3.0.2.1: the plain base is painted only while no picture covers the screen
+    Box(Modifier.fillMaxSize().then(Modifier.drawBehind { if (state != 1 || alpha < .99f) drawRect(base) })) {
         if (backdrop != null && state != 2) {
             val w = if (Perf.lite) 1280 else 1920
             val req = remember(backdrop, w) {
@@ -654,7 +656,13 @@ fun DetailBackdrop(backdrop: String?, poster: String?, key: String, ready: Boole
                 0.80f to Color.Transparent, startX = 0f, endX = size.width)
             val ver = Brush.verticalGradient(0f to base.copy(alpha = 0.55f), 0.16f to Color.Transparent,
                 0.55f to Color.Transparent, 1f to base.copy(alpha = 0.90f), startY = 0f, endY = size.height)
-            onDrawBehind { drawRect(hor); drawRect(ver) }
+            // speed 3.0.2.1: each shade fills only the band where it is not transparent (≈40 % less full-screen fill on weak GPUs)
+            val wH = size.width * .80f; val top = size.height * .16f; val bot = size.height * .55f
+            onDrawBehind {
+                drawRect(hor, size = androidx.compose.ui.geometry.Size(wH, size.height))
+                drawRect(ver, size = androidx.compose.ui.geometry.Size(size.width, top))
+                drawRect(ver, topLeft = androidx.compose.ui.geometry.Offset(0f, bot), size = androidx.compose.ui.geometry.Size(size.width, size.height - bot))
+            }
         })
     }
 }
@@ -670,3 +678,6 @@ private fun leftLuma(b: android.graphics.Bitmap): Float = try {
     if (s !== b) s.recycle()
     sum / n
 } catch (e: Exception) { 0f }
+
+/** speed 3.0.2.1: compiled once, not per episode card */
+private val GENERIC_EP = Regex("^\\s*(episode|epizoda|ep\\.?|folge|e)\\s*\\d+\\s*$", RegexOption.IGNORE_CASE)  // i18n-ignore

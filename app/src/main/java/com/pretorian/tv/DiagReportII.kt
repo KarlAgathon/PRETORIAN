@@ -229,7 +229,7 @@ internal object DiagReportII {
             counters(o, "network lost", "network changes", none = "$NO no network change this session"); o.line("Interruption and recovery times: events 'back after … ms' in section 38.")  // i18n-ignore
             o.line("-- playback (Media3 standard HTTP connection): request duration and throughput below; DNS / TCP / TLS / time-to-first-byte: $UA (not exposed by this stack; not replaced for measuring)")  // i18n-ignore
             ringLines(o, "throughput kbit/s playback ", "kbit/s"); counters(o, "bytes received playback")  // i18n-ignore
-            o.line("-- app requests (playlist/provider API, EPG, updates, metadata, subtitles, weather, sports) via HttpURLConnection: total duration and time to first response (includes connection setup); separate DNS/TCP/TLS: $UA for this stack")  // i18n-ignore
+            o.line("-- app requests (playlist/provider API, EPG, updates, metadata, subtitles, sports) via HttpURLConnection: total duration and time to first response (includes connection setup); separate DNS/TCP/TLS: $UA for this stack")  // i18n-ignore
             ringLines(o, "http total ms "); ringLines(o, "http ttfb ms "); ringLines(o, "http kbit/s ", "kbit/s")  // i18n-ignore
             counters(o, "http ", none = "$NO no app request this session")  // i18n-ignore
             o.line("-- images (posters, backdrops, logos; OkHttp inside the image loader): connection phases measured")  // i18n-ignore

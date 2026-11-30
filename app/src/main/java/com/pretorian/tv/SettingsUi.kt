@@ -308,7 +308,7 @@ private val SETTINGS_LINKS = mapOf(
     ),
     "appearance" to listOf(
         SettingsLink("language", "Jezik", "Jezik menija i opisa sadržaja", R.drawable.lc_languages),
-        SettingsLink("look", "Izgled", "Veličina teksta, vrijeme i performanse", R.drawable.lc_palette),
+        SettingsLink("look", "Izgled", "Veličina teksta i performanse", R.drawable.lc_palette),
     ),
     "home" to listOf(
         SettingsLink("general", "Pokretanje i mreža", "Start s boxom, rad u pozadini, mreža", R.drawable.lc_settings),

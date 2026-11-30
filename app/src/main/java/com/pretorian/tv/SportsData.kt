@@ -108,6 +108,8 @@ object Sports {
         League("amfootball", "football/nfl", "NFL", "NFL"),
         League("baseball", "baseball/mlb", "MLB", "MLB"),
         League("mma", "mma/ufc", "UFC", "UFC"),
+        // 3.0.2.1 (owner: a new sport source): OpenLigaDB — free, no key, community-run; German 3. Liga, which ESPN does not carry
+        League("football", "oldb/bl3", "3. Liga", "BL3"),
     )
 
     /** where a competition is played (Settings › Sport › Continents) */
@@ -119,7 +121,7 @@ object Sports {
         "Evropski klubovi" to listOf("UCL", "UEL", "UECL"),
         "Top lige" to listOf("PL", "LL", "BL", "SA", "L1"),
         "Naša regija" to listOf("BIH", "SRB", "HNL", "BL2", "AUT", "SUI"),
-        "Ostale lige" to listOf("ERE", "POR", "TSL", "DFB", "MLS"),
+        "Ostale lige" to listOf("ERE", "POR", "TSL", "DFB", "BL3", "MLS"),
         "Košarka" to listOf("NBA"), "Formula 1" to listOf("F1"), "Tenis" to listOf("ATP", "WTA"),
     )
     val BIG = listOf("WC", "EURO", "UNL", "WCQ", "UCL", "UEL", "UECL", "PL", "LL", "BL", "SA", "L1", "NBA", "F1", "ATP", "WTA")
@@ -263,6 +265,7 @@ object Sports {
     }
 
     private suspend fun espn(lg: League, date: String): List<SportEvent> {
+        if (lg.path.startsWith(OLDB)) return OpenLiga.board(lg, lg.path.removePrefix(OLDB))
         val key = lg.path + date
         return locks[(key.hashCode() and Int.MAX_VALUE) % locks.size].withLock {
             val file = cacheFile(lg, date)
@@ -291,7 +294,8 @@ object Sports {
                 val attempts = ((failures[key] ?: 0) + 1).coerceAtMost(5)
                 failures[key] = attempts
                 cooldown[key] = System.currentTimeMillis() + (30_000L shl (attempts - 1))
-                cached(lg, date)
+                // ESPN failed and nothing is cached: the German leagues come from the second source (OpenLigaDB)
+                cached(lg, date).ifEmpty { OpenLiga.FALLBACK[lg.path]?.let { OpenLiga.board(lg, it) } ?: emptyList() }
             }
         }
     }
@@ -904,6 +908,7 @@ fun countryOf(path: String): String {
         p.startsWith("uefa") || p.startsWith("fifa") -> "eu"; p.startsWith("eng") -> "gb"; p.startsWith("ger") -> "de"; p.startsWith("esp") -> "es"
         p.startsWith("ita") -> "it"; p.startsWith("fra") -> "fr"; p.startsWith("ned") -> "nl"; p.startsWith("por") -> "pt"; p.startsWith("tur") -> "tr"
         p.startsWith("aut") -> "at"; p.startsWith("sui") -> "ch"; p.startsWith("bih") -> "ba"; p.startsWith("cro") -> "hr"; p.startsWith("srb") -> "rs"
+        path.startsWith(OLDB) -> "de"
         p.startsWith("usa") || path.startsWith("basketball/nba") || path.startsWith("football/nfl") -> "us"
         else -> "int"
     }
@@ -968,5 +973,75 @@ object ApiFootball {
                 Sports.norm(a.away!!.name) == Sports.norm(b.away!!.name)
         }
         return af.distinctBy { it.id }.filter { candidate -> espn.none { same(it, candidate) } }
+    }
+}
+
+
+/** the path prefix of competitions read from OpenLigaDB instead of ESPN */
+const val OLDB = "oldb/"  // i18n-ignore
+
+/**
+ * Second sport source (3.0.2.1): OpenLigaDB (api.openligadb.de) — free, no key, no account, nothing personal is sent.
+ * It gives the current round of a competition; a match that kicked off and is not finished counts as live for at most
+ * 2½ hours, its score is the last goal's score. The answer is cached on disk like the ESPN boards (1 min while a match
+ * runs today, otherwise 20 min), so the guide works offline and the service is asked rarely.
+ */
+object OpenLiga {
+    /** ESPN competitions that OpenLigaDB also carries: used only when ESPN fails and nothing is cached */
+    val FALLBACK = mapOf("soccer/ger.1" to ("bl1"), "soccer/ger.2" to ("bl2"), "soccer/ger.dfb_pokal" to ("dfb"))  // i18n-ignore
+    private val lock = kotlinx.coroutines.sync.Mutex()
+
+    suspend fun board(lg: League, shortcut: String): List<SportEvent> = withContext(Dispatchers.IO) {
+        lock.withLock {
+            val file = Repo.diskDir?.resolve("sports-feeds")?.resolve("oldb_$shortcut.json")  // i18n-ignore
+            val now = System.currentTimeMillis()
+            val old = try { file?.takeIf { it.isFile }?.let { parse(lg, shortcut, it.readText(), it.lastModified()) } } catch (_: Exception) { null }
+            val busy = old?.any { it.state == "in" || (it.state == "pre" && it.start - now < 3600_000L && it.start > now - 3600_000L) } == true
+            val ttl = if (busy) 60_000L else 20 * 60_000L
+            if (old != null && file != null && now - file.lastModified() < ttl) return@withLock old
+            try {
+                val c = java.net.URL("https://api.openligadb.de/getmatchdata/$shortcut").openConnection() as java.net.HttpURLConnection  // i18n-ignore
+                c.connectTimeout = 6500; c.readTimeout = 6500; c.setRequestProperty("User-Agent", Net.UA); c.setRequestProperty("Accept", "application/json")  // i18n-ignore
+                val raw = try {
+                    if (c.responseCode !in 200..299) throw java.io.IOException("HTTP ${c.responseCode}")  // i18n-ignore
+                    c.inputStream.bufferedReader().use { it.readText() }
+                } finally { c.disconnect() }
+                val evs = parse(lg, shortcut, raw, System.currentTimeMillis())
+                if (file != null) try { file.parentFile?.mkdirs(); file.writeText(raw) } catch (_: java.io.IOException) {}
+                evs
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { old ?: emptyList() }
+        }
+    }
+
+    private fun parse(lg: League, shortcut: String, raw: String, at: Long): List<SportEvent> {
+        val arr = org.json.JSONArray(raw)
+        val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }  // i18n-ignore
+        val now = System.currentTimeMillis()
+        val out = ArrayList<SportEvent>()
+        for (i in 0 until arr.length()) {
+            val m = arr.optJSONObject(i) ?: continue
+            val start = try { iso.parse(m.optString("matchDateTimeUTC").take(19))?.time } catch (_: Exception) { null } ?: continue
+            val t1 = m.optJSONObject("team1"); val t2 = m.optJSONObject("team2")
+            val n1 = t1?.optString("teamName").orEmpty(); val n2 = t2?.optString("teamName").orEmpty()
+            if (n1.isBlank() || n2.isBlank()) continue
+            val done = m.optBoolean("matchIsFinished")
+            val state = when { done -> "post"; now >= start && now - start < 150 * 60_000L -> "in"; now >= start -> "post"; else -> "pre" }
+            // the score: the final result when finished, otherwise the last goal (0:0 once started)
+            var s1: Int? = null; var s2: Int? = null; var ht: String? = null
+            m.optJSONArray("matchResults")?.let { rs -> for (r in 0 until rs.length()) { val o = rs.optJSONObject(r) ?: continue
+                when (o.optInt("resultTypeID")) { 2 -> { s1 = o.optInt("pointsTeam1"); s2 = o.optInt("pointsTeam2") }
+                    1 -> ht = "${o.optInt("pointsTeam1")}:${o.optInt("pointsTeam2")}" } } }
+            if (!done) m.optJSONArray("goals")?.let { g -> g.optJSONObject(g.length() - 1)?.let { s1 = it.optInt("scoreTeam1"); s2 = it.optInt("scoreTeam2") } }
+            if (state != "pre" && s1 == null) { s1 = 0; s2 = 0 }
+            fun team(t: org.json.JSONObject?, n: String, sc: Int?) = Team(n, t?.optString("shortName")?.ifBlank { null }?.take(4)?.uppercase() ?: n.take(3).uppercase(),
+                t?.optString("teamIconUrl")?.takeIf { it.startsWith("https://") }, null, null, sc?.toString(), t?.optInt("teamId")?.toString() ?: "")
+            out += SportEvent(id = OLDB + shortcut + "/" + m.optLong("matchID"), sport = "football", league = lg.name, leagueAbbr = lg.abbr,
+                round = m.optJSONObject("group")?.optString("groupName")?.ifBlank { null }, start = start, state = state,
+                clock = null,
+                home = team(t1, n1, s1), away = team(t2, n2, s2), title = "$n1 – $n2",
+                venue = m.optJSONObject("location")?.optString("locationStadium")?.ifBlank { null }, halftime = ht, observedAt = at)
+        }
+        return out
     }
 }

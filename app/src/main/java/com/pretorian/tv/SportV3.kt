@@ -154,6 +154,7 @@ object SportCatalog {
     /** every team of one competition, kept a week on the device */
     suspend fun teams(l: League): List<TeamPick> = withContext(Dispatchers.IO) {
         mem[l.abbr]?.let { return@withContext it }
+        if (l.path.startsWith(OLDB)) return@withContext emptyList()  // OpenLigaDB: no team catalogue here
         val k = "sp3cat_" + l.abbr
         val cached = try { JSONObject(Prefs.str(k, "{}")) } catch (e: Exception) { JSONObject() }
         val fresh = System.currentTimeMillis() - cached.optLong("t") < 7 * 86_400_000L

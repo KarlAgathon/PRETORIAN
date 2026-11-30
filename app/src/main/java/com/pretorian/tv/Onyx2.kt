@@ -329,49 +329,57 @@ fun BulkEditor(nav: Nav) {
             else -> false
         }
     }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                T(tr("Playliste") + " › " + p.name, 11.sp, C.Muted)
-                T("Grupe i kanali", 20.sp, C.Text, FontWeight.Bold)
-            }
-            Segmented(listOf("TV", "Filmovi", "Serije"), tab) { if (moving == null) tab = it }
-        }
-        T(if (moving != null) "▲ ▼ pomjeri · OK spusti · Back odustani" else "OK otvara · drži OK za opcije", 12.sp, C.Muted)
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                T(trf("Grupe · %s", groups.size), 13.sp, C.Soft, FontWeight.Bold)
-                if (st is Load.Loading && groups.isEmpty()) Loading("") else LazyColumn(state = gState, verticalArrangement = Arrangement.spacedBy(4.dp), contentPadding = PaddingValues(bottom = 40.dp)) {
-                    if (groups.isEmpty()) item { T("Nema grupa", 13.sp, C.Muted) }
-                    itemsIndexed(shownG, key = { _, g -> g.id }) { i, g ->
-                        val hidden = ovr.hiddenNow(kind, g)
-                        EditRow(i + 1, g.name, hidden, ovr.isLocked(kind, g.id), byParental = hidden && !ovr.isHidden(kind, g.id),
-                            open = kind == "live" && cur?.id == g.id, carried = moving == g.id, chevron = kind == "live",
-                            modifier = Modifier.focusRequester(req(g.id)).carry(g.id)
-                                .onPreviewKeyEvent { e -> moving == null && kind == "live" && e.key == Key.DirectionRight && e.type == KeyEventType.KeyDown && cur?.id != g.id },
-                            onLong = { if (moving == null) menuG = g }) {
-                            if (moving == null && kind == "live") { cur = g; refocus = "first-ch" }
-                        }
-                    }
+    // owner 30.11. (S-05): groups and channels on the shared rotor — TV / Filmovi / Serije → groups → channels.
+    // OK opens (live groups) or shows the options, long OK always shows the options, Back / ◀ goes one level up.
+    var level by remember { mutableIntStateOf(0) }
+    androidx.activity.compose.BackHandler(enabled = level > 0) { level--; if (level < 2) cur = null }
+    val rf = remember { FocusRequester() }
+    val anyDlg = menuG != null || menuC != null || moveDlg != null || renameC != null || renameG != null || askAll != null || moveTo != null || pinThen != null
+    LaunchedEffect(anyDlg, level) { if (!anyDlg) { delay(80); rf.tryFocus() } }
+    fun stIcon(hidden: Boolean, lk: Boolean, base: Int) = when { lk -> R.drawable.lc_lock; hidden -> R.drawable.lc_eye_off; else -> base }
+    fun states(hidden: Boolean, lk: Boolean, byPar: Boolean) = listOfNotNull(
+        tr(if (hidden) "Skriveno" else "Vidljivo"), if (lk) tr("Zaključano") else null, if (byPar) tr("Sakriveno roditeljskom zaštitom") else null)
+    key(level, tab, rev) {
+        when (level) {
+            0 -> {
+                val kinds = listOf(Triple("k:0", "TV kanali", R.drawable.lc_tv), Triple("k:1", "Filmovi", R.drawable.lc_film), Triple("k:2", "Serije", R.drawable.lc_layers))
+                Rotor(kinds.map { (id, t, ic) -> RotorItem(id, tr(t), ic, chevron = true) }, "k:$tab", onSelect = {},
+                    title = tr("Grupe i kanali") + " · " + p.name, rowsWidth = .44f, focusRequester = rf,
+                    onActivate = { ri -> tab = ri.id.removePrefix("k:").toInt(); cur = null; BulkMem.g = null; level = 1 }) { ri ->
+                    val k = kinds.first { it.first == ri.id }
+                    RotorInfo(k.third, ri.label, tr("Redoslijed, imena, skrivanje i zaključavanje grupa i kanala."), tr("OK · Otvori"))
                 }
             }
-            if (kind == "live") Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                T(cur?.let { trf("Kanali · %s", it.name) } ?: tr("Kanali"), 13.sp, C.Soft, FontWeight.Bold)
-                when {
-                    cur == null -> T("OK na grupu prikazuje njene kanale", 13.sp, C.Muted)
-                    chSt is Load.Loading && chans.isEmpty() -> Loading("")
-                    else -> LazyColumn(state = cState, verticalArrangement = Arrangement.spacedBy(4.dp), contentPadding = PaddingValues(bottom = 40.dp)) {
-                        if (chans.isEmpty()) item { T("Nema kanala", 13.sp, C.Muted) }
-                        itemsIndexed(shownC, key = { _, c -> c.url }) { i, c ->
-                            EditRow(i + 1, ovr.chName(c), ovr.isChHidden(c), ovr.isChLocked(c), carried = moving == c.url,
-                                modifier = Modifier.focusRequester(if (i == 0 && moving == null) req("first-ch").also { reqs[c.url] = it } else req(c.url)).carry(c.url)
-                                    .onPreviewKeyEvent { e ->
-                                        // ◀ goes back to the group it belongs to
-                                        if (moving == null && e.key == Key.DirectionLeft && e.type == KeyEventType.KeyDown) { cur?.let { reqs[it.id]?.requestFocus() }; true } else false
-                                    },
-                                onLong = { if (moving == null) menuC = c }) { if (moving == null) menuC = c }
-                        }
-                    }
+            1 -> {
+                if (st is Load.Loading && groups.isEmpty()) Loading("")
+                else if (groups.isEmpty()) Message("Nema grupa", "")
+                else Rotor(groups.map { g -> val h = ovr.hiddenNow(kind, g); RotorItem("g:" + g.id, g.name, stIcon(h, ovr.isLocked(kind, g.id), R.drawable.lc_folder), chevron = kind == "live") },
+                    BulkMem.g?.let { "g:$it" }, onSelect = { BulkMem.g = it.id.removePrefix("g:") },
+                    title = trf("Grupe · %s", groups.size), rowsWidth = .44f, focusRequester = rf,
+                    onActivate = { ri -> val g = groups.firstOrNull { "g:" + it.id == ri.id } ?: return@Rotor
+                        if (kind == "live") { cur = g; BulkMem.c = null; level = 2 } else menuG = g },
+                    onLong = { ri -> groups.firstOrNull { "g:" + it.id == ri.id }?.let { menuG = it } },
+                    onLeft = { level = 0; true }) { ri ->
+                    val i = groups.indexOfFirst { "g:" + it.id == ri.id }; val g = groups.getOrNull(i)
+                    if (g != null) { val h = ovr.hiddenNow(kind, g); val lk = ovr.isLocked(kind, g.id)
+                        RotorInfo(stIcon(h, lk, R.drawable.lc_folder), g.name, trf("Mjesto %s od %s", i + 1, groups.size),
+                            tr(if (kind == "live") "OK · Kanali · drži OK · Opcije" else "OK · Opcije")) { ChosenList(states(h, lk, h && !ovr.isHidden(kind, g.id))) } }
+                }
+            }
+            else -> {
+                val g = cur
+                if (g == null) LaunchedEffect(Unit) { level = 1 }
+                else if (chSt is Load.Loading && chans.isEmpty()) Loading("")
+                else if (chans.isEmpty()) Message("Nema kanala", "")
+                else Rotor(chans.map { c -> RotorItem("c:" + c.url, ovr.chName(c), stIcon(ovr.isChHidden(c), ovr.isChLocked(c), R.drawable.lc_tv)) },
+                    BulkMem.c?.let { "c:$it" }, onSelect = { BulkMem.c = it.id.removePrefix("c:") },
+                    title = trf("Kanali · %s", g.name), rowsWidth = .44f, focusRequester = rf,
+                    onActivate = { ri -> chans.firstOrNull { "c:" + it.url == ri.id }?.let { menuC = it } },
+                    onLong = { ri -> chans.firstOrNull { "c:" + it.url == ri.id }?.let { menuC = it } },
+                    onLeft = { level = 1; cur = null; true }) { ri ->
+                    val i = chans.indexOfFirst { "c:" + it.url == ri.id }; val c = chans.getOrNull(i)
+                    if (c != null) { val h = ovr.isChHidden(c); val lk = ovr.isChLocked(c)
+                        RotorInfo(stIcon(h, lk, R.drawable.lc_tv), ovr.chName(c), trf("Mjesto %s od %s", i + 1, chans.size), tr("OK · Opcije")) { ChosenList(states(h, lk, false)) } }
                 }
             }
         }
@@ -440,6 +448,9 @@ fun BulkEditor(nav: Nav) {
     renameC?.let { c -> TextDialog("Preimenuj kanal", "Novi naziv", ovr.chName(c), onDismiss = { renameC = null }) { v -> if (v.isNotBlank()) ovr.renameChannel(c, v); renameC = null; done(); refocus = c.url } }
     renameG?.let { g -> TextDialog("Preimenuj grupu", "Novi naziv", g.name, onDismiss = { renameG = null }) { v -> if (v.isNotBlank()) ovr.renameGroup(kind, g.id, v); renameG = null; done(); refocus = g.id } }
 }
+
+/** where the groups-and-channels rotor stood (kept while its page redraws after a change) */
+object BulkMem { var g: String? = null; var c: String? = null }
 
 /** One row of the group/channel editor: number, name, small state icons; a carried row is lifted with ☰ and an outline. */
 @Composable

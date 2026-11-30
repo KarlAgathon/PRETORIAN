@@ -356,12 +356,17 @@ fun Rotor(
             .padding(top = if (wm) H * .02f else H * .14f, bottom = if (wm) H * .04f else H * .14f).fillMaxSize()
             .then(if (inSide) Modifier.border(1.dp, Color.White.copy(alpha = .35f), Rnd(6.dp)).padding(start = 10.dp) else Modifier)) {
             androidx.compose.runtime.CompositionLocalProvider(LocalSideScroll provides sideScroll) { side(items[index]) }
-            // there is more below: a small sign, RIGHT goes in
-            if (!inSide && sideScroll.maxValue > 0 && sideScroll.value < sideScroll.maxValue)
-                T("▶ " + tr("više") + "  ▼", 13.sp, Rot.Soft, modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp))  // i18n-ignore
+            // there is more below: a small sign, RIGHT goes in (read in its own scope, so scrolling the panel does not rebuild the rotor)
+            SideMore(sideScroll, inSide)
         }
         hint?.let { T(it, 12.sp, Rot.Soft, modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = H * .06f, end = W * .045f), maxLines = 1) }
     }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.SideMore(sc: androidx.compose.foundation.ScrollState, inSide: Boolean) {
+    if (!inSide && sc.maxValue > 0 && sc.value < sc.maxValue)
+        T("▶ " + tr("više") + "  ▼", 13.sp, Rot.Soft, modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp))  // i18n-ignore
 }
 
 @Composable
@@ -390,10 +395,10 @@ private fun RotorTrail(it: RotorItem, size: Dp, font: Float) {
 fun RotorInfo(icon: Int?, title: String, line: String? = null, ok: String? = null, extra: @Composable (() -> Unit)? = null) {
     // owner 30.11. (sport settings reference): the explanation is left-aligned, wraps naturally and has room
     val sc = LocalSideScroll.current ?: androidx.compose.foundation.rememberScrollState()
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-    val minH = maxHeight
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().verticalScroll(sc).heightIn(min = minH).padding(start = 12.dp, end = 24.dp, top = 8.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.Start) {
+    // speed 3.0.2.1: no BoxWithConstraints (no sub-composition on every focus change) — the column centres itself in the panel
+    Box(Modifier.fillMaxSize()) {
+    androidx.compose.foundation.layout.Column(Modifier.align(Alignment.CenterStart).fillMaxWidth().verticalScroll(sc).padding(start = 12.dp, end = 24.dp, top = 8.dp, bottom = 28.dp),
+        horizontalAlignment = Alignment.Start) {
         icon?.let { Ico(it, 40.dp, Rot.Text); Spacer(Modifier.height(14.dp)) }
         T(title, 26.sp, Rot.Text, FontWeight.SemiBold, maxLines = 2)
         line?.let { Spacer(Modifier.height(8.dp)); T(it, 16.sp, Rot.Soft, maxLines = 8) }
