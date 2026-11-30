@@ -137,7 +137,11 @@ fun Focusable(
         animationSpec = androidx.compose.animation.core.tween(if (LookOpts.motion) 150 else 0), label = "zoom")
     var m = modifier
     if (focusRequester != null) m = m.focusRequester(focusRequester)
-    val long = onMenu ?: onLongClick
+    val long0 = onMenu ?: onLongClick
+    // 3.0.2.5 (owner: "added to My list", then removed by itself): one hold of OK reached both the key handler below and
+    // combinedClickable's own long click — a toggle ran twice. A long press now acts once per hold.
+    val lastLong = remember { longArrayOf(0L) }
+    val long: (() -> Unit)? = long0?.let { f -> { val t = android.os.SystemClock.uptimeMillis(); if (t - lastLong[0] > 900L) { lastLong[0] = t; f() } } }
     if (long != null) {
         val fired = remember { booleanArrayOf(false) }
         m = m.onPreviewKeyEvent { e ->
