@@ -1,3 +1,15 @@
+Media Center 3.0.1.6 Stable – the owner's list of 30.11. (nothing removed, no data reset)
+- TV, Movies and Series open on the provider's first category (Search, Favourites, My List… stay above it on the arc).
+- TV list: the channel name runs the full width of the schedule lines; only a name that does not fit fades at the very end.
+- Player: the full-screen EPG rows are ~20 % smaller; the same-event channels on the right are reachable with UP from the control bar (OK switches, Back returns) and sit higher on the screen; the channel list (◀) and the groups are the rotor too.
+- Catch-up archive: one rotor with the days as labels, the show's details on the right.
+- Recently watched and Favourites: a last row clears the whole list (after a question).
+- Picture, Playback and Audio: the rotor with a short explanation on the right (a small drawing for every picture mode); every menu now has one size, proportional to the screen.
+- Subtitles: "Eng ver. 1…", MORE really searches further pages; OpenSubtitles.com and SubDL keys can be entered in Settings › Player; the menu is no longer see-through.
+- Sport: the new Match Center — categories only when needed (◀), wide match rows, match information with kits and the real broadcasts; OK on a match with a channel shows a live preview and its channels (OK = preview, OK again = full screen).
+- Sport settings: 8 sports from the free data source (football, basketball, tennis, F1, ice hockey, American football, baseball, MMA — volleyball, handball, MotoGP, cricket, rugby, golf and boxing are not in it); competitions are found by their English names ("Champions League", "UCL"…); refresh intervals can be chosen.
+- Long OK on a group or channel › "Rearrange positions": the row shivers, ▲▼ one place, ◀ top, ▶ bottom, OK saves, Back cancels.
+
 Media Center 3.0.1.5 Stable – ROTOR master directive 01–16 (nothing removed, no data reset)
 - Home: bigger text and icons on the rotor, a short description of the chosen section in the middle (no repeated icon/name/hint), a calmer darker blue.
 - TV channel list: the channel name once, on one line (fades after ~15 characters), the programme schedule under it, the current show white with its progress.
