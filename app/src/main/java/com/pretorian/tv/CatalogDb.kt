@@ -5,6 +5,8 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -354,12 +356,22 @@ fun ImportDialog() {
     if (!Import.show || Import.name == null) return
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { delay(500); tick++ } }
-    Popup(trf("Učitavam playlistu: %s", Import.name ?: ""), onDismiss = { Import.show = false }, width = 620.dp) {
+    // directive S-03: the same engine, only the layout — centred on the whole screen, a thin passive arc on the left
+    val btn = remember { androidx.compose.ui.focus.FocusRequester() }
+    RotorSheet({ Import.show = false }) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val a = size.width * .075f
+            drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(0f, 0f); quadraticTo(2 * a, size.height / 2, 0f, size.height) }, Rot.Arc,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+        }
+        Column(Modifier.align(Alignment.Center).fillMaxWidth(.56f), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         tick.let { }
-        T("Kanali, filmovi i serije se spremaju na box, da poslije sve radi odmah.", 13.sp, C.Muted, maxLines = 2)
+        Ico(R.drawable.lc_server, 44.dp, Rot.Text)
+        T(trf("Učitavam playlistu: %s", Import.name ?: ""), 28.sp, Rot.Text, FontWeight.Bold, maxLines = 1)
+        T("Kanali, filmovi i serije se spremaju na box, da poslije sve radi odmah.", 16.sp, Rot.Soft, maxLines = 2)
         Spacer(Modifier.height(4.dp))
         Import.parts.forEach { p ->
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.fillMaxWidth().border(1.dp, Color(0x33FFFFFF), Rnd(8.dp)).padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Ico(p.icon, 20.dp, if (p.state == 2) C.Green else C.Text)
                     T(p.label, 16.sp, C.Text, FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -388,8 +400,10 @@ fun ImportDialog() {
         }
         T(status, 15.sp, if (Import.finished) C.Green else C.Text, FontWeight.Bold)
         if (Import.finished) T(Import.parts.filter { it.state == 2 }.joinToString(" · ") { tr(it.label) + " " + "%,d".format(it.n).replace(',', '.') }, 14.sp, C.Soft, maxLines = 2)
-        Button(if (Import.finished) "Uđi u Media Center" else "Nastavi u pozadini", R.drawable.lc_check, primary = true) { Import.show = false; if (Import.finished) Import.name = null }
+        Button(if (Import.finished) "Uđi u Media Center" else "Nastavi u pozadini", R.drawable.lc_check, primary = true, focusRequester = btn) { Import.show = false; if (Import.finished) Import.name = null }
+        }
     }
+    LaunchedEffect(Unit) { delay(80); btn.tryFocus() }
 }
 
 @Composable

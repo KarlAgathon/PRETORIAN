@@ -681,18 +681,48 @@ internal fun AboutV2(onSub: (String) -> Unit, onSection: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     var dlg by remember { mutableStateOf<String?>(null) }
     val crash = remember { try { java.io.File(ctx.filesDir, "last_crash.txt").takeIf { it.exists() }?.readText() } catch (e: Exception) { null } }
-    SetPage("O aplikaciji", "Media Center " + BuildInfo.VERSION) {
-        val u = Updater.available
-        SetRow("Verzija", if (u != null) trf("Dostupna %s", u.name) else tr("✓ Najnovija verzija"), BuildInfo.VERSION,
-            valueColor = if (u != null) C.Amber else C.Green) { onSection("update") }
-        SetRow("Šta je novo", trf("Verzija %s", BuildInfo.VERSION)) { WhatsNew.show = true }
-        SetRow("O uređaju", tr("procesor, RAM, ekran, mreža"), android.os.Build.MODEL) { onSub("device") }
-        SetRow("Ocjena uređaja", tr(if (Perf.lite) "Lite" else "Full"), "${Perf.score}/100") { dlg = "score" }  // i18n-ignore
-        SetRow("Izvještaj o greškama", tr("pogledaj ili izvezi zapis"), if (crash == null) tr("Nema grešaka") else tr("Ima zapis"),
-            valueColor = if (crash == null) null else C.Amber) { dlg = "crash" }
-        SetRow("Privatnost", tr("sve ostaje na uređaju")) { dlg = "priv" }
-        SetRow("Licence", tr("Otvoreni kod")) { dlg = "lic" }
-        SetRow("Pomoć", tr("prvi koraci, daljinski, prečice")) { dlg = "help" }
+    // directive S-15: the shared rotor; About opens on Device Score with its score and reason already on the right
+    val u = Updater.available
+    val items = listOf(
+        RotorItem("ver", tr("Verzija"), R.drawable.lc_info),
+        RotorItem("new", tr("Šta je novo"), R.drawable.lc_sparkles),
+        RotorItem("dev", tr("O uređaju"), R.drawable.lc_tv, chevron = true),
+        RotorItem("score", tr("Ocjena uređaja"), R.drawable.lc_gauge2),
+        RotorItem("crash", tr("Izvještaj o greškama"), R.drawable.lc_file_text),
+        RotorItem("priv", tr("Privatnost"), R.drawable.lc_shield_check),
+        RotorItem("lic", tr("Licence"), R.drawable.lc_file),
+        RotorItem("help", tr("Pomoć"), R.drawable.lc_message_square),
+    )
+    Rotor(items, AboutMem.sel ?: "score", onSelect = { AboutMem.sel = it.id }, rowsWidth = .40f, title = tr("O aplikaciji"),
+        onActivate = { ri ->
+            when (ri.id) {
+                "ver" -> onSection("update"); "new" -> WhatsNew.show = true; "dev" -> onSub("device")
+                "score", "crash", "priv", "lic", "help" -> dlg = ri.id
+            }
+        }) { ri ->
+        when (ri.id) {
+            "ver" -> RotorInfo(ri.icon, ri.label, if (u != null) trf("Dostupna %s", u.name) else tr("✓ Najnovija verzija"), tr("OK · Otvori")) {
+                ChosenList(listOf("Media Center " + BuildInfo.VERSION)) }  // i18n-ignore
+            "new" -> RotorInfo(ri.icon, ri.label, tr("Šta je novo u ovoj verziji."), tr("OK · Otvori")) { ChosenList(listOf(trf("Verzija %s", BuildInfo.VERSION))) }
+            "dev" -> RotorInfo(ri.icon, ri.label, tr("procesor, RAM, ekran, mreža"), tr("OK · Otvori")) { ChosenList(listOf(android.os.Build.MODEL)) }
+            "score" -> RotorInfo(ri.icon, ri.label, tr("Koliko je uređaj jak za Media Center (procesor, memorija, ekran). To nije mjerenje brzine same aplikacije ni stabilnosti streama."), tr("OK · Detalji")) {
+                androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        T(Perf.score.toString(), 44.sp, Rot.Text, FontWeight.Bold); T(" / 100", 20.sp, Rot.Soft)  // i18n-ignore
+                        Spacer(Modifier.width(16.dp)); T(android.os.Build.MODEL + " · " + (if (Perf.lite) "Lite" else "Full"), 16.sp, Rot.Soft, maxLines = 1)  // i18n-ignore
+                    }
+                    Box(Modifier.width(320.dp).height(8.dp).clip(Pill).background(Color(0x33FFFFFF))) {
+                        Box(Modifier.fillMaxWidth((Perf.score / 100f).coerceIn(0f, 1f)).fillMaxHeight().background(Color(0xFF5EEAD4)))
+                    }
+                    Perf.parts.take(5).forEach { (k, v) -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        T(k, 15.sp, Rot.Soft, modifier = Modifier.width(200.dp), maxLines = 1); T(v, 15.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1) } }
+                }
+            }
+            "crash" -> RotorInfo(ri.icon, ri.label, tr("pogledaj ili izvezi zapis"), tr("OK · Otvori")) { ChosenList(listOf(if (crash == null) tr("Nema grešaka") else tr("Ima zapis"))) }
+            "priv" -> RotorInfo(ri.icon, ri.label, tr("Playliste, lozinke, PIN, favoriti i gledano čuvaju se samo na ovom uređaju. Na internet idu samo zahtjevi prema tvom provideru, slike i opisi filmova (TMDB) i provjera nove verzije."), tr("OK · Otvori"))
+            "lic" -> RotorInfo(ri.icon, ri.label, tr("Otvoreni kod"), tr("OK · Otvori"))
+            else -> RotorInfo(ri.icon, ri.label, tr("prvi koraci, daljinski, prečice"), tr("OK · Otvori"))
+        }
     }
     when (dlg) {
         "score" -> Popup(trf("Ocjena boxa %s/100", Perf.score), { dlg = null }, width = 600.dp) {
@@ -735,6 +765,8 @@ internal fun AboutV2(onSub: (String) -> Unit, onSection: (String) -> Unit) {
 
 /** the playlist whose groups/channels or EPG are being edited (null = all / the active one) */
 object PlEdit { var id: String? = null }
+
+object AboutMem { var sel: String? = null }
 
 
 

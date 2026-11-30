@@ -210,7 +210,10 @@ private fun EpgForm(src: EpgSources.Src?, pl: Playlist?, onDismiss: () -> Unit, 
     var def by remember { mutableStateOf(src?.def ?: (if (pl != null) setOf(pl.id) else emptySet())) }
     var pick by remember { mutableStateOf<String?>(null) }
     val fr = remember { FocusRequester() }
-    Popup(if (src == null) "Dodaj EPG" else "Uredi EPG", onDismiss, width = 700.dp) {
+    // directive S-04: the form centred on the screen (the arc never crosses the fields); the keyboard opens only on OK
+    RotorSheet(onDismiss) { CompositionLocalProvider(LocalArcFrame provides null) {
+    Column(Modifier.align(Alignment.Center).fillMaxWidth(.62f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        T(if (src == null) "Dodaj EPG" else "Uredi EPG", 28.sp, Rot.Text, FontWeight.Bold)
         Field("Ime", name, { name = it }, Modifier.fillMaxWidth().focusRequester(fr))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Field("Adresa (http://…/epg.xml ili .xml.gz)", link.removePrefix("file://"), { link = it }, Modifier.weight(1f), KeyboardType.Uri)
@@ -222,10 +225,12 @@ private fun EpgForm(src: EpgSources.Src?, pl: Playlist?, onDismiss: () -> Unit, 
         val evNames = listOf("S playlistom", "Svakih 12 h", "Svaka 24 h")
         OptionRow("Osvježavanje", null, value = tr(evNames[evs.indexOf(every).coerceAtLeast(0)])) { pick = "every" }
         OptionRow("Zadani za…", null, value = if ("*" in def) tr("Sve playliste") else if (def.isEmpty()) tr("Nijednu") else pls.filter { it.id in def }.joinToString(", ") { it.name }) { pick = "def" }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)) {
             Button("Spremi", R.drawable.lc_check, primary = true) { if (link.isNotBlank()) onOk(name.trim(), link.trim(), shift, every, def) }
             Button("Odustani", R.drawable.lc_x) { onDismiss() }
         }
+    } } }
+    run {
         when (pick) {
             "shift" -> Popup("Pomak vremena", { pick = null }) { shifts.forEach { h ->
                 OptionRow(if (h == 0) tr("Bez pomaka") else (if (h > 0) "+" else "") + h + " h", if (h == shift) R.drawable.lc_check else null, color = if (h == shift) C.Green else null) { shift = h; pick = null } } }  // i18n-ignore

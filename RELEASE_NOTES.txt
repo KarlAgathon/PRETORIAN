@@ -1,3 +1,10 @@
+Media Center 3.0.1.9 Stable – the rest of the Settings directive (nothing removed, no data reset)
+- Storage and reset: six entries on the rotor — Storage overview (device space and the app's database, images, temporary data and other, measured once in the background), Clear temporary data, Clear image and poster cache, Optimize database (checkpoint, ANALYZE and VACUUM, only when nothing plays or loads, shows the freed space), Reset settings, Delete all app data.
+- About: the rotor; it opens on Device Score with the score, the device and the score's parts on the right (the score is the device's strength, not the app's speed).
+- Loading a playlist: centred on the screen, the four parts in equal rows, Continue in background focused.
+- Add / edit EPG: the form centred on the screen, Save and Cancel under it.
+- Keyboard everywhere: focusing a text field no longer opens the keyboard — only OK does; the first Back closes only the keyboard (text and focus stay).
+
 Media Center 3.0.1.8 Stable – the owner's list of 30.11. (part 3) (nothing removed, no data reset)
 - Settings switches: OK no longer flips a switch at once — it opens On / Off with a ✓ on the current one; every settings row shows an icon, a short explanation and the chosen value on the right.
 - Subtitle languages and Audio languages (Playback › More options): the rotor with flags — English, Bosnian, German, Croatian, Serbian (both scripts) first; the big flag, the state and the place in the order on the right; audio is one default language.

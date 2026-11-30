@@ -48,6 +48,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -402,12 +405,26 @@ fun Field(
     label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier,
     type: KeyboardType = KeyboardType.Text, password: Boolean = false, onDone: (() -> Unit)? = null,
 ) {
+    // directive 1.4 (global keyboard rule): focus alone never opens the keyboard — only OK does; the first Back closes only the
+    // keyboard (the text and the focus stay), the next Back works as usual; the keyboard is not reopened when focus comes back
+    val kb = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    var editing by remember { mutableStateOf(false) }
+    val imeVisible = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+    LaunchedEffect(imeVisible) { if (!imeVisible && editing) editing = false }
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         label = { Text(tr(label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         singleLine = true,
-        modifier = modifier,
+        readOnly = !editing,
+        modifier = modifier.onFocusChanged { if (!it.isFocused && editing) { editing = false; kb?.hide() } }.onPreviewKeyEvent { e ->
+            val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
+            when {
+                ok && !editing -> { if (e.type == KeyEventType.KeyUp) { editing = true; kb?.show() }; true }
+                (e.key == Key.Back || e.key == Key.Escape) && editing && imeVisible -> { if (e.type == KeyEventType.KeyUp) { kb?.hide(); editing = false }; true }
+                else -> false
+            }
+        },
         textStyle = TextStyle(fontFamily = Inter, fontSize = 16.sp, color = C.Text),
         visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else type,

@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.ui.draw.clip
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -55,6 +57,24 @@ object Maintenance {
         DiagEvents.add("app", "temporary data cleared")  // i18n-ignore
         return true
     }
+    /** directive S-14: checkpoint, ANALYZE and VACUUM of the catalogue — only when nothing plays or imports; returns the freed bytes or null */
+    fun optimizeDb(ctx: Context): Long? {
+        if (Import.busy() || Work.playing()) return null
+        val d = CatalogDb.db() ?: return null
+        val dir = ctx.getDatabasePath("catalog.db").parentFile  // i18n-ignore
+        fun sz() = dir?.listFiles()?.filter { it.name.startsWith("catalog.db") }?.sumOf { it.length() } ?: 0L  // i18n-ignore
+        val before = sz()
+        return try {
+            DiagII.timed("maintenance (optimize, by hand)") {  // i18n-ignore
+                try { d.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() } } catch (_: Throwable) {}  // i18n-ignore
+                d.execSQL("ANALYZE")  // i18n-ignore
+                d.execSQL("VACUUM")  // i18n-ignore
+            }
+            Prefs.put("db_vacuum_at", System.currentTimeMillis())
+            DiagEvents.add("app", "database optimized by hand")  // i18n-ignore
+            (before - sz()).coerceAtLeast(0)
+        } catch (_: Throwable) { null }
+    }
     /** keys that are user data, not settings: they survive "Resetuj postavke" */
     private val KEEP = listOf("playlists", "pl_", "fav", "watch", "progress", "pin", "recent", "notes", "submem_", "epgoff_", "epg_off_v2", "diag_", "speed_", "wx_", "ch_", "pg_", "first_run", "lang", "rem")
     fun resetSettings() {
@@ -72,23 +92,97 @@ object Maintenance {
 @Composable
 fun StorageResetPage() {
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     var ask by remember { mutableStateOf<Int?>(null) }
-    val cacheMb by produceState<Long?>(null) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { ctx.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() } / 1_048_576 } }
-    SetPage("Pohrana i resetovanje", trf("Slobodno: %s MB", ctx.filesDir.usableSpace / 1_048_576)) {
-        SetRow("Obriši privremene podatke", "Keš, slike i privremene datoteke · playliste, favoriti, PIN i postavke ostaju", value = cacheMb?.let { "$it MB" }) { ask = 1 }  // i18n-ignore
-        SetRow("Resetuj postavke", "Vraća postavke na zadane · playliste, favoriti, PIN i historija ostaju") { ask = 0 }
-        SetRow("Obriši sve podatke aplikacije", "Sve se briše i aplikacija kreće od početnog podešavanja") { ask = 2 }
+    var rev by remember { mutableIntStateOf(0) }
+    var busy by remember { mutableStateOf(false) }
+    // directive S-14: the six approved entries; sizes are measured once in the background (and again after an action), never on focus
+    val st by produceState<StorageInfo?>(null, rev) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { StorageInfo.measure(ctx) } }
+    fun mb(b: Long) = if (b >= 1_073_741_824L) String.format(java.util.Locale.US, "%.1f GB", b / 1_073_741_824.0) else String.format(java.util.Locale.US, "%.0f MB", b / 1_048_576.0)  // i18n-ignore
+    val items = listOf(
+        RotorItem("over", tr("Pregled pohrane"), R.drawable.lc_hard_drive),
+        RotorItem("temp", tr("Obriši privremene podatke"), R.drawable.lc_trash_2),
+        RotorItem("art", tr("Obriši keš slika i postera"), R.drawable.lc_image),
+        RotorItem("db", tr("Optimizuj bazu"), R.drawable.lc_refresh_cw),
+        RotorItem("reset", tr("Resetuj postavke"), R.drawable.lc_rotate_ccw),  // i18n-ignore
+        RotorItem("wipe", tr("Obriši sve podatke aplikacije"), R.drawable.lc_alert_triangle),
+    )
+    Rotor(items, StoreMem.sel ?: items[0].id, onSelect = { StoreMem.sel = it.id }, rowsWidth = .40f, title = tr("Pohrana i resetovanje"),
+        onActivate = { ri -> if (!busy) when (ri.id) { "temp" -> ask = 1; "art" -> ask = 3; "db" -> ask = 4; "reset" -> ask = 0; "wipe" -> ask = 2 } }) { ri ->  // i18n-ignore
+        val i = st
+        when (ri.id) {
+            "over" -> RotorInfo(ri.icon, ri.label, tr("Koliko mjesta ima uređaj i koliko zauzima Media Center."), null) {
+                if (i == null) T(tr("Mjerim…"), 16.sp, Rot.Soft)
+                else androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (i.total > 0) {
+                        Box(Modifier.width(320.dp).height(8.dp).clip(Pill).background(Color(0x33FFFFFF))) {
+                            Box(Modifier.fillMaxWidth(((i.total - i.free).toFloat() / i.total).coerceIn(0f, 1f)).fillMaxHeight().background(Color(0xFF5EEAD4)))
+                        }
+                        StoreKv(tr("Slobodno"), mb(i.free) + " / " + mb(i.total))
+                    }
+                    StoreKv(tr("Baza (kanali, filmovi, EPG)"), mb(i.db))
+                    StoreKv(tr("Slike i posteri"), mb(i.images))
+                    StoreKv(tr("Privremeni podaci"), mb(i.temp))
+                    StoreKv(tr("Ostalo (postavke, zapisi)"), mb(i.other))
+                }
+            }
+            "temp" -> RotorInfo(ri.icon, ri.label, tr("Briše keš i privremene datoteke. Playliste, favoriti, PIN i postavke ostaju."), tr("OK · Obriši")) {
+                i?.let { ChosenList(listOf(mb(it.temp + it.images))) } }
+            "art" -> RotorInfo(ri.icon, ri.label, tr("Briše samo spremljene postere, logotipe i pozadine. Slike se ponovo učitaju kad zatrebaju, isti kvalitet; prvo listanje može biti sporije."), tr("OK · Obriši")) {
+                i?.let { ChosenList(listOf(mb(it.images))) } }
+            "db" -> RotorInfo(ri.icon, ri.label, tr("Sređuje bazu kanala, filmova i EPG-a i vraća oslobođeno mjesto. Ništa se ne briše. Radi samo kad se ništa ne gleda i ne učitava."), if (busy) tr("Radim…") else tr("OK · Optimizuj")) {
+                i?.let { ChosenList(listOf(mb(it.db))) } }
+            "reset" -> RotorInfo(ri.icon, ri.label, tr("Vraća postavke na zadane · playliste, favoriti, PIN i historija ostaju"), tr("OK · Resetuj"))  // i18n-ignore
+            else -> RotorInfo(ri.icon, ri.label, tr("Sve se briše i aplikacija kreće od početnog podešavanja"), tr("OK · Obriši"))
+        }
     }
     when (ask) {
         1 -> SetConfirm(tr("Obrisati privremene podatke?"), tr("Keš i slike se brišu i ponovo učitavaju po potrebi."), tr("Obriši"), onCancel = { ask = null }) {
             ask = null
             android.widget.Toast.makeText(ctx, tr(if (Maintenance.clearTemp(ctx)) "Privremeni podaci obrisani" else "Pričekaj da se završi učitavanje playliste"), android.widget.Toast.LENGTH_SHORT).show()
+            rev++
+        }
+        3 -> SetConfirm(tr("Obrisati keš slika i postera?"), tr("Slike se ponovo učitaju kad zatrebaju."), tr("Obriši"), onCancel = { ask = null }) {
+            ask = null
+            try { coil.Coil.imageLoader(ctx).diskCache?.clear(); coil.Coil.imageLoader(ctx).memoryCache?.clear() } catch (_: Throwable) {}
+            android.widget.Toast.makeText(ctx, tr("Obrisano"), android.widget.Toast.LENGTH_SHORT).show(); rev++
+        }
+        4 -> SetConfirm(tr("Optimizovati bazu?"), tr("Traje od nekoliko sekundi do minute. Ništa se ne briše."), tr("Optimizuj"), onCancel = { ask = null }) {
+            ask = null; busy = true
+            scope.launch {
+                val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Maintenance.optimizeDb(ctx) }
+                busy = false; rev++
+                android.widget.Toast.makeText(ctx, if (r == null) tr("Sada nije moguće: nešto se gleda ili učitava. Pokušaj kasnije.") else trf("Baza optimizovana · oslobođeno %s", mb(r)), android.widget.Toast.LENGTH_LONG).show()
+            }
         }
         0 -> SetConfirm(tr("Resetovati postavke?"), tr("Sve postavke se vraćaju na zadane. Playliste, prijave, favoriti, PIN i historija ostaju."), tr("Resetuj"), danger = true, onCancel = { ask = null }) {
             ask = null; Maintenance.resetSettings(); android.widget.Toast.makeText(ctx, tr("Postavke resetovane"), android.widget.Toast.LENGTH_SHORT).show()
         }
         2 -> SetConfirm(tr("Obrisati SVE podatke aplikacije?"), tr("Brišu se playliste, prijave, favoriti, PIN, historija, EPG i sve postavke. Aplikacija se zatvara i kreće od početka. Ovo se ne može vratiti."),
             tr("Obriši sve"), danger = true, onCancel = { ask = null }) { ask = null; Maintenance.wipeAll(ctx) }
+    }
+}
+
+object StoreMem { var sel: String? = null }
+
+@Composable
+private fun StoreKv(k: String, v: String) = Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    T(k, 15.sp, Rot.Soft, modifier = Modifier.width(230.dp), maxLines = 1); T(v, 15.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)
+}
+
+/** directive S-14: real sizes — the device's space and the app's own parts, each counted once */
+class StorageInfo(val total: Long, val free: Long, val db: Long, val images: Long, val temp: Long, val other: Long) {
+    companion object {
+        private fun size(f: java.io.File?): Long = try { f?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L } catch (_: Throwable) { 0L }
+        fun measure(ctx: Context): StorageInfo {
+            val dbDir = ctx.getDatabasePath("catalog.db").parentFile  // i18n-ignore
+            val images = size(java.io.File(ctx.cacheDir, "images"))
+            val cacheAll = size(ctx.cacheDir)
+            val db = size(dbDir)
+            val files = size(ctx.filesDir)
+            val prefsDir = ctx.filesDir.parentFile?.let { java.io.File(it, "shared_prefs") }
+            return StorageInfo(ctx.filesDir.totalSpace, ctx.filesDir.usableSpace, db, images, (cacheAll - images).coerceAtLeast(0), files + size(prefsDir))
+        }
     }
 }
 
