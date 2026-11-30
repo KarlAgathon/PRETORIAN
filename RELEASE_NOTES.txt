@@ -1,3 +1,10 @@
+PRETORIAN 3.0.2.1 Stable – speed and the last open points (nothing removed, no data reset)
+- Speed: the right-hand panel in Settings no longer rebuilds its layout on every move, and scrolling it no longer redraws the whole rotor; the movie and series background paints about 40 % less of the screen per frame and the plain base only while no picture covers it.
+- Settings › Playlists › Groups and channels: now on the rotor — TV channels / Movies / Series, then the groups, then a group's channels; the right side shows the position, Visible / Hidden / Locked; OK opens or shows the options (move, top, bottom, hide, lock with PIN, rename, move to group), Back goes one level up.
+- Sport: a second data source, OpenLigaDB (free, no key): the German 3. Liga is new in Settings › Sport › Competitions, and if ESPN does not answer, Bundesliga, 2. Bundesliga and DFB Pokal still come from OpenLigaDB.
+- The launcher icon is the new PRETORIAN mark (arc and blue play ring) instead of the old one.
+- Diagnostic report: the last mention of the removed weather is gone; Settings › Appearance no longer mentions the weather.
+
 PRETORIAN 3.0.2.0 Stable – the app is called PRETORIAN again (nothing removed, no data reset)
 - PRETORIAN everywhere: the app name, the screen titles, reports and texts; the new logo on Home, in About, on the first-start screen and as the TV banner. Older backups in Download/MediaCenter are still found and restored.
 - Nothing on the right of a rotor is cut any more: the panel uses the full height and, when there is more, "▶ more" — RIGHT goes into it, ▲▼ read, LEFT or Back return.
