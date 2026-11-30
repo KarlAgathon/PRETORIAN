@@ -29,43 +29,75 @@ internal fun BackupSettings() {
     val found = remember(rev) { try { Backup.found(ctx) } catch (_: Exception) { emptyList() } }
     var done by remember { mutableStateOf<String?>(null) }
     var adv by remember { mutableStateOf(false) }
+    var copy by remember { mutableStateOf<Backup.Found?>(null) }
+    var delAsk by remember { mutableStateOf<Backup.Found?>(null) }
+    var freezeAsk by remember { mutableStateOf(false) }
+    val df = java.text.SimpleDateFormat("EEE, dd.MM.yy · HH:mm", appLocale())  // i18n-ignore
+    fun dateStr(t: Long) = if (t <= 0) tr("Datum nepoznat") else df.format(java.util.Date(t))
     key(rev) {
-        // simple outside (approved): two big actions on top, the copies by date, everything technical folded under "Napredno"
-        SetPage("Backup i vraćanje", "Sačuvaj sve postavke i liste, ili ih vrati s ranije kopije") {
+        // owner 30.11.: only names on the arc; the selected copy's date, kind and place stand on the right; OK opens Vrati / Obriši
+        SetPage("Backup i vraćanje") {
             val usbIn = Backup.usbDirs().isNotEmpty()
             val usb = Prefs.str("backup_where", "0") == "2" && usbIn
             var passDlg by remember { mutableStateOf(false) }
-            SetRow("Sačuvaj sve sada", done ?: tr("jedan klik · kopija se sprema na box"), arrow = "›", valueColor = C.Green) {
+            SetRow("Sačuvaj sve sada", done ?: tr("Jedan klik: kopija svih postavki i lista se sprema na box."), arrow = "") {
                 done = try { trf("✓ Spremljeno u %s", Backup.saveNow(ctx, usb, parts)) } catch (e: Exception) { e.message ?: tr("Nije uspjelo") }
                 rev++
             }
-            SetSection("Vrati")
-            if (found.isEmpty()) T("Još nema nijedne kopije.", 13.sp, C.Muted)
-            found.take(6).forEach { f ->
-                SetRow(java.text.SimpleDateFormat("EEE, dd.MM.yy · HH:mm", appLocale()).format(java.util.Date(f.at)),
-                    tr(f.where), tr("Vrati")) {
-                    text = try { f.read() } catch (_: Exception) { null }
-                    if (text == null || Backup.summary(text!!) == null) Toast.makeText(ctx, tr("Fajl nije backup ove aplikacije"), Toast.LENGTH_LONG).show() else step = "preview"
-                }
+            SetRow("Zamrzni ovu kopiju", tr("Ručna kopija kad je sve podešeno kako treba. Automatske kopije je nikad ne brišu; mijenja je samo novo zamrzavanje."),
+                found.firstOrNull { it.frozen }?.let { dateStr(it.at) } ?: tr("Nema"), arrow = "") { freezeAsk = true }
+            found.take(8).forEach { f ->
+                val kind = when { f.frozen -> tr("Zamrznuta kopija"); f.auto -> tr("Automatska kopija"); else -> tr("Ručna kopija") }
+                val kb = String.format("%.0f KB", f.size / 1024.0)  // i18n-ignore
+                SetRow(dateStr(f.at), kind + " · " + tr(if (f.frozen || f.auto) "na boxu" else f.where) + " · " + kb, kind, arrow = "") { copy = f }
             }
-            SetSwitch("Automatska kopija svake sedmice", "čuvaju se zadnje 3", Prefs.bool("backup_auto", true)) { Prefs.put("backup_auto", it); Prefs.put("backup_daily", false); rev++ }
-            SetRow("Napredno", "lozinka, gdje se sprema, šta uključiti, drugi fajl, reset", if (adv) "▲" else "▼", arrow = "") { adv = !adv }
+            SetDrop("Automatska kopija", tr("Pravi se sama; čuvaju se zadnje 3 (najstarija se briše). Zamrznuta kopija ostaje."),
+                listOf("Isključeno", "Dnevno", "Svakih 7 dana"),
+                if (!Prefs.bool("backup_auto", true)) 0 else if (Prefs.bool("backup_daily")) 1 else 2) {
+                Prefs.put("backup_auto", it != 0); Prefs.put("backup_daily", it == 1); rev++
+            }
+            SetRow("Napredno", tr("Lozinka, gdje se sprema, šta uključiti, drugi fajl, reset"), arrow = "") { adv = !adv }
             if (adv) {
                 SetRow("Lozinka za kopije", if (Backup.pass.isBlank()) tr("nema: lozinke playlista su u fajlu čitljive") else tr("kopije u Download i na USB-u su zaključane"),
-                    tr(if (Backup.pass.isBlank()) "Postavi" else "Promijeni"), valueColor = if (Backup.pass.isBlank()) C.Amber else C.Green) { passDlg = true }
+                    tr(if (Backup.pass.isBlank()) "Nema" else "Postavljena")) { passDlg = true }
                 SetDrop("Gdje", if (usbIn) null else "USB se pojavi kad ga priključiš", if (usbIn) listOf("Download/MediaCenter", "USB") else listOf("Download/MediaCenter"),
                     if (usb) 1 else 0) { Prefs.put("backup_where", if (it == 1) "2" else "0"); rev++ }
-                if (usb && !FileAccess.hasAll(ctx)) Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    T("Za USB aplikacija treba dozvolu za fajlove.", 13.sp, C.Amber, maxLines = 1, modifier = Modifier.weight(1f))
-                    Button("Dozvoli", R.drawable.lc_check) { FileAccess.allFilesIntent(ctx)?.let { i -> try { ctx.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {} } }
-                }
-                SetMulti("Šta uključiti", null, BACKUP_PARTS, parts,
+                if (usb && !FileAccess.hasAll(ctx)) SetRow("Dozvoli pristup fajlovima", tr("Za USB aplikacija treba dozvolu za fajlove."), arrow = "") {
+                    FileAccess.allFilesIntent(ctx)?.let { i -> try { ctx.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {} } }
+                SetMulti("Šta uključiti", tr("AI ključevi su po defaultu isključeni, zbog sigurnosti"), BACKUP_PARTS, parts,
                     note = tr("AI ključevi su po defaultu isključeni, zbog sigurnosti")) { s -> Prefs.put("backup_parts", s.sorted().joinToString(",")); rev++ }
-                SetRow("Vrati iz drugog fajla…", ".json s USB-a ili diska", tr("Izaberi")) { step = "pick" }
-                SetRow("Vrati aplikaciju na početak", "briše sve: playliste, profile, postavke", tr("Resetuj"), valueColor = C.Danger) { reset = true }
+                SetRow("Vrati iz drugog fajla…", ".json s USB-a ili diska", arrow = "") { step = "pick" }
+                SetRow("Vrati aplikaciju na početak", "briše sve: playliste, profile, postavke", arrow = "") { reset = true }
             }
             if (passDlg) TextDialog("Lozinka za kopije", "Lozinka (prazno = bez lozinke)", onDismiss = { passDlg = false }) { v -> Prefs.put("backup_pass", v.trim()); passDlg = false; rev++ }
         }
+    }
+    copy?.let { f ->
+        Popup(dateStr(f.at), { copy = null; SetFocus.tick++ }) {
+            OptionRow("Vrati", R.drawable.lc_rotate_ccw) {
+                copy = null
+                text = try { f.read() } catch (_: Exception) { null }
+                if (text == null || Backup.summary(text!!) == null) Toast.makeText(ctx, tr("Fajl nije backup ove aplikacije"), Toast.LENGTH_LONG).show() else step = "preview"
+            }
+            if (f.delete != null) OptionRow("Obriši", R.drawable.lc_trash_2, color = C.Danger) { copy = null; delAsk = f }
+            OptionRow("Odustani", R.drawable.lc_x) { copy = null; SetFocus.tick++ }
+        }
+    }
+    delAsk?.let { f ->
+        SetConfirm(tr("Obrisati ovu kopiju?"), dateStr(f.at) + if (f.frozen) " · " + tr("Zamrznuta kopija") else "", tr("Obriši"), danger = true,
+            onCancel = { delAsk = null; SetFocus.tick++ }) {
+            val ok = try { f.delete?.invoke() == true } catch (_: Exception) { false }
+            if (f.frozen && ok) Prefs.put("backup_frozen_at", 0L)
+            Toast.makeText(ctx, tr(if (ok) "Obrisano" else "Nije uspjelo"), Toast.LENGTH_SHORT).show()
+            delAsk = null; rev++
+        }
+    }
+    if (freezeAsk) SetConfirm(tr("Zamrznuti trenutne postavke?"),
+        if (found.any { it.frozen }) tr("Prethodna zamrznuta kopija se zamjenjuje ovom.") else tr("Ova kopija se nikad ne briše automatski."),
+        tr("Zamrzni"), onCancel = { freezeAsk = false; SetFocus.tick++ }) {
+        val ok = try { Backup.freeze(ctx, parts); true } catch (_: Exception) { false }
+        Toast.makeText(ctx, tr(if (ok) "Zamrznuta kopija je spremljena" else "Nije uspjelo"), Toast.LENGTH_SHORT).show()
+        freezeAsk = false; rev++
     }
     when (step) {
         "pick" -> FilePicker("Izaberi backup", setOf("json"), onDismiss = { step = null }) { bytes, _ ->

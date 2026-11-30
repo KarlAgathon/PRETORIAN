@@ -38,6 +38,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -190,6 +191,8 @@ fun Rotor(
     side: (@Composable BoxScope.(RotorItem) -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
+    // owner 30.11. (general rule): inside Settings the arc runs corner to corner of the whole TV, the focus sits at half the screen
+    val win = LocalWindowArc.current
     if (mirror) {
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
             Rotor(items, selectedId, onSelect, onActivate, modifier, title, hint, rowsWidth, focusRequester, autoFocus, onLong, onRight, onLeft, round, scale, mirror = false, side = side)
@@ -209,7 +212,12 @@ fun Rotor(
     var longDone by remember { mutableStateOf(false) }
     LaunchedEffect(fr) { if (autoFocus) fr.tryFocus() }
 
-    BoxWithConstraints(modifier.fillMaxSize().clipToBounds()
+    var wx by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }; var wy by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    var winW by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }; var winH by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    BoxWithConstraints(modifier.fillMaxSize().then(if (win) Modifier.onGloballyPositioned { c ->
+            val p = c.positionInWindow(); val r = c.findRootCoordinates().size
+            if (p.x != wx) wx = p.x; if (p.y != wy) wy = p.y; if (r.width.toFloat() != winW) winW = r.width.toFloat(); if (r.height.toFloat() != winH) winH = r.height.toFloat()
+        } else Modifier.clipToBounds())
         .focusRequester(fr)
         .onFocusChanged { focused = it.isFocused; if (!it.isFocused) pressed = null }
         .onPreviewKeyEvent { e ->
@@ -245,7 +253,13 @@ fun Rotor(
         .semantics { contentDescription = items[index].label }
         .focusable()) {
         val W = maxWidth; val H = maxHeight
-        val apex = W * .09f                 // the arc's rightmost point (the selector sits on it) — owner 30.11.: a flatter belly, rows further left
+        val dens0 = androidx.compose.ui.platform.LocalDensity.current
+        val wm = win && winH > 0f
+        // window mode: the box's offset inside the window (dp) and the window's own size
+        val oX = if (wm) with(dens0) { wx.toDp() } else 0.dp; val oY = if (wm) with(dens0) { wy.toDp() } else 0.dp
+        val WW = if (wm) with(dens0) { winW.toDp() } else W; val WH = if (wm) with(dens0) { winH.toDp() } else H
+        val cY = WH / 2 - oY                // the fixed focus line in this box's coordinates
+        val apex = if (wm) WW * .075f - oX else W * .09f  // the arc's rightmost point (the selector sits on it) — owner 30.11.: a flatter belly, rows further left
         val step = H * .118f * (1f + (scale - 1f) * .6f)                // distance between two rows (three rows above and below the selector)
         val rowH = H * .085f * scale
         val selX = apex - H * .05f
@@ -258,7 +272,9 @@ fun Rotor(
         Canvas(Modifier.fillMaxSize().graphicsLayer { }) {
             val a = apex.toPx()
             val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
-            val p = if (rtl) Path().apply { moveTo(size.width, 0f); quadraticTo(size.width - 2 * a, size.height / 2, size.width, size.height) }
+            val p = if (wm) { val x0 = -oX.toPx(); val y0 = -oY.toPx(); val hh = WH.toPx(); val aa = (WW * .075f).toPx()
+                    Path().apply { moveTo(x0, y0); quadraticTo(x0 + 2 * aa, y0 + hh / 2, x0, y0 + hh) } }
+                else if (rtl) Path().apply { moveTo(size.width, 0f); quadraticTo(size.width - 2 * a, size.height / 2, size.width, size.height) }
                 else Path().apply { moveTo(0f, 0f); quadraticTo(2 * a, size.height / 2, 0f, size.height) }
             drawPath(p, Rot.Arc, style = Stroke(1.2.dp.toPx()))
         }
@@ -266,9 +282,9 @@ fun Rotor(
         if (round) {
             val r = rowH * .62f
             val gx = apex + H * .012f + glyph / 2
-            Box(Modifier.offset(gx - r, H / 2 - r).size(r * 2)
+            Box(Modifier.offset(gx - r, cY - r).size(r * 2)
                 .border(1.5.dp, if (focused) Rot.SelLine else Rot.SelLine.copy(alpha = .45f), CircleShape))
-        } else Box(Modifier.offset(selX, H / 2 - rowH / 2).size(selW, rowH)
+        } else Box(Modifier.offset(selX, cY - rowH / 2).size(selW, rowH)
             .border(2.dp, if (focused) Color.White else Color.White.copy(alpha = .45f), Rnd(3.dp)))
 
         // ROTOR 17 (performance): the animated position is read ONLY in the layout / draw phase of each visible row.
@@ -280,12 +296,16 @@ fun Rotor(
         val apexPx = with(dens) { apex.toPx() }; val stepPx = with(dens) { step.toPx() }; val hPx = with(dens) { H.toPx() }
         val rowHPx = with(dens) { rowH.toPx() }; val dotRPx = with(dens) { dotR.toPx() }; val gapPx = with(dens) { (H * .03f).toPx() }
         val leftMin = with(dens) { (W * .01f).toPx() }; val roundGap = with(dens) { (H * .012f).toPx() }
-        fun yOf(i: Int): Float = hPx / 2 + stepPx * (i - pos.value)
-        fun axOf(y: Float): Float { val sv = (y - hPx / 2) / (hPx / 2); return apexPx * (1f - sv * sv) }
+        val cYPx = with(dens) { cY.toPx() }; val oXPx = with(dens) { oX.toPx() }; val oYPx = with(dens) { oY.toPx() }
+        val winHPx = with(dens) { WH.toPx() }; val aWinPx = with(dens) { (WW * .075f).toPx() }
+        fun yOf(i: Int): Float = cYPx + stepPx * (i - pos.value)
+        fun axOf(y: Float): Float = if (wm) { val sv = (y + oYPx - winHPx / 2) / (winHPx / 2); aWinPx * (1f - sv * sv) - oXPx }
+            else { val sv = (y - hPx / 2) / (hPx / 2); apexPx * (1f - sv * sv) }
         val rowW = selW - (if (round) H * .012f else dotR + H * .03f) - (apex - selX) - H * .03f
         for (i in range) {
             val it = items[i]
             val on = i == index
+            if (wm && cYPx + stepPx * (i - index) < rowHPx * .5f) continue
             key(it.id) {
                 if (!round) {
                     val dr = dotR * (if (on) 1.35f else 1f)
@@ -315,7 +335,7 @@ fun Rotor(
         }
         title?.let { RotorKicker(it, Modifier.align(Alignment.TopEnd).padding(top = H * .07f, end = W * .045f)) }
         if (side != null) Box(Modifier.offset(selX + selW + W * .04f, 0.dp).width(W - (selX + selW + W * .04f) - W * .045f)
-            .padding(vertical = H * .14f).fillMaxSize()) { side(items[index]) }
+            .padding(top = if (wm) (cY - H * .36f).coerceAtLeast(0.dp) else H * .14f, bottom = if (wm) (H - cY - H * .36f).coerceAtLeast(0.dp) else H * .14f).fillMaxSize()) { side(items[index]) }
         hint?.let { T(it, 12.sp, Rot.Soft, modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = H * .06f, end = W * .045f), maxLines = 1) }
     }
 }
@@ -375,25 +395,85 @@ object CenterBring : androidx.compose.foundation.gestures.BringIntoViewSpec {
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun RotaryFrame(modifier: Modifier = Modifier, title: String? = null, widthFraction: Float = .64f,
+                /** owner 30.11. (general rule): rows show only their names, the focused row's explanation and values stand on the right */
+                info: Boolean = false,
                 content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit) {
     val frame = remember { ArcFrame() }
-    BoxWithConstraints(modifier.fillMaxSize().onGloballyPositioned { c -> frame.x0 = c.positionInWindow().x; frame.y0 = c.positionInWindow().y; frame.full = c.size.height.toFloat() }) {
+    val win = LocalWindowArc.current
+    BoxWithConstraints(modifier.fillMaxSize().onGloballyPositioned { c ->
+        val p = c.positionInWindow()
+        if (win) { val r = c.findRootCoordinates().size; frame.x0 = 0f; frame.y0 = 0f; frame.full = r.height.toFloat(); frame.winW = r.width.toFloat(); frame.bX = p.x; frame.bY = p.y }
+        else { frame.x0 = p.x; frame.y0 = p.y; frame.full = c.size.height.toFloat(); frame.bX = p.x; frame.bY = p.y }
+    }) {
         val W = maxWidth; val H = maxHeight
+        val dens = androidx.compose.ui.platform.LocalDensity.current
+        val wm = win && frame.full > 0f && frame.winW > 0f
         val apex = W * .09f
         Canvas(Modifier.fillMaxSize()) {
-            val a = apex.toPx()
-            val p = Path().apply { moveTo(0f, 0f); quadraticTo(2 * a, size.height / 2, 0f, size.height) }
-            drawPath(p, Rot.Arc, style = Stroke(1.2.dp.toPx()))
-        }
-        title?.let { RotorKicker(it, Modifier.align(Alignment.TopEnd).padding(top = H * .04f, end = W * .045f)) }
-        val dens = androidx.compose.ui.platform.LocalDensity.current
-        frame.apex = with(dens) { apex.toPx() }
-        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides CenterBring, LocalArcFrame provides frame) {
-            Box(Modifier.absoluteOffset(apex - H * .03f, 0.dp).width(W * widthFraction).fillMaxSize()
-                .onGloballyPositioned { c -> frame.top = c.positionInWindow().y; frame.height = c.size.height.toFloat() }) {
-                content(androidx.compose.foundation.layout.PaddingValues(top = H * .40f, bottom = H * .44f))
+            if (wm) {
+                val a = frame.winW * .075f; val x0 = -frame.bX; val y0 = -frame.bY; val hh = frame.full
+                drawPath(Path().apply { moveTo(x0, y0); quadraticTo(x0 + 2 * a, y0 + hh / 2, x0, y0 + hh) }, Rot.Arc, style = Stroke(1.2.dp.toPx()))
+            } else {
+                val a = apex.toPx()
+                val p = Path().apply { moveTo(0f, 0f); quadraticTo(2 * a, size.height / 2, 0f, size.height) }
+                drawPath(p, Rot.Arc, style = Stroke(1.2.dp.toPx()))
             }
         }
+        title?.let { RotorKicker(it, Modifier.align(Alignment.TopEnd).padding(top = H * .04f, end = W * .045f)) }
+        frame.apex = if (wm) frame.winW * .075f else with(dens) { apex.toPx() }
+        val rowsX = if (wm) with(dens) { (frame.winW * .075f - frame.bX).toDp() } - H * .03f else apex - H * .03f
+        val wf = if (info) .40f else widthFraction
+        val spec = remember(frame) { WinCenterBring(frame) }
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides (if (wm) spec else CenterBring), LocalArcFrame provides frame) {
+            Box(Modifier.absoluteOffset(rowsX, 0.dp).width(W * wf).fillMaxSize()
+                .onGloballyPositioned { c -> frame.top = c.positionInWindow().y; frame.height = c.size.height.toFloat() }) {
+                content(if (wm) androidx.compose.foundation.layout.PaddingValues(top = H * .5f, bottom = H * .5f)
+                    else androidx.compose.foundation.layout.PaddingValues(top = H * .40f, bottom = H * .44f))
+            }
+        }
+        if (info) Box(Modifier.absoluteOffset(rowsX + W * (wf + .06f), 0.dp).width(W * (1f - wf - .06f) - (rowsX + W * .045f).coerceAtLeast(0.dp))
+            .fillMaxSize().padding(top = H * .12f, bottom = H * .08f)) { SetInfoPanel() }
+    }
+}
+
+/** the focused settings row's information (owner 30.11.): icon, name, one or two sentences and what is chosen, 3–5 lines, the rest fading */
+object SetInfo {
+    var icon by mutableStateOf<Int?>(null)
+    var title by mutableStateOf("")
+    var line by mutableStateOf<String?>(null)
+    var values by mutableStateOf<List<String>>(emptyList())
+    fun show(icon: Int?, title: String, line: String?, values: List<String>) {
+        if (this.title != title) this.title = title
+        if (this.icon != icon) this.icon = icon
+        if (this.line != line) this.line = line
+        if (this.values != values) this.values = values
+    }
+}
+
+@Composable
+fun SetInfoPanel() {
+    if (SetInfo.title.isEmpty()) return
+    RotorInfo(SetInfo.icon, SetInfo.title, SetInfo.line, extra = if (SetInfo.values.isEmpty()) null else ({ ChosenList(SetInfo.values) }))
+}
+
+/** "Izabrano": the first values one under another, the 4th and 5th fading out, a "+N" for the rest */
+@Composable
+fun ChosenList(values: List<String>) {
+    androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        T(tr("Izabrano").uppercase(), 12.sp, Rot.Soft, FontWeight.SemiBold, maxLines = 1)
+        values.take(5).forEachIndexed { i, v ->
+            T(v, 17.sp, Rot.Text.copy(alpha = when (i) { 0, 1, 2 -> 1f; 3 -> .55f; else -> .25f }), FontWeight.Medium, maxLines = 1)
+        }
+        if (values.size > 5) T("+" + (values.size - 5), 14.sp, Rot.Soft, maxLines = 1)  // i18n-ignore
+    }
+}
+
+/** window mode: the focused element is brought to the middle of the TV screen, not to the middle of its own list */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+class WinCenterBring(private val f: ArcFrame) : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val target = (f.full / 2f - f.top).takeIf { f.full > 0f && it in 0f..containerSize } ?: (containerSize / 2f)
+        return offset + size / 2f - target
     }
 }
 
@@ -507,10 +587,14 @@ class ArcFrame {
     var top by androidx.compose.runtime.mutableFloatStateOf(0f); var height by androidx.compose.runtime.mutableFloatStateOf(0f); var apex by androidx.compose.runtime.mutableFloatStateOf(0f)
     /** the canvas the arc is drawn on (window px) */
     var x0 by androidx.compose.runtime.mutableFloatStateOf(0f); var y0 by androidx.compose.runtime.mutableFloatStateOf(0f); var full by androidx.compose.runtime.mutableFloatStateOf(0f)
+    /** window mode: the window's width, and where the frame's own box starts in the window */
+    var winW by androidx.compose.runtime.mutableFloatStateOf(0f); var bX by androidx.compose.runtime.mutableFloatStateOf(0f); var bY by androidx.compose.runtime.mutableFloatStateOf(0f)
     /** window x of the arc at window y */
     fun arcX(y: Float): Float { if (full <= 0f) return x0 + apex; val sv = (y - y0 - full / 2f) / (full / 2f); return x0 + apex * (1f - sv * sv) }
 }
 val LocalArcFrame = androidx.compose.runtime.compositionLocalOf<ArcFrame?> { null }
+/** owner 30.11.: true inside Settings — rotors and rotary frames draw the arc over the whole TV, corner to corner */
+val LocalWindowArc = androidx.compose.runtime.compositionLocalOf { false }
 
 /**
  * A row inside a rotary frame (menus, settings, sub-menus): it follows the curve of the arc and fades by its distance
@@ -528,7 +612,8 @@ fun Modifier.arcItem(dot: Boolean = true): Modifier = this.then(Modifier.compose
         .graphicsLayer {
             val h = f.height
             if (!y.isNaN() && h > 0f) {
-                val u = ((y - (f.top + h / 2f)) / (h / 2f)).coerceIn(-1.3f, 1.3f)
+                val mid = if (f.winW > 0f) f.full / 2f else f.top + h / 2f
+                val u = ((y - mid) / (h / 2f)).coerceIn(-1.3f, 1.3f)
                 // PRIME DIRECTIVE: the row's dot sits exactly on the drawn arc
                 translationX = f.arcX(y) - inset - x
                 alpha = Rot.alpha(abs(u) * 3.4f).coerceAtLeast(.05f)

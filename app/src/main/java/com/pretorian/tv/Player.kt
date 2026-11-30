@@ -329,6 +329,9 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     var resume by remember { mutableStateOf<Progress?>(null) }
     var bar by remember { mutableStateOf(false) }   // button bar at the bottom
     var subFile by remember { mutableStateOf(s.items.getOrNull(index)?.subFile) }
+    // owner 30.11.: the shift of the active subtitle file (ms, + later / − earlier) and the unshifted file it was made from
+    var subShiftMs by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    var subBase by remember { mutableStateOf<String?>(null) }
     // picture format: 0 Auto, 1 4:3, 2 16:9, 3 Fit, 4 Stretch, 5 Original — remembered per channel
     var resize by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { if (!s.live) resize = s.items.getOrNull(s.index)?.fmt?.takeIf { it >= 0 } ?: Prefs.long("vod_fmt", 0).toInt() }
@@ -701,7 +704,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             }
         }
     }
-    LaunchedEffect(index) { gaveUp = false; frozenMsg = false; if (!s.live) while (true) { delay(15_000); if (player.isPlaying) saveProgress(background = true) } }
+    LaunchedEffect(index) { gaveUp = false; frozenMsg = false; subBase = null; subShiftMs = 0L; if (!s.live) while (true) { delay(15_000); if (player.isPlaying) saveProgress(background = true) } }
 
     BackHandler(enabled = dialog != null || side != null || resume != null || bar || (skipPill == "credits" && !autoCancel) || (s.live && lv != LiveUi.NONE)) {
         when {
@@ -717,11 +720,25 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
 
     val subsUi: @Composable (() -> Unit) -> Unit = { done -> SubsPanel(item, tracksOf(player, MC.TRACK_TYPE_TEXT), subFile, online = !s.live, onDismiss = done,
             onShift = if (s.live) null else ({ if (subFile != null) dialog = "subsync" }), shiftOk = subFile != null,
-            onOff = { if (!s.live) { SubMem.set(item.url, "off"); SubSync.forget(item.url) }; subFile = null; player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, true).build(); done() },
+            // owner 30.11.: Pomak titla (sync) — ±1…30 s added to the active subtitle file at once, "Vrati na zadano" back to the original
+            shift = if (s.live) null else SubShift(subShiftMs, subFile != null,
+                apply = { d ->
+                    val base = subBase ?: subFile
+                    if (base != null) {
+                        subBase = base; subShiftMs += d
+                        try {
+                            val path = if (subShiftMs == 0L) base else SubSync.shift(base, -subShiftMs).path
+                            subFile = path; SubMem.set(item.url, "f:$path"); loadMedia(item, path, player.currentPosition)
+                        } catch (_: Exception) { Toast.makeText(ctx, tr("Ovaj titl se ne može uskladiti"), Toast.LENGTH_LONG).show() }
+                    }
+                },
+                reset = { val base = subBase; if (base != null && subShiftMs != 0L) { subShiftMs = 0L; subFile = base; SubMem.set(item.url, "f:$base"); loadMedia(item, base, player.currentPosition) } }),
+            onOff = { if (!s.live) { SubMem.set(item.url, "off"); SubSync.forget(item.url) }; subFile = null; subBase = null; subShiftMs = 0L; player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, true).build(); done() },
             onTrack = { t ->
                 // only one subtitle on screen: a downloaded file is taken out of the stream first, then the provider track is chosen
                 val lang = try { t.group.getTrackFormat(t.index).language } catch (_: Exception) { null }
                 if (!s.live) { SubMem.set(item.url, "t:" + (lang ?: "")); SubSync.forget(item.url) }
+                subBase = null; subShiftMs = 0L
                 if (subFile != null) {
                     subFile = null
                     player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().clearOverridesOfType(MC.TRACK_TYPE_TEXT)
@@ -733,7 +750,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             },
             onFile = { path ->
                 if (!s.live) { SubMem.set(item.url, "f:$path"); SubSync.forget(item.url) }
-                subFile = path
+                subFile = path; subBase = null; subShiftMs = 0L
                 // the downloaded file replaces the provider's subtitle (never both on screen)
                 val code = java.io.File(path).name.removeSuffix(".srt").substringAfterLast('.').takeIf { it.length in 2..3 }
                 player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().clearOverridesOfType(MC.TRACK_TYPE_TEXT)

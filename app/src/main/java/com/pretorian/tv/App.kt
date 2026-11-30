@@ -121,7 +121,6 @@ class MainActivity : ComponentActivity() {
 
     // TV browser: Back / ◀ in the options row under the preview go to the channel list before Compose sees them
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
-        Saver.touch()
         if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) DiagII.key(true)
         if (TvFocus.onKey(event)) return true
         return super.dispatchKeyEvent(event)
@@ -280,7 +279,7 @@ fun PretorianApp() {
             val ev = Prefs.str("upd_every", "1"); val since = System.currentTimeMillis() - Prefs.long("upd_last")
             // 3.0.1.0 (spec 06.09): also every 6 h / 12 h / weekly / manual only (old hourly and monthly stay valid)
             if ((ev == "0" && first) || ev == "1" || (ev == "6" && since > 6 * 3600_000L) || (ev == "12" && since > 12 * 3600_000L) ||
-                (ev == "2" && since > 20 * 3600_000L) || (ev == "w" && since > 7 * 24 * 3600_000L) || (ev == "3" && since > 29 * 24 * 3600_000L))
+                (ev == "2" && since > 20 * 3600_000L) || (ev == "w" && since > 7 * 24 * 3600_000L) || (ev == "3d" && since > 3 * 24 * 3600_000L) || (ev == "3" && since > 29 * 24 * 3600_000L))
                 Updater.check(ctx)?.let { u ->
                     if (Updater.mayAsk(u)) {
                         if (Updater.notify("bell")) Notes.add("update", trf("Nova verzija %s", u.name), "update:${u.name}")
@@ -375,7 +374,6 @@ fun PretorianApp() {
             @Suppress("UNUSED_VARIABLE") val dRev = DeviceIdentity.rev
             if (top !is Screen.Player && !DeviceIdentity.hasName() && remember(version) { Store.playlists(ctx).isNotEmpty() })
                 Popup("Identitet uređaja", { DeviceIdentity.setName(DeviceIdentity.suggestion()) }, width = 680.dp) { DeviceIdentityStep(title = false) { } }
-            SaverHost(nav)
             WhatsNewDialog()
             ImportDialog()
             UpdateAskDialog(nav)

@@ -87,8 +87,8 @@ object LiveUi {
         else -> NONE
     }
     val ACTIONS = listOf(
-        Triple("fav", R.drawable.lc_star, "Favoriti"), Triple(EPG, R.drawable.lc_calendar, "EPG"),
-        Triple(PICTURE, R.drawable.lc_monitor, "Slika"), Triple(CATCHUP, R.drawable.lc_rotate_ccw, "Catch-up"),
+        Triple("fav", R.drawable.lc_star, "Favoriti"), Triple(EPG, R.drawable.lc_calendar, "EPG"), Triple(CATCHUP, R.drawable.lc_rotate_ccw, "Catch-up"),
+        Triple(PICTURE, R.drawable.lc_monitor, "Slika"),
         Triple(HISTORY, R.drawable.lc_history, "Historija"), Triple(MORE, R.drawable.lc_more_horizontal, "Više"),
     )
 }
@@ -151,9 +151,11 @@ fun LiveInfoOverlay(item: PlayItem, number: Int, quality: String?, epg: List<Epg
 @Composable
 fun LiveActionBar(fav: Boolean, catchupOk: Boolean, frs: Map<String, FocusRequester>, playing: Boolean = true, onAction: (String) -> Unit) {
     // ROTARY 2027 (owner 29.11., reference CH_OPT): the live actions are the horizontal rotor at the bottom, Pause in the middle first
-    val items = listOf(RotorItem("pause", tr(if (playing) "Pauza" else "Pusti"), if (playing) R.drawable.lc_pause else R.drawable.lc_play)) + LiveUi.ACTIONS.filter { (id, _, _) -> id != LiveUi.CATCHUP || catchupOk }.map { (id, icon, label) ->
+    val items = listOf(RotorItem("pause", tr(if (playing) "Pauza" else "Pusti"), if (playing) R.drawable.lc_pause else R.drawable.lc_play)) + LiveUi.ACTIONS.map { (id, icon, label) ->
         // ROTOR 03: the star itself shows the state — filled gold = in Favourites, empty white outline = not (no white dot)
         if (id == "fav") RotorItem(id, tr(label), if (fav) R.drawable.lc_star_filled else R.drawable.lc_star, keepColor = fav)
+        // owner 30.11.: Catch-up is always in the bar (no detour through Settings); a channel without archive says so on OK
+        else if (id == LiveUi.CATCHUP) RotorItem(id, tr(label), icon, badge = catchupOk)
         else RotorItem(id, tr(label), icon)
     }
     Box(Modifier.reveal().fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 1f to Rot.Bg2.copy(alpha = .92f)))) {

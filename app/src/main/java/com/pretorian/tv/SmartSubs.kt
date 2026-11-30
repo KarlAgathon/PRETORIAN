@@ -110,10 +110,11 @@ object SubStyle {
     var rev by mutableIntStateOf(0)
     val FONTS = listOf("Sans" to "sans-serif", "Sans Medium" to "sans-serif-medium", "Condensed" to "sans-serif-condensed",
         "Serif" to "serif", "Monospace" to "monospace", "Casual" to "casual")
-    val SIZES = listOf("Mala", "Srednja", "Velika", "Vrlo velika")
-    val SCALE = listOf(0.75f, 1f, 1.3f, 1.6f)
+    // owner 30.11.: Small, Medium, Large, XL, XXL — chosen right from the player's Subtitles menu
+    val SIZES = listOf("Mala", "Srednja", "Velika", "XL", "XXL")  // i18n-ignore
+    val SCALE = listOf(0.75f, 1f, 1.3f, 1.6f, 1.95f)
     fun font() = Prefs.long("sub_font", 0).toInt().coerceIn(0, FONTS.lastIndex)
-    fun size() = (Prefs.str("sub_size", "1").toIntOrNull() ?: 1).coerceIn(0, 3)
+    fun size() = (Prefs.str("sub_size", "1").toIntOrNull() ?: 1).coerceIn(0, SIZES.lastIndex)
 }
 
 /** Applies size, font and outline to the player's subtitle view (works for text subtitles; picture subtitles keep their look). */
@@ -158,13 +159,13 @@ fun subTrackNames(tracks: List<TrackItem>): List<String> {
 
 @Composable
 fun SubsPanel(item: PlayItem, tracks: List<TrackItem>, current: String?, online: Boolean = true, onDismiss: () -> Unit, onOff: () -> Unit, onTrack: (TrackItem) -> Unit,
-              onShift: (() -> Unit)? = null, shiftOk: Boolean = false, onFile: (String) -> Unit) {
+              onShift: (() -> Unit)? = null, shiftOk: Boolean = false, shift: SubShift? = null, onFile: (String) -> Unit) {
     val search = item.search ?: item.title
     val chosen = remember { mutableStateOf(Prefs.str("subpick_" + item.url.hashCode())) }
     val names = subTrackNames(tracks)
     SubsMenu(search, item.season, item.episode, online, names, { i -> current == null && tracks[i].selected },
         offOn = current == null && tracks.none { it.selected }, onOff = onOff, onProvider = { i -> onTrack(tracks[i]) },
-        onlineOn = { id -> current != null && chosen.value == id }, onDismiss = onDismiss, onShift = onShift, shiftOk = shiftOk) { id, f ->
+        onlineOn = { id -> current != null && chosen.value == id }, onDismiss = onDismiss, onShift = onShift, shiftOk = shiftOk, shift = shift) { id, f ->
         Prefs.put("subpick_" + item.url.hashCode(), id); chosen.value = id; onFile(f.path)
     }
 }
@@ -177,7 +178,7 @@ fun SubsPanel(item: PlayItem, tracks: List<TrackItem>, current: String?, online:
 @Composable
 fun SubsMenu(search: String, season: Int?, episode: Int?, online: Boolean, provider: List<String>, providerOn: (Int) -> Boolean,
              offOn: Boolean, onOff: () -> Unit, onProvider: (Int) -> Unit, onlineOn: (String) -> Boolean, onDismiss: () -> Unit,
-             onShift: (() -> Unit)? = null, shiftOk: Boolean = false, onOnline: (String, java.io.File) -> Unit) {
+             onShift: (() -> Unit)? = null, shiftOk: Boolean = false, shift: SubShift? = null, onOnline: (String, java.io.File) -> Unit) {
     // ROTOR 12 (final): ONE vertical rotor — PROVIDER (the stream's own tracks, or None), ONLINE (six real matches for the
     // subtitle language, most downloaded first), MORE; the focused version's real data on the right, nothing invented
     val ctx = LocalContext.current
@@ -212,9 +213,16 @@ fun SubsMenu(search: String, season: Int?, episode: Int?, online: Boolean, provi
             }
             if (ranked.isNotEmpty()) add(RotorItem("more", tr("Više").uppercase()))
         }
-        if (onShift != null) add(RotorItem("shift", tr("Pomak titla"), chevron = shiftOk))
+        // owner 30.11.: size and timing right here, without going to Settings
+        add(RotorItem("size", tr("Veličina titla"), chevron = true))
+        if (shift != null) add(RotorItem("shift", tr("Pomak titla (sync)"), chevron = true))
+        else if (onShift != null) add(RotorItem("shift", tr("Pomak titla"), chevron = shiftOk))
     }
     val first = remember { androidx.compose.ui.focus.FocusRequester() }
+    var page by remember { mutableStateOf("") }
+    androidx.activity.compose.BackHandler(enabled = page.isNotEmpty()) { page = "" }
+    if (page == "size") { RotorSheet({ page = "" }) { SubSizeRotor { page = "" } }; return }
+    if (page == "shift" && shift != null) { RotorSheet({ page = "" }) { SubShiftRotor(shift) { page = "" } }; return }
     RotorSheet(onDismiss) {
         Rotor(items, items.firstOrNull { it.check == true }?.id ?: items.first().id, onSelect = { moreMsg = null }, rowsWidth = .34f,
             title = tr("Titlovi"), focusRequester = first,
@@ -222,7 +230,8 @@ fun SubsMenu(search: String, season: Int?, episode: Int?, online: Boolean, provi
                 when {
                     a.id == "off" -> onOff()
                     a.id.startsWith("p:") -> onProvider(a.id.removePrefix("p:").toInt())
-                    a.id == "shift" -> if (shiftOk) onShift?.invoke()
+                    a.id == "size" -> page = "size"
+                    a.id == "shift" -> if (shift != null) page = "shift" else if (shiftOk) onShift?.invoke()
                     a.id == "more" -> if (ranked.size > shown) shown += 6 else if (busy == null) {
                         busy = "more"; moreMsg = tr("Tražim titlove…")
                         scope.launch {
@@ -331,5 +340,47 @@ fun PlayerSettings(series: Boolean, audio: String?, resize: Int, onDismiss: () -
             val k = if (sub == "fwd") "skip_fwd" else "skip_back"
             listOf(5L, 10L, 15L, 30L).forEach { n -> OptionRow(trf("%s s", n), null, selected = Prefs.long(k, 10) == n) { Prefs.put(k, n); sub = "" } }
         }
+    }
+}
+
+
+/** owner 30.11.: the player's subtitle timing — the shift of the active subtitle file, applied at once to the whole subtitle */
+class SubShift(val totalMs: Long, val canShift: Boolean, val apply: (Long) -> Unit, val reset: () -> Unit)
+
+private const val SHIFT_RESET = "reset"  // i18n-ignore
+private val SHIFT_STEPS = listOf(-30, -20, -15, -10, -5, -3, -2, -1, 1, 2, 3, 5, 10, 15, 20, 30)
+
+private fun signedSec(ms: Long): String = (if (ms > 0) "+" else if (ms < 0) "−" else "") + String.format(java.util.Locale.US, "%.0f s", kotlin.math.abs(ms) / 1000.0)  // i18n-ignore
+
+@Composable
+private fun SubShiftRotor(sh: SubShift, onBack: () -> Unit) {
+    val items = buildList {
+        add(RotorItem(SHIFT_RESET, tr("Vrati na zadano"), R.drawable.lc_rotate_ccw, check = if (sh.totalMs == 0L) true else null))  // i18n-ignore
+        SHIFT_STEPS.forEach { st -> add(RotorItem("s:$st", (if (st > 0) "+" else "−") + kotlin.math.abs(st) + " s")) }  // i18n-ignore
+    }
+    Rotor(items, ShiftMem.sel ?: "s:1", onSelect = { ShiftMem.sel = it.id }, rowsWidth = .30f, title = tr("Pomak titla (sync)"), onLeft = { onBack(); true },
+        onActivate = { a ->
+            if (!sh.canShift) return@Rotor
+            if (a.id == SHIFT_RESET) sh.reset() else sh.apply(a.id.removePrefix("s:").toLong() * 1000L)
+        }) { a ->
+        RotorInfo(R.drawable.lc_clock, a.label,
+            if (!sh.canShift) tr("Pomak radi za online i preuzete titlove. Za titl iz streama izaberi neku online verziju.")
+            else if (a.id == SHIFT_RESET) tr("Titl se vraća tačno kako je bio.")
+            else tr("Sa + titl dolazi kasnije, sa − ranije. Svaki OK se odmah primijeni na cijeli titl i doda se na pomak."),
+            tr("OK · Primijeni")) { ChosenList(listOf(trf("Trenutni pomak: %s", signedSec(sh.totalMs)))) }
+    }
+}
+
+object ShiftMem { var sel: String? = null }
+
+@Composable
+private fun SubSizeRotor(onBack: () -> Unit) {
+    @Suppress("UNUSED_VARIABLE") val r = SubStyle.rev
+    val cur = SubStyle.size()
+    val items = SubStyle.SIZES.mapIndexed { i, n -> RotorItem("z:$i", tr(n), R.drawable.lc_type, check = if (i == cur) true else null) }
+    Rotor(items, "z:$cur", onSelect = {}, rowsWidth = .30f, title = tr("Veličina titla"), onLeft = { onBack(); true },
+        onActivate = { a -> Prefs.put("sub_size", a.id.removePrefix("z:")); SubStyle.rev++ }) { a ->
+        RotorInfo(R.drawable.lc_type, a.label, tr("Veličina titla na ekranu. Vrijedi odmah i za sve filmove, serije i kanale (isto kao u Postavkama)."),
+            tr("OK · Izaberi")) { ChosenList(listOf(tr(SubStyle.SIZES[SubStyle.size()]))) }
     }
 }

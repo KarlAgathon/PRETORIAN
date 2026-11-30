@@ -304,7 +304,6 @@ private val SETTINGS_LINKS = mapOf(
     "appearance" to listOf(
         SettingsLink("language", "Jezik", "Jezik menija i opisa sadržaja", R.drawable.lc_languages),
         SettingsLink("look", "Izgled", "Veličina teksta, vrijeme i performanse", R.drawable.lc_palette),
-        SettingsLink("saver", "Čuvar ekrana", "Sat, vrijeme, mreža i Nastavi gledati", R.drawable.lc_monitor),
     ),
     "home" to listOf(
         SettingsLink("general", "Pokretanje i mreža", "Start s boxom, rad u pozadini, mreža", R.drawable.lc_settings),
@@ -343,7 +342,7 @@ object SettingsSearchIndex {
         "reminders" to "podsjetnik, emisija, utakmica, obavijest",
         "sports" to "sport, tim, liga, država, rezultati",
         "language" to "jezik, prevod, meni",
-        "look" to "izgled, tekst, veličina, Lite, Full, performanse",
+        "look" to "izgled, tekst, veličina, Lite, Full, performanse, zvuk rotora, pozadina, kontrast",
         "pin" to "PIN, šifra, zaključavanje",
         "parental" to "roditeljska kontrola, djeca, odrasli, kategorije, vrijeme gledanja",
         "backup" to "backup, vraćanje, USB, fajl, lozinka",
@@ -358,13 +357,44 @@ object SettingsSearchIndex {
         "playback" to SettingsLink("playermore", "Više opcija plejera", "Vanjski plejer, jezici titla i zvuka, file manager", R.drawable.lc_play),
         "system" to SettingsLink("device", "O uređaju", "Procesor, RAM, ekran, mreža", R.drawable.lc_info),
     )
+    /** directive S-01: words in other languages, abbreviations and the names of the options inside each page (search only, never shown) */
+    private val ALIASES = mapOf(
+        "player" to ("subtitle subtitles subs untertitel sottotitoli altyazi subtitrare titlove titl size velicina delay offset sync pomak audio sound ton zvuk language jezik decoder dekoder buffer bafer afr efr frame rate refresh passthrough dolby ffmpeg external vanjski recover oporavak trailer skip intro credits"), // i18n-ignore
+        "playermore" to ("external player externer vanjski file manager audio languages subtitle languages reset channel check"), // i18n-ignore
+        "playlists" to ("playlist m3u xtream stalker portal provider refresh osvjezi add dodaj"), // i18n-ignore
+        "epg" to ("epg guide tv guide programm vodic time shift pomak xml"), // i18n-ignore
+        "groups" to ("groups channels gruppen kanaele hide lock rename rearrange order"), // i18n-ignore
+        "language" to ("language sprache lingua dil limba app language"), // i18n-ignore
+        "look" to ("appearance text size contrast background animation clock date rotor sound lite full performance"), // i18n-ignore
+        "general" to ("start boot autostart background vpn network user agent udpxy exit"), // i18n-ignore
+        "parental" to ("parental kids adult xxx 18 pin lock hide watching time"), // i18n-ignore
+        "pin" to ("pin code password lock"), // i18n-ignore
+        "sports" to ("sport football soccer team league competition notifications background refresh"), // i18n-ignore
+        "update" to ("update updates version downgrade rollback auto update"), // i18n-ignore
+        "backup" to ("backup restore frozen usb export import"), // i18n-ignore
+        "diagnostics" to ("diagnostics report stream log stability crash device id qr export"), // i18n-ignore
+        "storage" to ("storage cache reset delete data space"), // i18n-ignore
+        "about" to ("about version licenses privacy device score whats new"), // i18n-ignore
+        "device" to ("device cpu ram gpu memory network ip score"), // i18n-ignore
+        "notifications" to ("notifications alerts bell"), // i18n-ignore
+        "reminders" to ("reminders reminder alarm"), // i18n-ignore
+    )
+    private fun norm(t: String) = java.text.Normalizer.normalize(t.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
+        .replace('đ', 'd').replace("ß", "ss")
     fun find(query: String): List<SettingHit> {
-        val words = query.lowercase().split(' ').filter { it.isNotBlank() }
+        val words = norm(query).split(' ').filter { it.isNotBlank() }
         if (words.isEmpty()) return emptyList()
         return (SETTINGS_LINKS.toList() + SUB_LINKS.map { it.first to listOf(it.second) }).flatMap { (sec, links) ->
             val group = SECTIONS2.firstOrNull { it.id == sec }?.title ?: ""
             links.map { l -> Triple(l, group, listOf(l.title, l.sub, WORDS[l.id] ?: "").joinToString(", ")) }
-        }.filter { (_, _, text) -> val t = text.lowercase(); val tt = tr(text).lowercase(); words.all { w -> t.contains(w) || tt.contains(w) } }
+        }.mapNotNull { (l, group, text) ->
+            // every word must start a word of the page's text (any language); names rank above descriptions and aliases
+            val name = norm(l.title + " " + tr(l.title))
+            val all = norm(text + " " + tr(text) + " " + (ALIASES[l.id] ?: ""))
+            fun hit(hay: String, w: String) = Regex("(^|[^\\p{L}\\p{N}])" + Regex.escape(w)).containsMatchIn(hay)
+            if (!words.all { w -> hit(all, w) || hit(name, w) }) null
+            else Triple(l, group, if (words.all { hit(name, it) }) 0 else 1)
+        }.sortedBy { it.third }
             .map { (l, group, _) -> SettingHit(l.id, tr(l.title), tr("Postavke") + " › " + tr(group)) }
     }
 }
@@ -417,7 +447,8 @@ fun SettingsScreen(nav: Nav) {
     LaunchedEffect(top.id) { SettingsTree.sectionOf(top.id)?.let { SettingsNav.last = it } }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         val dims = if (maxHeight < 540.dp) SetDimsCompact else SetDimsNormal
-        CompositionLocalProvider(LocalSetDims provides dims) {
+        val pageScroll = remember(top) { androidx.compose.foundation.ScrollState(0) }
+        CompositionLocalProvider(LocalSetDims provides dims, LocalWindowArc provides true, LocalSetScroll provides pageScroll) {
             Column(Modifier.fillMaxSize().padding(start = dims.pad + 12.dp, end = dims.pad + 12.dp, top = 4.dp)) {
                 // breadcrumb: where you are, nothing to click
                 val crumb = (listOf(tr("Postavke")) + ses.stack.drop(1).map { tr(pageTitle(it.id)) }).distinct().joinToString("  ›  ")
@@ -451,7 +482,6 @@ private fun SettingsPage(nav: Nav, ses: SetSession, e: SetEntry) {
                 "player" -> PlayerV2 { ses.push(it) }
                 "playermore" -> PlayerMoreV2()
                 "look" -> AppearanceV2()
-                "saver" -> SaverSettings()
                 "storage" -> StorageResetPage()
                 "language" -> LanguageV2()
                 "sports" -> SportSettingsRotary()

@@ -122,17 +122,7 @@ internal fun PlayerV2(openSub: (String) -> Unit) {
     val langs = listOf("bs", "hr", "sr", "en", "de", "tr", "it", "ro", "bg", "ar", "ru")
     key(rev) {
         SetPage("Plejer") {
-            // how a subtitle will look, with the chosen size and style
-            val sz = Prefs.str("sub_size", "1").toIntOrNull() ?: 1
-            val sty = Prefs.str("sub_style", "0").toIntOrNull() ?: 0
-            Box(Modifier.fillMaxWidth().height(74.dp).clip(Rnd(14.dp)).background(Brush.verticalGradient(listOf(Color(0xFF1E293B), Color(0xFF0B1020)))).border(1.dp, C.Line, Rnd(14.dp))) {
-                T("Pregled titla", 10.sp, C.Muted, modifier = Modifier.padding(10.dp))
-                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).then(if (sty == 2) Modifier.clip(Rnd(4.dp)).background(Color(0xCC000000)).padding(horizontal = 8.dp) else Modifier)) {
-                    androidx.compose.material3.Text(tr("Ovako izgleda titl na ekranu."), style = androidx.compose.ui.text.TextStyle(fontFamily = Inter, fontSize = listOf(13, 16, 19, 22)[sz.coerceIn(0, 3)].sp,
-                        color = Color.White, fontWeight = FontWeight.SemiBold,
-                        shadow = if (sty == 0) androidx.compose.ui.graphics.Shadow(Color.Black, androidx.compose.ui.geometry.Offset(2f, 2f), 4f) else if (sty == 1) androidx.compose.ui.graphics.Shadow(Color.Black, androidx.compose.ui.geometry.Offset(0f, 0f), 6f) else null))
-                }
-            }
+            // owner 30.11.: no preview box between the rows — only names on the arc
             SetSection("Titlovi")
             SetSwitch("Uključi titlove sami", "ugrađeni, na tvom jeziku", Prefs.autoSubs) { Prefs.autoSubs = it }
             // several languages at once: the player takes the first one the film or channel has; none ticked = provider default
@@ -142,20 +132,21 @@ internal fun PlayerV2(openSub: (String) -> Unit) {
                 if (s2.isEmpty()) Prefs.autoSubs = false else { Prefs.autoSubs = true; Prefs.subLangs = (keep + added).joinToString(",") }
                 rev++
             }
-            SetDrop("Veličina titla", null, listOf("Mala", "Srednja", "Velika", "Vrlo velika"), Prefs.str("sub_size", "1").toIntOrNull() ?: 1, new = true) { Prefs.put("sub_size", it.toString()); rev++ }
+            SetDrop("Veličina titla", tr("Isto se bira i u plejeru: Titlovi › Veličina titla."), SubStyle.SIZES, SubStyle.size(), new = true) { Prefs.put("sub_size", it.toString()); SubStyle.rev++; rev++ }
             SetSwitch("Titlovi se pomjeraju uz listu", "kad je otvorena lista kanala ili vodič, titl ide u slobodni dio slike", Prefs.bool("sub_shift", true)) { Prefs.put("sub_shift", it); rev++ }
             SetDrop("Izgled titla", null, listOf("Sjena", "Okvir", "Tamna pozadina"), Prefs.str("sub_style", "0").toIntOrNull() ?: 0, new = true) { Prefs.put("sub_style", it.toString()); rev++ }
-            SetRow("Kašnjenje titla", "u plejeru: meni › Podesi vrijeme titla · SYNC popravi cijeli fajl", tr("u plejeru"), new = true) {}
+            SetRow("Kašnjenje titla", tr("Podešava se u plejeru: Titlovi › Pomak titla (−30 do +30 s, vrati na zadano)."), tr("u plejeru"), new = true) {}
             // owner 30.11.: more online sources — only services that really give a personal API key (free account)
             SetSection("Online titlovi")
             SetRow("OpenSubtitles.com ključ", "besplatan API ključ s opensubtitles.com (profil › API)", if (Prefs.osKey.isBlank()) tr("Nije unesen") else "••••" + Prefs.osKey.takeLast(4)) { keyAsk = "os" }  // i18n-ignore
             SetRow("SubDL ključ", "besplatan API ključ s subdl.com (panel › API)", if (Prefs.subdlKey.isBlank()) tr("Nije unesen") else "••••" + Prefs.subdlKey.takeLast(4)) { keyAsk = "subdl" }  // i18n-ignore
             SetSection("Zvuk")
-            val audOn = if (Prefs.bool("audio_default")) emptyList() else Prefs.audioLangs.split(',').filter { it.isNotBlank() && it in langs }
-            SetMulti("Jezik zvuka", "više odjednom · ništa = od providera", langs.map { Langs.label(it) }, audOn.map { langs.indexOf(it) }.toSet(), all = false) { s2 ->
-                val keep = audOn.filter { langs.indexOf(it) in s2 }; val added = s2.sorted().map { langs[it] }.filter { it !in keep }
-                if (s2.isEmpty()) Prefs.put("audio_default", true) else { Prefs.put("audio_default", false); Prefs.audioLangs = (keep + added).joinToString(",") }
-                rev++
+            // owner directive S-07: exactly one default audio language (English first); the player still offers every track by hand
+            val audOrder = listOf("en", "bs", "de", "hr", "sr") + langs.filter { it !in listOf("en", "bs", "de", "hr", "sr") }
+            val audCur = (if (Prefs.bool("audio_default")) null else Prefs.audioLangs.split(',').firstOrNull { it.isNotBlank() && it in audOrder }) ?: "en"
+            SetDrop("Jezik zvuka", tr("Jedan zadani jezik zvuka. Ako ga film ili kanal nema, svira zvuk providera; u plejeru se uvijek može izabrati bilo koji zvuk."),
+                audOrder.map { Langs.label(it) }, audOrder.indexOf(audCur).coerceAtLeast(0)) { i ->
+                Prefs.put("audio_default", false); Prefs.audioLangs = audOrder[i]; rev++
             }
             SetSwitch("Dolby zvuk direktno na TV (passthrough)", "ako neki kanali nemaju zvuk, ostavi isključeno", Prefs.bool("audio_passthrough", false)) { Prefs.put("audio_passthrough", it) }
             SetSwitch("Ugrađeni dekoder zvuka (FFmpeg)", "AC3, E-AC3, MP2, DTS kad ih box nema · pomaže kad kanal nema zvuka", Tech.ffmpeg, new = true) { Prefs.put("tech_ffmpeg", it); rev++ }
@@ -424,7 +415,7 @@ internal fun ParentalV2() {
         SetPage("Roditeljska kontrola", "Sakrivene kategorije se ne vide u TV-u, Filmovima, Serijama ni u Pretrazi") {
             SetSection("Zaključaj")
             SetSwitch("Zaključaj kategorije za odrasle", "XXX, Adult, 18+ … traže PIN, same od sebe", Prefs.bool("adult_lock", true)) {
-                Prefs.put("adult_lock", it); if (it) Prefs.put("adult_lock_gen", Prefs.long("adult_lock_gen", 0) + 1); Repo.clear(); rev++
+                Prefs.put("adult_lock", it); if (it) Prefs.put("adult_lock_gen", Prefs.long("adult_lock_gen", 0) + 1); Repo.clear()
             }
             val lim = listOf(0, 60, 120, 180, 240)
             SetDrop("Dnevno vrijeme gledanja", "1 h, 2 h, 3 h… pa traži PIN", listOf("Bez ograničenja", "1 h", "2 h", "3 h", "4 h"),
@@ -432,7 +423,7 @@ internal fun ParentalV2() {
                 note = tr("Kad vrijeme istekne, plejer stane i traži PIN. Treba postaviti PIN.")) { Prefs.put("watch_limit", lim[it].toString()); rev++ }
             SetSection("Sakrij")
             Parental.KINDS.forEach { (k, label, sub) ->
-                SetSwitch(label, sub, Parental.on(k)) { Parental.set(k, it); rev++ }
+                SetSwitch(label, sub, Parental.on(k)) { Parental.set(k, it) }
             }
             // spec 13 §12: one action that switches every hide filter OFF (PIN first when one is set); locks and limits stay
             var restoreAsk by remember { mutableStateOf(false) }
@@ -490,54 +481,53 @@ internal fun UpdatesRotary() {
     var rev by remember { mutableIntStateOf(0) }
     androidx.activity.compose.BackHandler(enabled = child != null) { child = null }
     if (child == "details") { UpdateV2(); return }
-    val freqs = listOf("0" to "Pri pokretanju", "6" to "Svakih 6 sati", "12" to "Svakih 12 sati", "2" to "Dnevno", "w" to "Sedmično", "m" to "Samo ručno")
+    // owner 30.11.: hourly, daily, every few days, weekly, monthly (older choices stay valid)
+    val freqs = listOf("1" to "Svaki sat", "2" to "Dnevno", "3d" to "Svaka 3 dana", "w" to "Sedmično", "3" to "Mjesečno")
     val curF = Prefs.str("upd_every", "1")
-    val curLabel = freqs.firstOrNull { it.first == curF }?.second ?: when (curF) { "1" -> "Svaki sat"; "3" -> "Mjesečno"; else -> "Dnevno" }
+    val curLabel = freqs.firstOrNull { it.first == curF }?.second ?: when (curF) { "0" -> "Pri pokretanju"; "6" -> "Svakih 6 sati"; "12" -> "Svakih 12 sati"; "m" -> "Samo ručno"; else -> "Dnevno" }
     if (child == "freq") {
         Rotor(freqs.map { (k, l) -> RotorItem(k, tr(l), radio = k != curF, check = if (k == curF) true else null) }, curF, onSelect = {},
             onActivate = { Prefs.put("upd_every", it.id); child = null }, onLeft = { child = null; true }, title = tr("Učestalost provjere")) { ri ->
-            RotorInfo(R.drawable.lc_clock, ri.label, tr("Provjera nove verzije"), tr("OK · Potvrdi"))
+            RotorInfo(R.drawable.lc_clock, ri.label, tr("Koliko često aplikacija u pozadini traži novu verziju."), tr("OK · Potvrdi"))
         }
         return
+    }
+    // owner 30.11.: no "Check for updates" — opening Updates checks at once (one request), the answer stands on the right
+    LaunchedEffect(Unit) {
+        if (!checking) { checking = true; try { Prefs.put("upd_skip", ""); Updater.check(ctx) } catch (_: Exception) {}; checking = false; checked = System.currentTimeMillis(); rev++ }
     }
     @Suppress("UNUSED_VARIABLE") val r = rev
     val u = Updater.available
     val auto = Prefs.str("upd_inst", "0") == "1"
+    // owner 30.11.: Update now first, then Auto update and how often, Downgrade at the bottom; names only on the arc
     val items = listOf(
-        RotorItem("restore", tr("Vrati verziju"), R.drawable.lc_rotate_ccw, chevron = true),
-        RotorItem("check", tr("Provjeri ažuriranja"), R.drawable.lc_refresh_cw),
         RotorItem("now", tr("Ažuriraj sada"), R.drawable.lc_download, badge = u != null),
-        RotorItem("auto", tr("Automatsko ažuriranje"), R.drawable.lc_history, value = tr(if (auto) "Uključeno" else "Isključeno")),
-        RotorItem("freq", tr("Učestalost provjere"), R.drawable.lc_clock, value = tr(curLabel), chevron = true),
+        RotorItem("auto", tr("Automatsko ažuriranje"), R.drawable.lc_history),
+        RotorItem("freq", tr("Učestalost provjere"), R.drawable.lc_clock, chevron = true),
+        RotorItem("restore", tr("Vrati verziju"), R.drawable.lc_rotate_ccw, chevron = true),
     )
     Rotor(items, UpdMem.sel ?: "now", onSelect = { UpdMem.sel = it.id }, title = tr("Ažuriranje"),
         onActivate = { ri ->
             when (ri.id) {
                 "restore" -> child = "details"
-                "check" -> if (!checking) { checking = true; scope.launch { Prefs.put("upd_skip", ""); try { Updater.check(ctx) } catch (_: Exception) {}; checking = false; checked = System.currentTimeMillis(); rev++ } }
-                "now" -> if (u != null) { child = "details"; if (Updater.progress !in 0..101) scope.launch { Updater.install(ctx, u) } }
+                "now" -> when {
+                    u != null -> { child = "details"; if (Updater.progress !in 0..101) scope.launch { Updater.install(ctx, u) } }
+                    !checking -> { checking = true; scope.launch { Prefs.put("upd_skip", ""); try { Updater.check(ctx) } catch (_: Exception) {}; checking = false; checked = System.currentTimeMillis(); rev++ } }
+                }
                 "auto" -> { Prefs.put("upd_inst", if (auto) "0" else "1"); rev++ }
                 "freq" -> child = "freq"
             }
         }) { ri ->
-        val cards: @Composable () -> Unit = {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                listOf(tr("Instalirana verzija") to BuildInfo.VERSION, tr("Zadnja Stable") to (u?.name ?: Updater.stableName.ifBlank { "—" })).forEach { (k, v) ->
-                    Column(Modifier.border(1.dp, Rot.Arc, Rnd(6.dp)).padding(horizontal = 18.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        T(k, 12.sp, Rot.Soft); T(v, 20.sp, Rot.Text, FontWeight.SemiBold)
-                    }
-                }
-            }
-        }
         val fmt = { t: Long -> if (t <= 0) "—" else java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.getDefault()).format(java.util.Date(t)) }  // i18n-ignore
+        val ver = listOf(trf("Instalirana verzija: %s", BuildInfo.VERSION)) + (u?.let { listOf(trf("Dostupna verzija: %s", it.name)) } ?: emptyList())
         when (ri.id) {
-            "restore" -> RotorInfo(ri.icon, ri.label, tr("Starije potpisane Stable verzije; Android ne dozvoljava tihi povratak — instalacija ide preko Android ekrana."), tr("OK · Otvori"), cards)
-            "check" -> RotorInfo(ri.icon, ri.label, if (checking) tr("Provjeravam…") else if (u != null) trf("Nova verzija %s", u.name) else trf("Zadnja provjera: %s", fmt(checked)),
-                tr("OK · Provjeri"), cards)
-            "now" -> RotorInfo(ri.icon, ri.label, if (u != null) tr("Preuzmi i instaliraj najnoviju Stable verziju.") else tr("✓ Imaš najnoviju verziju"),
-                if (u != null) tr("OK · Ažuriraj") else null, cards)
-            "auto" -> RotorInfo(ri.icon, ri.label, tr("Nova verzija se preuzme u pozadini i instalira pri sljedećem pokretanju (nikad za vrijeme gledanja)."), tr("OK · Uključi / isključi"))
-            else -> RotorInfo(ri.icon, ri.label, tr(curLabel), tr("OK · Otvori"))
+            "now" -> RotorInfo(ri.icon, ri.label,
+                when { checking -> tr("Provjeravam…"); u != null -> tr("Preuzmi i instaliraj najnoviju Stable verziju."); else -> tr("✓ Imaš najnoviju verziju") + " · " + trf("Zadnja provjera: %s", fmt(checked)) },
+                if (u != null) tr("OK · Ažuriraj") else null) { ChosenList(ver) }
+            "auto" -> RotorInfo(ri.icon, ri.label, tr("Nova verzija se preuzme u pozadini i instalira pri sljedećem pokretanju (nikad za vrijeme gledanja)."), tr("OK · Uključi / isključi")) {
+                ChosenList(listOf(tr(if (auto) "Uključeno" else "Isključeno"))) }
+            "freq" -> RotorInfo(ri.icon, ri.label, tr("Koliko često aplikacija u pozadini traži novu verziju."), tr("OK · Otvori")) { ChosenList(listOf(tr(curLabel))) }
+            else -> RotorInfo(ri.icon, ri.label, tr("Starije potpisane Stable verzije; Android ne dozvoljava tihi povratak — instalacija ide preko Android ekrana."), tr("OK · Otvori")) { ChosenList(ver) }
         }
     }
 }
@@ -730,18 +720,15 @@ fun everyStr(sec: Int): String = when {
 internal fun AppearanceV2() {
     var rev by remember { mutableIntStateOf(0) }
     key(rev) {
-        SetPage("Izgled", "Jedan izgled za sve. Ovdje biraš samo veličinu teksta i način rada.") {
+        SetPage("Izgled") {
             SetSlider("Veličina teksta", "za gledanje s daljeg kauča · 90 – 120 %", Tune.textSize, 90, 120, 5, { "$it %" }) { Tune.textSize = it; Tune.save() }
-            WeatherPlaceRow()
             SetSwitch("Zvuk rotora", "tihi klik pri svakom koraku menija", RotorSound.enabled) { RotorSound.enabled = it; rev++ }
             LookOptions()
             SetSection("Rad")
-            SetDrop("Način rada", trf("Ocjena uređaja %s/100 · %s GB RAM", Perf.score, String.format("%.1f", Perf.ramGb)),
+            // owner 30.11.: only the name on the arc; what Lite / Full does and what runs now stand on the right
+            SetDrop("Način rada", tr("Lite štedi memoriju i procesor na slabijim uređajima. Izgled i funkcije ostaju isti.") + " " +
+                trf("Sada radi: %s", if (Perf.lite) "Lite" else "Full") + " · " + trf("Ocjena uređaja %s/100 · %s GB RAM", Perf.score, String.format("%.1f", Perf.ramGb)),  // i18n-ignore
                 Perf.MODES, Perf.mode.coerceIn(0, Perf.MODES.lastIndex)) { Perf.set(it); rev++ }
-            T("Lite štedi memoriju i procesor na slabijim uređajima. Izgled i funkcije ostaju isti.", 12.sp, C.Muted, maxLines = 2)
-            // the mode that really runs now (Automatic picks it from RAM and the device score)
-            T(trf("Sada radi: %s", if (Perf.lite) "Lite" else "Full"), 14.sp, C.Text, FontWeight.SemiBold)  // i18n-ignore
-            T(when { Perf.mode == 1 -> "Izabrano ručno."; Perf.mode == 2 -> "Izabrano ručno."; Perf.lite -> "Automatski: uređaj ima manje od 3 GB RAM-a ili nižu ocjenu."; else -> "Automatski: uređaj je dovoljno jak." }, 12.sp, C.Muted, maxLines = 2)
         }
     }
 }

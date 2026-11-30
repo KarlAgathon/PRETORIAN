@@ -315,13 +315,24 @@ fun SportSettingsRotary() {
         }
         else -> {
             val sp = SportPrefs.sports()
+            // owner 30.11.: only the full names on the arc — what is chosen stands on the right, one under the other
+            val chosen: Map<String, List<String>> = mapOf(
+                "sports" to S.filter { it.first in sp }.map { tr(it.second) },
+                "country" to SportPrefs.countries().map { countryName(it) },
+                "nation" to SportPrefs.nations().map { it.name },
+                "fav" to SportPrefs.favs().map { it.name },
+                "comp" to SportPrefs.comps().mapNotNull { a -> Sports.LEAGUES.firstOrNull { it.abbr == a }?.name },
+                "notify" to listOf(tr(if (SportPrefs.dnd) "Isključeno" else "Uključeno")),
+                "bg" to listOf(tr("Utakmice uživo") + ": " + (if (SportPrefs.liveSecs < 60) trf("%s s", SportPrefs.liveSecs) else trf("%s min", SportPrefs.liveSecs / 60)),
+                    tr("Predstojeće utakmice") + ": " + trf("%s min", SportPrefs.soonMins)),
+            )
             val items = listOf(
-                RotorItem("sports", tr("Sportovi"), R.drawable.lc_ball, value = names(S.filter { it.first in sp }.map { tr(it.second) }), chevron = true),
-                RotorItem("country", tr("Države"), R.drawable.lc_globe, value = names(SportPrefs.countries().map { countryName(it) })),
-                RotorItem("nation", tr("Reprezentacije"), R.drawable.lc_users, value = names(SportPrefs.nations().map { it.name })),
-                RotorItem("fav", tr("Favoriti"), R.drawable.lc_star, value = names(SportPrefs.favs().map { it.name })),
-                RotorItem("comp", tr("Takmičenja"), R.drawable.lc_trophy, value = names(SportPrefs.comps().mapNotNull { a -> Sports.LEAGUES.firstOrNull { it.abbr == a }?.name })),
-                RotorItem("notify", tr("Obavještenja"), R.drawable.lc_bell, value = tr(if (SportPrefs.dnd) "Isključeno" else "Uključeno"), chevron = true),
+                RotorItem("sports", tr("Sportovi"), R.drawable.lc_ball, chevron = true),
+                RotorItem("country", tr("Države"), R.drawable.lc_globe),
+                RotorItem("nation", tr("Reprezentacije"), R.drawable.lc_users),
+                RotorItem("fav", tr("Favoriti"), R.drawable.lc_star),
+                RotorItem("comp", tr("Takmičenja"), R.drawable.lc_trophy),
+                RotorItem("notify", tr("Obavještenja"), R.drawable.lc_bell, chevron = true),
                 RotorItem("bg", tr("Osvježavanje u pozadini"), R.drawable.lc_refresh_cw, chevron = true),
             )
             Rotor(items, SportMem.top, onSelect = { SportMem.top = it.id }, title = MC_PREFIX + tr("Sport"),
@@ -337,7 +348,7 @@ fun SportSettingsRotary() {
                     else -> trf("Dok je Sport otvoren: uživo svakih %s, predstojeće svakih %s min.", if (SportPrefs.liveSecs < 60) trf("%s s", SportPrefs.liveSecs) else trf("%s min", SportPrefs.liveSecs / 60), SportPrefs.soonMins) + "\n" +
                         trf("Zadnje uspješno osvježavanje: %s", if (SportCache.todayAt > 0) java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(SportCache.todayAt)) else "—")  // i18n-ignore
                 }
-                RotorInfo(ri.icon, ri.label, line, tr("OK · Otvori"))
+                RotorInfo(ri.icon, ri.label, line, tr("OK · Otvori")) { val v = chosen[ri.id].orEmpty(); ChosenList(v.ifEmpty { listOf(tr("Ništa")) }) }
             }
         }
     }
@@ -533,7 +544,9 @@ fun SportDashboard(nav: Nav) {
     fun closeCats() { catOpen = false; SportMatchMem.catOpen = false; focusMatch() }
     val bcEvent = shown.firstOrNull { it.id == bcFor }
     val bcChannels = bcEvent?.channels?.distinctBy { it.url }.orEmpty()
-    if (bcEvent == null && bcFor != null) { bcFor = null; pv = null }
+    // owner 30.11.: Back from full screen returns to the same match with its preview open — the state is dropped only when the
+    // loaded list really no longer has the match (never while the list is still loading after the player closed)
+    if (bcEvent == null && bcFor != null && shown.isNotEmpty() && !loading) { bcFor = null; pv = null; SportMatchMem.bcFor = null; SportMatchMem.pvUrl = null }
     DisposableEffect(Unit) { onDispose { Preview.stop() } }
     androidx.activity.compose.BackHandler(enabled = bcFor != null) { bcFor = null; pv = null; SportMatchMem.bcFor = null; SportMatchMem.pvUrl = null; Preview.stop(); focusMatch() }
 
@@ -618,7 +631,12 @@ fun SportDashboard(nav: Nav) {
         val i = shown.indexOfFirst { it.id == cur?.id }.coerceAtLeast(0)
         runCatching { listState.scrollToItem(i) }
         if (catOpen) catFr.tryFocus()
-        else if (bcFor != null && pv != null) chFrs[pv]?.tryFocus() ?: frs[shown[i].id]?.tryFocus()
+        else if (bcFor != null && pv != null) {
+            // the channel list of the open match composes a moment later: wait for it, then the same channel takes the focus
+            var ok = false
+            for (t in 0 until 10) { delay(50); val f = chFrs[pv]; if (f != null && f.tryFocus()) { ok = true; break } }
+            if (!ok) frs[shown[i].id]?.tryFocus()
+        }
         else frs[shown[i].id]?.tryFocus()
     }
     menu?.let { e ->
@@ -987,13 +1005,14 @@ private fun MatchRowWide(e: SportEvent, open: Boolean, followed: Boolean, fr: Fo
                     T(e.league.ifBlank { e.leagueAbbr }, 14.sp, Color(0xFFC9D1DD), maxLines = 1)
                     if (followed) Ico(R.drawable.lc_bell, 13.dp, Color(0xFFD9DDE3))
                 }
-                if (e.home != null && e.away != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Crest(e.home, 30.dp)
-                    T(e.home.name, 19.sp, Color.White, if (f) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
-                    T("vs", 14.sp, Color(0xFFC9D1DD))  // i18n-ignore
-                    T(e.away.name, 19.sp, Color.White, if (f) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f),
-                        align = androidx.compose.ui.text.style.TextAlign.End)
-                    Crest(e.away, 30.dp)
+                // owner 30.11.: full team names, one under the other (never "Atala…"); a very long name fades at the edge
+                if (e.home != null && e.away != null) Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Crest(e.home, 24.dp); RotorLabel(e.home.name, 18f, f, Modifier.weight(1f))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Crest(e.away, 24.dp); RotorLabel(e.away.name, 18f, f, Modifier.weight(1f))
+                    }
                 } else T(e.title, 19.sp, Color.White, FontWeight.SemiBold, maxLines = 2)
             }
             Box(Modifier.padding(horizontal = 14.dp).width(1.dp).fillMaxHeight(.55f).background(Color(0x33FFFFFF)))

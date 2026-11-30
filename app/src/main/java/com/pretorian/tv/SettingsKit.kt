@@ -55,6 +55,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -84,18 +85,28 @@ fun setFocusFr(id: String, given: FocusRequester? = null): FocusRequester {
 @Composable
 fun SetPage(title: String, sub: String? = null, content: @Composable () -> Unit) {
     // ROTARY 2027: the page's controls on the shared arc, the focused one always in the middle
-    RotaryFrame(title = tr(title)) { pad ->
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(pad), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (sub != null) T(sub, 13.sp, C.Muted, maxLines = 2)
+    // owner 30.11.: no sentence above the list — the explanation of the focused row stands on the right.
+    // The scroll position lives outside the page, so a page that redraws itself after a switch does not jump to the top.
+    val scroll = LocalSetScroll.current ?: rememberScrollState()
+    RotaryFrame(title = tr(title), info = true) { pad ->
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(pad), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             content()
         }
     }
 }
 
+/** owner 30.11.: no headers between the rows of a settings page (only names on the arc) */
+@Suppress("UNUSED_PARAMETER")
 @Composable
-fun SetSection(t: String) {
-    androidx.compose.material3.Text(tr(t).uppercase(), style = androidx.compose.ui.text.TextStyle(fontFamily = Inter, fontSize = 12.sp, color = C.Muted,
-        fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp), modifier = Modifier.arcItem(dot = false).padding(start = ARC_ROW_START, top = 10.dp, bottom = 2.dp))
+fun SetSection(t: String) {}
+
+/** the page's scroll position, kept by the Settings screen outside a page's own redraws */
+val LocalSetScroll = androidx.compose.runtime.compositionLocalOf<androidx.compose.foundation.ScrollState?> { null }
+
+/** one settings row on the arc: only its full name, one line (a long name fades out, never "…") */
+@Composable
+fun SetName(title: String, f: Boolean, modifier: Modifier = Modifier) {
+    RotorLabel(tr(title), (LocalConfiguration.current.screenHeightDp * .036f).coerceIn(16f, 30f), f, modifier)
 }
 
 /** One settings row: title and a short line under it, the value on the right in a pill. */
@@ -106,21 +117,16 @@ fun SetRow(title: String, sub: String? = null, value: String? = null, arrow: Str
     val fr = setFocusFr(id, focusRequester)
     val d = LocalSetDims.current
     // Phase A: New Dawn row – no box or border, the pale focus pill over the whole row, readable from the couch
-    Focusable(modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = if (sub != null) d.row else d.row - 10.dp),
-        onClick = { SetFocus.last = id; SetFocus.pending = true; onClick() }, onMenu = onLong, onFocus = { SetFocus.last = id },
+    Focusable(modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = rotRowH()),
+        onClick = { SetFocus.last = id; SetFocus.pending = true; onClick() }, onMenu = onLong,
+        onFocus = { SetFocus.last = id; SetInfo.show(null, tr(title), sub?.let { tr(it) }, listOfNotNull(value?.takeIf { it.isNotBlank() && it != "›" && it != "↺" }?.let { tr(it) })) },
         focusRequester = fr, shape = Rnd(3.dp), normal = Color.Transparent, focused = Color.Transparent, focusBorderColor = Color.White, zoom = 1f) { f ->
-        val fg = if (f) Color.White else C.Text
-        val mg = if (f) Color.White.copy(alpha = 0.7f) else C.Muted
-        Row(Modifier.fillMaxWidth().padding(start = ARC_ROW_START, end = 14.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f)) {
-                T(title, d.title, fg, if (f) FontWeight.Bold else FontWeight.SemiBold, maxLines = 2)
-                // no "NEW" badges in Settings (approved: calm rows)
-                if (sub != null) T(sub, d.sub, mg, maxLines = 2)
-            }
-            if (value != null) T(value, d.sub, if (f) Color.White else (valueColor ?: C.Soft), FontWeight.SemiBold, maxLines = 1, modifier = Modifier.widthIn(max = 240.dp))
-            if (arrow.isNotEmpty()) T(arrow, d.sub, mg)
+        Row(Modifier.fillMaxWidth().padding(start = ARC_ROW_START, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            SetName(title, f, Modifier.weight(1f))
         }
     }
+    // the value may change while the row is focused (a choice was made): the right panel follows
+    if (SetFocus.last == id) LaunchedEffect(value, sub) { SetInfo.show(null, tr(title), sub?.let { tr(it) }, listOfNotNull(value?.takeIf { it.isNotBlank() && it != "›" && it != "↺" }?.let { tr(it) })) }
 }
 
 /** Drop-down: OK opens the list, OK on a choice picks it and closes. */
@@ -181,17 +187,14 @@ fun SetSwitch(title: String, sub: String? = null, on: Boolean, new: Boolean = fa
     val id = "sw:$title"
     val fr = setFocusFr(id)
     var cur by remember(on) { mutableStateOf(on) }
-    Focusable(modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = if (sub != null) 54.dp else 46.dp),
-        onClick = { SetFocus.last = id; cur = !cur; onChange(cur) }, onMenu = onLong, onFocus = { SetFocus.last = id }, focusRequester = fr,
+    fun info(v: Boolean) = SetInfo.show(null, tr(title), sub?.let { tr(it) }, listOf(tr(if (v) "Uključeno" else "Isključeno")))
+    // owner 30.11. (Parental controls video): OK switches only this value — no redraw, no jump, the focus stays on the row
+    Focusable(modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = rotRowH()),
+        onClick = { SetFocus.last = id; SetFocus.pending = true; cur = !cur; info(cur); onChange(cur) }, onMenu = onLong,
+        onFocus = { SetFocus.last = id; info(cur) }, focusRequester = fr,
         shape = Rnd(3.dp), normal = Color.Transparent, focused = Color.Transparent, focusBorderColor = Color.White, zoom = 1f) { f ->
-        Row(Modifier.fillMaxWidth().padding(start = ARC_ROW_START, end = 12.dp, top = 7.dp, bottom = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    T(title, 15.sp, if (f) C.OnRed else C.Text, FontWeight.SemiBold, maxLines = 2)
-                }
-                if (sub != null) T(sub, 12.sp, if (f) C.OnRed.copy(alpha = 0.65f) else C.Muted, maxLines = 2)
-            }
-            Toggle(cur, f, height = if (sub != null) 24.dp else 22.dp)
+        Row(Modifier.fillMaxWidth().padding(start = ARC_ROW_START, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            SetName(title, f, Modifier.weight(1f))
         }
     }
 }
@@ -213,18 +216,14 @@ fun SetSlider(title: String, sub: String?, value: Int, min: Int, max: Int, step:
             Box(Modifier.fillMaxWidth(((v - min).toFloat() / (max - min).coerceAtLeast(1)).coerceIn(0.02f, 1f)).fillMaxHeight().background(Silver.TextSoft))
         }
     }
-    Focusable(modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = 64.dp),
-        onClick = { SetFocus.last = id; SliderOpen.id = "sl:$title" }, onFocus = { SetFocus.last = id }, focusRequester = fr,
+    Focusable(modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = rotRowH()),
+        onClick = { SetFocus.last = id; SliderOpen.id = "sl:$title" }, onFocus = { SetFocus.last = id; SetInfo.show(null, tr(title), sub?.let { tr(it) }, listOf(fmt(cur))) }, focusRequester = fr,
         shape = Rnd(3.dp), normal = Color.Transparent, focused = Color.Transparent, focusBorderColor = Color.White, zoom = 1f) { f ->
-        Column(Modifier.fillMaxWidth().padding(start = ARC_ROW_START, end = 16.dp, top = 9.dp, bottom = 9.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                T(title, 15.sp, if (f) C.OnRed else C.Text, FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                T(fmt(cur), 15.sp, if (f) C.OnRed else Silver.TextSoft, FontWeight.Bold)
-            }
-            Bar(cur, f, 4.dp)
-            if (sub != null) T(sub, 11.sp, if (f) C.OnRed.copy(alpha = 0.65f) else C.Muted, maxLines = 1)
+        Row(Modifier.fillMaxWidth().padding(start = ARC_ROW_START, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            SetName(title, f, Modifier.weight(1f))
         }
     }
+    if (SetFocus.last == id) LaunchedEffect(cur) { SetInfo.show(null, tr(title), sub?.let { tr(it) }, listOf(fmt(cur))) }
     if (open) Popup(title, { SliderOpen.id = null; SetFocus.tick++ }, width = 520.dp) {
         val pfr = remember { FocusRequester() }
         Focusable(onClick = { SliderOpen.id = null; SetFocus.tick++ }, focusRequester = pfr, shape = Rnd(14.dp), normal = C.Card, focused = C.CardHi, zoom = 1f,
@@ -308,7 +307,7 @@ fun SetList(entry: SetEntry, rows: List<SetItem>, modifier: Modifier = Modifier,
     }
     @Suppress("UNUSED_VARIABLE") val oldSpec = spec
     // ROTARY 2027: the same arc and the focused row always in the middle
-    RotaryFrame(modifier) { pad ->
+    RotaryFrame(modifier, info = true) { pad ->
         androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), state = state,
             verticalArrangement = Arrangement.spacedBy(dims.gap), contentPadding = pad) {
             items(rows.size, key = { rows[it].key }) { i ->
@@ -324,22 +323,17 @@ fun SetList(entry: SetEntry, rows: List<SetItem>, modifier: Modifier = Modifier,
 fun SetNavRow(title: String, sub: String? = null, icon: Int? = null, value: String? = null, chevron: Boolean = true,
               badge: Int = 0, focusRequester: FocusRequester? = null, onClick: () -> Unit) {
     val d = LocalSetDims.current
-    Focusable(modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = d.row), onClick = onClick, focusRequester = focusRequester,
+    Focusable(modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = rotRowH()), onClick = onClick, focusRequester = focusRequester,
+        onFocus = { SetInfo.show(icon, tr(title), sub?.let { tr(it) }, listOfNotNull(value)) },
         shape = Rnd(3.dp), normal = Color.Transparent, focused = Color.Transparent, focusBorderColor = Color.White, zoom = 1f) { f ->
         val fg = if (f) Color.White else C.Text
-        val mg = if (f) Color.White.copy(alpha = 0.7f) else C.Muted
-        Row(Modifier.fillMaxWidth().heightIn(min = d.row).padding(start = ARC_ROW_START, end = 18.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = rotRowH()).padding(start = ARC_ROW_START, end = 18.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             if (icon != null) Ico(icon, d.icon, fg)
-            Column(Modifier.weight(1f)) {
-                T(title, d.title, fg, if (f) FontWeight.Bold else FontWeight.SemiBold, maxLines = 2)
-                if (sub != null) T(sub, d.sub, mg, maxLines = 2)
-            }
+            SetName(title, f, Modifier.weight(1f))
             if (badge > 0) Box(Modifier.size(20.dp).clip(CircleShape).background(C.Danger), contentAlignment = Alignment.Center) {
                 T(badge.toString(), 11.sp, Color.White, FontWeight.Bold)
             }
-            if (value != null) T(value, d.sub, mg, maxLines = 1, modifier = Modifier.widthIn(max = 260.dp))
-            if (chevron) Ico(R.drawable.lc_chevron_right, (d.icon.value * 0.66f).dp, mg)
         }
     }
 }

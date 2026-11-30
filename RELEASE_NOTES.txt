@@ -1,3 +1,14 @@
+Media Center 3.0.1.7 Stable – the owner's list of 30.11. (part 2) and the Settings directive (nothing removed, no data reset)
+- Settings: the arc runs from the TV's upper-left to its lower-left corner and the focused row sits at half the screen height; every settings page shows only the full names on the arc, with the explanation and the chosen values on the right (no lines under the names, no switches or values in the middle, no headers). Switching an option no longer redraws the page or jumps (Parental controls and every other switch).
+- Settings search: also finds options by words in other languages and abbreviations ("subt", "subtitles", "Untertitel", "AFR", "buffer", "VPN"…), ignores accents, names rank first.
+- Player › Subtitles: Subtitle size (Small, Medium, Large, XL, XXL) and Subtitle offset (sync) right in the player: −30…+30 s applied at once to the whole subtitle, the current offset on the right, "Reset to default" returns the original; works for online and downloaded subtitles.
+- Live player: Catch-up is always in the control bar (a channel without archive says so).
+- Audio language in Settings: one default language (English first, then Bosnian, German, Croatian, Serbian…); every track can still be chosen in the player.
+- Updates: Update now first (the check runs by itself when the page opens), then Auto update, Check frequency (hourly, daily, every 3 days, weekly, monthly) and Downgrade at the bottom.
+- Backup and restore: the copies by date on the arc, OK opens Restore / Delete; automatic copies daily or every 7 days, the last 3 kept; a new "Frozen copy" made by hand is never deleted by the automatic ones; a copy without a readable date shows "Date unknown" instead of 01.01.70.
+- Sport: Back from full screen returns to the same match with its preview and channel; team names are shown in full, one under the other; Sport settings show only names, the chosen sports / teams / competitions stand on the right.
+- Removed: the weather (Open-Meteo — no menu, no status, no request) and the app's own screensaver (the launcher / Android one is used).
+
 Media Center 3.0.1.6 Stable – the owner's list of 30.11. (nothing removed, no data reset)
 - TV, Movies and Series open on the provider's first category (Search, Favourites, My List… stay above it on the arc).
 - TV list: the channel name runs the full width of the schedule lines; only a name that does not fit fades at the very end.

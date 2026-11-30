@@ -53,120 +53,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/* ------------------------------------------------------------------ Weather (Open-Meteo, approved) */
-
-/** Weather in the status bar: Open-Meteo, no key. The place is chosen in Settings › Appearance; no place = no weather. */
-object Weather {
-    var temp by mutableStateOf<Int?>(null)
-    var code by mutableIntStateOf(-1)
-    private var at = 0L
-    val place get() = Prefs.str("wx_name")
-    fun set(name: String, lat: Double, lon: Double) {
-        Prefs.put("wx_name", name); Prefs.put("wx_lat", lat.toString()); Prefs.put("wx_lon", lon.toString()); at = 0; temp = null
-    }
-    fun clear() { Prefs.put("wx_name", ""); temp = null; at = 0 }
-    suspend fun refresh() = withContext(Dispatchers.IO) {
-        val lat = Prefs.str("wx_lat").toDoubleOrNull(); val lon = Prefs.str("wx_lon").toDoubleOrNull()
-        if (place.isBlank() || lat == null || lon == null) { temp = null; return@withContext }
-        if (temp != null && System.currentTimeMillis() - at < 30 * 60_000L) return@withContext
-        try {
-            val j = JSONObject(Http.request("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code"))  // i18n-ignore
-            val c = j.getJSONObject("current")
-            temp = kotlin.math.round(c.getDouble("temperature_2m")).toInt(); code = c.optInt("weather_code", -1); at = System.currentTimeMillis()
-        } catch (_: Exception) {}
-    }
-    data class Place(val name: String, val area: String, val lat: Double, val lon: Double, val cc: String = "", val zip: String = "")
-
-    /** FIX 11: where the box roughly is (country and coordinates from its internet address, kept a week; else the device region) */
-    private suspend fun home(): Triple<String, Double?, Double?> = withContext(Dispatchers.IO) {
-        val saved = Prefs.str("wx_home")
-        if (saved.isNotBlank() && System.currentTimeMillis() - Prefs.long("wx_home_at") < 7 * 86_400_000L) {
-            val p = saved.split('|'); return@withContext Triple(p[0], p.getOrNull(1)?.toDoubleOrNull(), p.getOrNull(2)?.toDoubleOrNull())
-        }
-        try {
-            val j = JSONObject(Http.request("https://ipwho.is/?fields=success,country_code,latitude,longitude"))  // i18n-ignore
-            if (j.optBoolean("success", false)) {
-                val cc = j.optString("country_code").uppercase(); val la = j.optDouble("latitude"); val lo = j.optDouble("longitude")
-                Prefs.put("wx_home", "$cc|$la|$lo"); Prefs.put("wx_home_at", System.currentTimeMillis())
-                return@withContext Triple(cc, la, lo)
-            }
-        } catch (_: Exception) {}
-        Triple(Locale.getDefault().country.uppercase(), null, null)
-    }
-
-    /** a place by name or by postal code; names without umlauts work too; the nearest places to this box come first */
-    suspend fun search(q: String): List<Place> = withContext(Dispatchers.IO) {
-        val query = q.trim()
-        val (cc, hla, hlo) = home()
-        fun ask(name: String, country: String?): List<Place> = try {
-            val j = JSONObject(Http.request("https://geocoding-api.open-meteo.com/v1/search?count=20&language=" + Look.lang + "&name=" + Net.enc(name) +  // i18n-ignore
-                (if (!country.isNullOrBlank()) "&countryCode=$country" else "")))
-            val a = j.optJSONArray("results")
-            if (a == null) emptyList() else (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
-                val zips = o.optJSONArray("postcodes")?.let { z -> (0 until z.length()).map { z.optString(it) } } ?: emptyList()
-                Place(o.optString("name"), listOf(o.optString("admin1"), o.optString("country")).filter { it.isNotBlank() }.joinToString(", "),
-                    o.getDouble("latitude"), o.getDouble("longitude"), o.optString("country_code").uppercase(),
-                    zips.firstOrNull { it == name } ?: zips.firstOrNull().orEmpty())
-            }
-        } catch (_: Exception) { emptyList() }
-        val zip = query.all { it.isDigit() || it == ' ' || it == '-' } && query.any { it.isDigit() }
-        val out = LinkedHashMap<String, Place>()
-        fun addAll(l: List<Place>) = l.forEach { out.putIfAbsent("${it.name}|${it.lat}|${it.lon}", it) }
-        if (zip) {
-            addAll(ask(query, cc))                      // your own country first, then everywhere else
-            addAll(ask(query, null))
-        } else {
-            addAll(ask(query, null))
-            // typed without umlauts: ue → ü, oe → ö, ae → ä, ss → ß
-            val folded = query.replace("ue", "ü").replace("oe", "ö").replace("ae", "ä").replace("Ue", "Ü").replace("Oe", "Ö").replace("Ae", "Ä")
-            if (folded != query) addAll(ask(folded, null))
-            if (out.isEmpty() && query.contains("ss")) addAll(ask(query.replace("ss", "ß"), null))
-        }
-        fun dist(p: Place): Double {
-            if (hla == null || hlo == null || hla.isNaN() || hlo.isNaN()) return 0.0
-            val dLat = Math.toRadians(p.lat - hla); val dLon = Math.toRadians(p.lon - hlo)
-            val h = Math.sin(dLat / 2).let { it * it } + Math.cos(Math.toRadians(hla)) * Math.cos(Math.toRadians(p.lat)) * Math.sin(dLon / 2).let { it * it }
-            return 2 * 6371 * Math.asin(Math.sqrt(h))
-        }
-        out.values.withIndex().sortedWith(compareBy({ if (it.value.cc == cc) 0 else 1 }, { dist(it.value) }, { it.index })).map { it.value }.take(20)
-    }
-    /** WMO weather code → a short condition (Open-Meteo) */
-    fun condition(): String = when (code) {
-        0 -> "Vedro"; 1 -> "Pretežno vedro"; 2 -> "Djelimično oblačno"; 3 -> "Oblačno"; 45, 48 -> "Magla"
-        51, 53, 55, 56, 57 -> "Rosulja"; 61, 63, 65, 66, 67 -> "Kiša"; 71, 73, 75, 77 -> "Snijeg"
-        80, 81, 82 -> "Pljusak"; 85, 86 -> "Snijeg"; 95, 96, 99 -> "Grmljavina"; else -> ""
-    }
-    fun icon(): Int = when (code) {
-        0, 1 -> R.drawable.lc_sun
-        else -> R.drawable.lc_cloud
-    }
-}
-
-/** Settings row + popup: pick the weather place by name (Open-Meteo search). */
-@Composable
-fun WeatherPlaceRow() {
-    var ask by remember { mutableStateOf(false) }
-    var results by remember { mutableStateOf<List<Weather.Place>?>(null) }
-    var name by remember { mutableStateOf(Weather.place) }
-    val scope = rememberCoroutineScope()
-    SetRow("Vrijeme – lokacija", "Prikazuje se na početnom ekranu (Open-Meteo)", value = name.ifBlank { tr("Isključeno") }) { ask = true }
-    if (ask) TextDialog("Vrijeme – lokacija", "Grad ili poštanski broj", "", onDismiss = { ask = false }) { q ->
-        ask = false
-        if (q.isBlank()) { Weather.clear(); name = "" } else scope.launch { results = Weather.search(q) }
-    }
-    results?.let { list ->
-        Popup("Vrijeme – lokacija", { results = null }) {
-            if (list.isEmpty()) T("Ništa nije pronađeno", 15.sp, C.Soft)
-            list.forEach { p ->
-                OptionRow(p.name, R.drawable.lc_map_pin, sub = listOf(p.zip, p.area).filter { it.isNotBlank() }.joinToString(" · ")) {
-                    Weather.set(p.name, p.lat, p.lon); name = p.name; results = null
-                    scope.launch { Weather.refresh() }
-                }
-            }
-            OptionRow("Isključeno", R.drawable.lc_x) { Weather.clear(); name = ""; results = null }
-        }
-    }
-}
+/* owner 30.11.2026: the weather (Open-Meteo) was removed completely — no menu, no status, no network request. */
 
 /* ------------------------------------------------------------------ Home (final spec 06) */
 
@@ -209,7 +96,6 @@ fun HomeV2(nav: Nav) {
     var chMenu by remember { mutableStateOf<Pair<Channel, Boolean>?>(null) }
     var rowsMenu by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { Chrome.inRail = false } }
-    LaunchedEffect(Unit) { Weather.refresh() }
 
     // ---- upper row: Continue Watching (one card per series), else the newest films of the catalogue
     val p = remember { Store.active(ctx) }
@@ -387,7 +273,7 @@ internal fun openHomeCard(ctx: android.content.Context, nav: Nav, pr: Progress?,
     resumeContinue(ctx, nav, pr, false)
 }
 
-/** weather icon + temperature + condition • time • Playlist: status (Exp. …) | bell */
+/** time • Playlist: status (Exp. …) | bell */
 @Composable
 private fun HomeStatus(nav: Nav, modifier: Modifier) {
     val ctx = LocalContext.current
@@ -396,11 +282,6 @@ private fun HomeStatus(nav: Nav, modifier: Modifier) {
     val c = Color(0xFFDDE1E6)
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
         val dot: @Composable () -> Unit = { T("•", 14.sp, Silver.TextSoft) }  // i18n-ignore
-        Weather.temp?.let { t ->
-            Ico(Weather.icon(), 18.dp, Color.White)
-            T(t.toString() + "°C " + tr(Weather.condition()), 14.sp, c, maxLines = 1)
-            dot()
-        }
         if (LookOpts.clockOn) T(LookOpts.time(ctx, now), 14.sp, c)
         Store.actives(ctx).firstOrNull()?.let { p -> dot(); PlaylistStatus(p, now.time) }
         Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(22.dp).background(Color(0x33FFFFFF)))

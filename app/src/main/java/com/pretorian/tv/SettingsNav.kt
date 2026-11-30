@@ -80,7 +80,7 @@ object SettingsTree {
     val LINKS: Map<String, List<String>> = mapOf(
         "sources" to listOf("playlists", "epg", "groups"),
         "playback" to listOf("player"),
-        "appearance" to listOf("language", "look", "saver"),
+        "appearance" to listOf("language", "look"),
         "home" to listOf("general"),
         "privacy" to listOf("pin", "parental"),
         "sportscenter" to listOf("sports"),

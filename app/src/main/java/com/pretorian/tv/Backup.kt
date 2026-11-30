@@ -219,7 +219,18 @@ object Backup {
     }
 
     /** one backup found somewhere: where, when, how big, and how to read it */
-    class Found(val where: String, val at: Long, val size: Long, val read: () -> String)
+    class Found(val where: String, val at: Long, val size: Long, val read: () -> String, val delete: (() -> Boolean)? = null, val frozen: Boolean = false, val auto: Boolean = false)
+
+    /** owner 30.11.: the date of a copy — the file's time, or the time in its name ("…_2026-11-24_18-09.json"), else unknown (0) */
+    fun dateOf(name: String, modified: Long): Long {
+        if (modified > 946_684_800_000L) return modified   // after 2000: a real time (never "01.01.70")
+        val m = Regex("(\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2})").find(name) ?: return 0L
+        return try { SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.US).parse(m.value)?.time ?: 0L } catch (_: Exception) { 0L }
+    }
+
+    /** owner 30.11.: the "frozen" copy — made by hand when everything is right; automatic copies never replace or delete it */
+    fun frozenFile(ctx: Context) = File(File(ctx.filesDir, "frozen").apply { mkdirs() }, "frozen.json")
+    fun freeze(ctx: Context, parts: Set<Int>) { frozenFile(ctx).writeText(export(ctx, null, parts)); Prefs.put("backup_frozen_at", System.currentTimeMillis()) }
 
     /** every backup we can see: Download/PRETORIAN, USB sticks (PRETORIAN folder), automatic ones; newest first */
     fun found(ctx: Context): List<Found> {
@@ -235,21 +246,25 @@ object Backup {
                     val id = c.getLong(0); val name = c.getString(1) ?: continue
                     if (!seen.add("dl:$name")) continue
                     val u = android.content.ContentUris.withAppendedId(uri, id)
-                    out += Found("Download/MediaCenter", c.getLong(2) * 1000, c.getLong(3)) { ctx.contentResolver.openInputStream(u)!!.use { String(it.readBytes()) } }
+                    out += Found("Download/MediaCenter", dateOf(name, c.getLong(2) * 1000), c.getLong(3), { ctx.contentResolver.openInputStream(u)!!.use { String(it.readBytes()) } },
+                        { try { ctx.contentResolver.delete(u, null, null) > 0 } catch (_: Exception) { false } })
                 }
             }
         } catch (_: Exception) {}
         @Suppress("DEPRECATION")
         val dl = File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "MediaCenter")
         val dlBeta = File(dl.parentFile, Beta.folder)
-        (dl.listFiles().orEmpty().toList() + (if (Beta.on) dlBeta.listFiles().orEmpty().toList() else emptyList<File>())).filter { (it.name.startsWith("MediaCenter-backup") || it.name.startsWith(Beta.backupPrefix)) && seen.add("dl:" + it.name) }?.forEach { f -> out += Found("Download/MediaCenter", f.lastModified(), f.length()) { f.readText() } }
+        (dl.listFiles().orEmpty().toList() + (if (Beta.on) dlBeta.listFiles().orEmpty().toList() else emptyList<File>())).filter { (it.name.startsWith("MediaCenter-backup") || it.name.startsWith(Beta.backupPrefix)) && seen.add("dl:" + it.name) }?.forEach { f -> out += Found("Download/MediaCenter", dateOf(f.name, f.lastModified()), f.length(), { f.readText() }, { f.delete() }) }
         usbDirs().forEach { d ->
             listOf(d, File(d, "MediaCenter"), File(d, Beta.folder)).distinct().forEach { dir ->
-                dir.listFiles()?.filter { (it.name.startsWith("MediaCenter-backup") || it.name.startsWith(Beta.backupPrefix)) && it.name.endsWith(".json") }?.forEach { f -> out += Found("USB", f.lastModified(), f.length()) { f.readText() } }
+                dir.listFiles()?.filter { (it.name.startsWith("MediaCenter-backup") || it.name.startsWith(Beta.backupPrefix)) && it.name.endsWith(".json") }?.forEach { f -> out += Found("USB", dateOf(f.name, f.lastModified()), f.length(), { f.readText() }, { f.delete() }) }
             }
         }
-        autoList(ctx).forEach { f -> out += Found("Automatski", f.lastModified(), f.length()) { f.readText() } }
-        return out.sortedByDescending { it.at }
+        autoList(ctx).forEach { f -> out += Found("Automatski", dateOf(f.name, f.lastModified()), f.length(), { f.readText() }, { f.delete() }, auto = true) }
+        val fz = frozenFile(ctx)
+        // the frozen copy is always the first entry
+        return (if (fz.exists()) listOf(Found("Zamrznuta kopija", dateOf(fz.name, Prefs.long("backup_frozen_at").takeIf { it > 0 } ?: fz.lastModified()), fz.length(), { fz.readText() }, { fz.delete() }, frozen = true)) else emptyList()) +
+            out.sortedByDescending { it.at }
     }
 
     /** saves straight to the chosen place; returns where it went */
