@@ -1,5 +1,6 @@
 PRETORIAN 3.0.2.5 Stable – fix (nothing removed, no data reset)
 - Fixed: Sport › Match Center closed the app when moving between the tabs (Overview, Statistics, Line-ups, Table, Head to head) while one was open.
+- Sport › Match Center › Table: the column names follow the app language (no more Bosnian letters in English).
 
 PRETORIAN 3.0.2.4 Stable – new Sport, faster movie pages, fixes (nothing removed, no data reset)
 - Sport, new design (Stadium Night): five big tiles — Live, Upcoming, Finished, My list, Search (plus Tables and Settings); then the matches as large 2×2 cards with tabs on top and pages (▼ on the last row = next page); OK opens the full-screen Match Center: kits in the teams' real colours and crests, score and minute, venue, date and time, the buttons Watch · Remind me (at kick-off or 5 / 10 / 15 / 30 / 60 min before) · My list · Follow team · Follow competition, the "Live on TV" channels of your playlist (marked "In the TV guide" or "Possible · not confirmed"), and the tabs Overview, Statistics, Line-ups, Table and Head to head (from ESPN where it has them; otherwise it says so). "Live broadcasts" is a filter on Live. BACK always goes exactly one level back. No rotor in Sport, background drawn by the app (no photos, no brands).

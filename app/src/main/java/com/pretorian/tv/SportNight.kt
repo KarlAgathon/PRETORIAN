@@ -782,7 +782,7 @@ private fun McContent(e: SportEvent, tab: String, v: Any) {
             val mine = setOfNotNull(e.home?.name, e.away?.name).map { Sports.norm(it) }
             t.forEach { tb ->
                 if (t.size > 1) T(tb.name, 16.sp, Color.White, FontWeight.Bold)
-                Row { listOf("#" to 30, tr("Tim") to 0, "U" to 40, "P" to 40, "N" to 40, "I" to 40, "+/−" to 52, tr("Bod.") to 52).forEach { (h, w) ->  // i18n-ignore
+                Row { listOf("#" to 30, tr("Tim") to 0, tr("Ut.") to 40, tr("Pob.") to 40, tr("Ner.") to 40, tr("Izg.") to 40, tr("Gol r.") to 52, tr("Bod.") to 52).forEach { (h, w) ->  // i18n-ignore
                     T(h, 13.sp, SN_SOFT, FontWeight.SemiBold, modifier = if (w == 0) Modifier.weight(1f) else Modifier.width(w.dp)) } }
                 tb.rows.forEach { r ->
                     val my = Sports.norm(r.team) in mine
