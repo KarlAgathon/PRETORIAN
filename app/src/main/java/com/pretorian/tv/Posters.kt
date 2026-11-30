@@ -1,0 +1,106 @@
+package com.pretorian.tv
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+/**
+ * 3.0.2.3 (owner): every poster box must be full with the title's real poster. When the provider gives no picture,
+ * a picture that does not load, or a landscape still from the show instead of a poster, the official poster is looked
+ * up by the title (TMDB with the user's key, otherwise Cinemeta, no key) and used instead. Found posters are kept on
+ * the box (also "none found" for a day), lookups run two at a time and never twice for the same title.
+ */
+object PosterFix {
+    private const val PREF = "poster_fix"  // i18n-ignore
+    private const val NONE = "-"  // i18n-ignore
+    private val mem = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val gate = Semaphore(2)
+    private val running = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Deferred<String?>>()
+    @Volatile private var loaded = false
+
+    private fun load() {
+        if (loaded) return; loaded = true
+        try { val o = JSONObject(Prefs.str(PREF, "{}")); o.keys().forEach { k -> mem[k] = o.optString(k) } } catch (_: Exception) {}
+    }
+    private fun save() {
+        val o = JSONObject()
+        // keep the newest 3000 (insertion order is not kept by the map; any 3000 is fine — it is only a cache)
+        mem.entries.take(3000).forEach { o.put(it.key, it.value) }
+        Prefs.put(PREF, o.toString())
+    }
+    private fun key(name: String, series: Boolean): String { val (t, y) = cleanTitle(name); return (if (series) "s|" else "m|") + FreeMeta.key(t) + "|" + (y ?: "") }
+
+    /** the poster already found for this title, or null */
+    fun known(name: String, series: Boolean): String? { load(); return mem[key(name, series)]?.takeIf { it != NONE && !it.startsWith(NONE) } }
+
+    suspend fun find(name: String, series: Boolean): String? = withContext(Dispatchers.IO) {
+        load()
+        val k = key(name, series)
+        mem[k]?.let { v ->
+            if (!v.startsWith(NONE)) return@withContext v
+            // "none found" is retried after a day (the title may have reached TMDB / Cinemeta meanwhile)
+            val at = v.removePrefix(NONE).toLongOrNull() ?: 0L
+            if (System.currentTimeMillis() - at < 86_400_000L) return@withContext null
+        }
+        val job = running.getOrPut(k) {
+            kotlinx.coroutines.CoroutineScope(Dispatchers.IO).async {
+                gate.withPermit {
+                    val (t, y) = cleanTitle(name)
+                    val url = try { Tmdb.posterByName(t, y, series) } catch (_: Exception) { null }
+                        ?: try { FreeMeta.cinemetaPoster(t, y, series) } catch (_: Exception) { null }
+                    mem[k] = url ?: (NONE + System.currentTimeMillis())
+                    save()
+                    url
+                }
+            }
+        }
+        try { job.await() } finally { running.remove(k) }
+    }
+}
+
+/** The poster of one title: the provider's picture when it really is a poster, otherwise the official one from the internet. */
+@Composable
+fun SmartPoster(it: VItem, modifier: Modifier) {
+    val ctx = LocalContext.current
+    var url by remember(it.id, it.image) { mutableStateOf(PosterFix.known(it.name, it.series) ?: it.image) }
+    var fixing by remember(it.id) { mutableStateOf(false) }
+    var tried by remember(it.id) { mutableStateOf(url != it.image) }
+    // nothing from the provider at all: look it up straight away
+    LaunchedEffect(it.id, it.image) { if (url.isNullOrBlank() && !tried) { tried = true; fixing = true; PosterFix.find(it.name, it.series)?.let { u -> url = u }; fixing = false } }
+    Box(modifier) {
+        val u = url
+        if (!u.isNullOrBlank()) {
+            val w = if (Perf.lite || Lean.posters) 200 else 300
+            val req = remember(u, w) { coil.request.ImageRequest.Builder(ctx).data(u).size(w, w * 3 / 2).build() }
+            AsyncImage(model = req, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize(),
+                onSuccess = { r ->
+                    val d = r.result.drawable
+                    // a still from the show (wider than tall) is not a poster
+                    if (!tried && d.intrinsicWidth > 0 && d.intrinsicHeight > 0 && d.intrinsicWidth.toFloat() / d.intrinsicHeight > 0.85f) { tried = true; fixing = true }
+                },
+                onError = { if (!tried) { tried = true; fixing = true } })
+        }
+        if (fixing) LaunchedEffect(Unit) { PosterFix.find(it.name, it.series)?.let { f -> url = f }; fixing = false }
+        if (url.isNullOrBlank() && !fixing) T(cleanTitle(it.name).first, 13.sp, C.Text, FontWeight.SemiBold, maxLines = 3, modifier = Modifier.align(Alignment.Center).padding(8.dp))
+    }
+}

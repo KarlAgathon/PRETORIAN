@@ -147,7 +147,7 @@ object Tmdb {
     }
 
     /** One title of a TMDB list (now playing, a network's series, recommendations). */
-    data class Hit(val id: Int, val title: String, val original: String, val year: String?)
+    data class Hit(val id: Int, val title: String, val original: String, val year: String?, val poster: String? = null)
 
     /** A TMDB list, [pages] pages of 20; kept on the box for 12 hours so opening a category is fast and costs no request. */
     suspend fun list(path: String, query: String, pages: Int, tv: Boolean): List<Hit> = withContext(Dispatchers.IO) {
@@ -158,7 +158,7 @@ object Tmdb {
             val o = JSONObject(saved)
             if (System.currentTimeMillis() - o.optLong("at") < 12 * 3600_000L) {
                 val a = o.getJSONArray("h")
-                return@withContext (0 until a.length()).map { val x = a.getJSONObject(it); Hit(x.optInt("id"), x.str("t"), x.str("o"), x.str("y").orNullIfBlank()) }
+                return@withContext (0 until a.length()).map { val x = a.getJSONObject(it); Hit(x.optInt("id"), x.str("t"), x.str("o"), x.str("y").orNullIfBlank(), x.str("p").orNullIfBlank()) }
             }
         } catch (_: Exception) {}
         val out = ArrayList<Hit>()
@@ -168,13 +168,26 @@ object Tmdb {
             for (i in 0 until a.length()) {
                 val x = a.getJSONObject(i)
                 out += Hit(x.optInt("id"), x.str(if (tv) "name" else "title"), x.str(if (tv) "original_name" else "original_title"),
-                    x.str(if (tv) "first_air_date" else "release_date").take(4).orNullIfBlank())
+                    x.str(if (tv) "first_air_date" else "release_date").take(4).orNullIfBlank(),
+                    x.str("poster_path").orNullIfBlank()?.let { IMG + "w342" + it })
             }
             if (pg >= r.optInt("total_pages", 1)) break
         }
-        val a = JSONArray(); out.forEach { a.put(JSONObject().put("id", it.id).put("t", it.title).put("o", it.original).put("y", it.year ?: "")) }
+        val a = JSONArray(); out.forEach { a.put(JSONObject().put("id", it.id).put("t", it.title).put("o", it.original).put("y", it.year ?: "").put("p", it.poster ?: "")) }
         Prefs.put(ck, JSONObject().put("at", System.currentTimeMillis()).put("h", a).toString())
         out
+    }
+
+    /** 3.0.2.3: the official poster of a title by name (and year), for a provider picture that is missing or not a poster */
+    fun posterByName(title: String, year: String?, tv: Boolean): String? {
+        if (!enabled()) return null
+        val q = "query=" + Net.enc(title) + "&language=en-US" + (year?.let { (if (tv) "&first_air_date_year=" else "&year=") + it } ?: "")  // i18n-ignore
+        val a = get(if (tv) "/search/tv" else "/search/movie", q).optJSONArray("results") ?: return null  // i18n-ignore
+        val want = FreeMeta.key(title)
+        val hits = (0 until minOf(a.length(), 8)).mapNotNull { a.optJSONObject(it) }.filter { it.str("poster_path").isNotBlank() }
+        val best = hits.firstOrNull { FreeMeta.key(it.str(if (tv) "name" else "title")) == want || FreeMeta.key(it.str(if (tv) "original_name" else "original_title")) == want }
+            ?: hits.firstOrNull().takeIf { hits.size == 1 }
+        return best?.str("poster_path")?.let { IMG + "w342" + it }
     }
 
     /** films in cinemas now: German theatrical premiere within the last 60 days; re-releases of old films are left out
@@ -662,6 +675,20 @@ object FreeMeta {
     private fun strip(html: String) = html.replace(Regex("<[^>]+>"), "").replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").trim()
     private fun words(s: String) = s.lowercase().replace(Regex("[^\\p{L}\\p{N} ]"), " ").split(' ').filter { it.length > 2 }.toSet()
     /** the found name must really be this title (most of its words) */
+    /** a title reduced to letters and digits, for comparing names between sources */
+    fun key(t: String): String = java.text.Normalizer.normalize(t.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").replace(Regex("[^a-z0-9]+"), "")
+
+    /** 3.0.2.3: the poster from Cinemeta (no key) when TMDB has no key or no poster; only for the same name (and year, if known) */
+    fun cinemetaPoster(title: String, year: String?, series: Boolean): String? {
+        val kind = if (series) "series" else "movie"  // i18n-ignore
+        val a = JSONObject(Http.request("https://v3-cinemeta.strem.io/catalog/$kind/top/search=" + Net.enc(title) + ".json")).optJSONArray("metas") ?: return null  // i18n-ignore
+        val want = key(title); val y = year?.toIntOrNull()
+        val hits = (0 until minOf(a.length(), 8)).mapNotNull { a.optJSONObject(it) }
+            .filter { key(it.str("name")) == want && it.str("poster").startsWith("https://") }
+            .filter { h -> y == null || (yearOf(h.str("releaseInfo"))?.let { kotlin.math.abs(it - y) <= (if (series) 2 else 1) } ?: true) }
+        return hits.firstOrNull()?.str("poster")
+    }
+
     private fun same(a: String, b: String): Boolean { val wa = words(a); val wb = words(b); return wa.isNotEmpty() && wa.count { it in wb } * 3 >= wa.size * 2 }
 
     private suspend fun memo(key: String, f: () -> String?): String? = withContext(Dispatchers.IO) {

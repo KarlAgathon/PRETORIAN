@@ -104,6 +104,16 @@ object VodMatch {
     private suspend fun matchNow(p: Playlist, series: Boolean, key: String, hits: List<Tmdb.Hit>): List<VItem> {
         val ck = p.id + "|" + key
         mem[ck]?.let { return it }
+        // 3.0.2.3 (Strong report: 1590 database searches in 6 min): a match is kept on the box for a day, so a restart
+        // does not search the whole catalogue again for every streaming service
+        val disk = "vm_" + ck.hashCode()  // i18n-ignore
+        try { val o = org.json.JSONObject(Prefs.str(disk, "{}"))
+            if (System.currentTimeMillis() - o.optLong("at") < 86_400_000L && o.optString("pl") == p.id) {
+                val a = o.getJSONArray("l")
+                val l = (0 until a.length()).map { i -> val x = a.getJSONObject(i)
+                    VItem(x.str("id"), x.str("n"), x.str("i").ifBlank { null }, x.str("r").ifBlank { null }, x.str("u"), series, p.id) }
+                mem[ck] = l; return l
+            } } catch (_: Exception) {}
         val kind = if (series) "series" else "vod"
         // 3.0.2.2: only make sure the catalogue is there — never read the whole of it (that was the Movies / movie page stall)
         try { CatalogDb.prepare(p, kind) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) {}
@@ -118,13 +128,16 @@ object VodMatch {
                     val t = t0.replace(COUNTRY_TAG, "")
                     val yOk = series || y == null || h.year == null || kotlin.math.abs((y.toIntOrNull() ?: 0) - (h.year.toIntOrNull() ?: 0)) <= 1
                     if ((Sports.norm(t) in want || Sports.norm(t0) in want) && yOk && out.values.none { it.id == r.id }) out[h.id.toString() + "|" + r.id] =
-                        VItem(r.id, r.n, r.i, r.r, r.u, series, p.id)
+                        VItem(r.id, r.n, h.poster ?: r.i, r.r, r.u, series, p.id)
                 }
             }
         }
         // one entry per TMDB title (the playlist may have the same film twice, e.g. in two languages)
         val list = out.entries.distinctBy { it.key.substringBefore('|') }.map { it.value }
         mem[ck] = list
+        if (hits.isNotEmpty() && !key.startsWith("sim:")) try { val a = org.json.JSONArray()
+            list.take(400).forEach { v -> a.put(org.json.JSONObject().put("id", v.id).put("n", v.name).put("i", v.image ?: "").put("r", v.rating ?: "").put("u", v.url)) }
+            Prefs.put(disk, org.json.JSONObject().put("at", System.currentTimeMillis()).put("pl", p.id).put("l", a).toString()) } catch (_: Exception) {}
         return list
     }
 }
@@ -376,8 +389,9 @@ fun PosterCell(it: VItem, modifier: Modifier, posterH: androidx.compose.ui.unit.
             .padding(2.dp)
             .combinedClickable(interactionSource = src, indication = null, onClick = onClick, onLongClick = onLong)) {
             // BUG 02C / 03B: the whole poster, centred, its own shape (no zoom); a quiet graphite plate fills any space left
-            OnyxImage(it.image, "p:" + it.id, Modifier.fillMaxSize(), maxW = 300, scale = ContentScale.Fit, crossfade = false)
-            if (it.image == null) T(cleanTitle(it.name).first, 13.sp, C.Text, FontWeight.SemiBold, maxLines = 3, modifier = Modifier.align(Alignment.Center).padding(8.dp))
+            // 3.0.2.3 (owner): every box full with the real poster — a missing, failing or landscape provider picture is
+            // replaced by the official poster found on the internet (TMDB, or Cinemeta without a key)
+            SmartPoster(it, Modifier.fillMaxSize())
             val r = it.rating?.replace(',', '.')?.toDoubleOrNull()?.takeIf { v -> v > 0.0 && v <= 10.0 }
             if (r != null) Row(Modifier.align(Alignment.TopStart).padding(6.dp).clip(Rnd(6.dp)).background(Color(0xCC0B0C0D)).padding(horizontal = 6.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
