@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
 import kotlinx.coroutines.launch
@@ -65,7 +66,22 @@ object SmartSubs {
         cache[k] = st; rev++
         return st
     }
-    fun forget() { cache.clear(); rev++ }
+    fun forget() { cache.clear(); pages.clear(); rev++ }
+    private val pages = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    /** MORE: fetches the next page of the sources and adds only new versions; returns how many were added (0 = no more) */
+    suspend fun more(search: String, season: Int?, episode: Int?): Int {
+        val k = key(search, season, episode)
+        val have = (cache[k] as? State.Found)?.list ?: emptyList()
+        val next = (pages[k] ?: 1) + 1
+        val ls = langs()
+        val got = try { Subs.searchPage(search, season, episode, next).filter { it.lang in ls } } catch (_: Exception) { emptyList() }
+        pages[k] = next
+        val seen = have.map { it.provider + "|" + it.ref }.toHashSet()
+        val add = got.filter { (it.provider + "|" + it.ref) !in seen }.distinctBy { it.provider + "|" + it.ref }
+        if (add.isNotEmpty()) { cache[k] = State.Found(have + add); rev++ }
+        return add.size
+    }
 
     /** downloaded files, so a version is fetched only once (also the V1 fetched in the background on the film page) */
     private val files = java.util.concurrent.ConcurrentHashMap<String, String>()
@@ -191,7 +207,7 @@ fun SubsMenu(search: String, season: Int?, episode: Int?, online: Boolean, provi
             }
             ranked.take(shown).forEachIndexed { k, res ->
                 val id = res.provider + "|" + res.ref
-                add(RotorItem("o:$id", subShort(lang).uppercase() + " Ver." + (k + 1), check = if (onlineOn(id)) true else null,  // i18n-ignore
+                add(RotorItem("o:$id", subShort(lang) + " ver. " + (k + 1), check = if (onlineOn(id)) true else null,  // i18n-ignore
                     value = if (busy == id) tr("Preuzimam…") else null))
             }
             if (ranked.isNotEmpty()) add(RotorItem("more", tr("Više").uppercase()))
@@ -207,7 +223,14 @@ fun SubsMenu(search: String, season: Int?, episode: Int?, online: Boolean, provi
                     a.id == "off" -> onOff()
                     a.id.startsWith("p:") -> onProvider(a.id.removePrefix("p:").toInt())
                     a.id == "shift" -> if (shiftOk) onShift?.invoke()
-                    a.id == "more" -> if (ranked.size > shown) shown += 6 else moreMsg = tr("Nema više titlova")
+                    a.id == "more" -> if (ranked.size > shown) shown += 6 else if (busy == null) {
+                        busy = "more"; moreMsg = tr("Tražim titlove…")
+                        scope.launch {
+                            val n = try { SmartSubs.more(search, season, episode) } catch (_: Exception) { -1 }
+                            moreMsg = when { n > 0 -> { shown += 6; null }; n == 0 -> tr("Nema više titlova"); else -> tr("Titl se nije mogao preuzeti, probaj drugu verziju") }
+                            busy = null
+                        }
+                    }
                     a.id.startsWith("o:") -> {
                         val id = a.id.removePrefix("o:")
                         val k = ranked.indexOfFirst { it.provider + "|" + it.ref == id }
@@ -222,7 +245,7 @@ fun SubsMenu(search: String, season: Int?, episode: Int?, online: Boolean, provi
                     }
                 }
             },
-        ) { a -> SubInfoPanel(a, ranked, provider, lang, moreMsg, onlineOn) }
+        ) { a -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) { SubInfoPanel(a, ranked, provider, lang, moreMsg, onlineOn) } }
     }
 }
 

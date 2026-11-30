@@ -393,7 +393,7 @@ object Subs {
         }
     }
 
-    private fun podnapisi(title: String, year: String?, season: Int?, episode: Int?): List<SubResult> {
+    private fun podnapisi(title: String, year: String?, season: Int?, episode: Int?, page: Int = 1): List<SubResult> {
         val out = ArrayList<SubResult>()
         var lastError: Exception? = null; var answered = false
         fun ask(q: String): org.json.JSONArray? {
@@ -406,7 +406,7 @@ object Subs {
             return null
         }
         for (lang in langs().ifEmpty { listOf("en") }.take(4)) {
-            var q = "keywords=${Net.enc(title)}&language=$lang"
+            var q = "keywords=${Net.enc(title)}&language=$lang" + (if (page > 1) "&page=$page" else "")
             if (season != null) q += "&seasons=$season"
             if (episode != null) q += "&episodes=$episode"
             // with the year first; when that finds nothing, again without the year and type
@@ -452,13 +452,25 @@ object Subs {
             .sortedWith(compareBy({ order.indexOf(it.lang).let { i -> if (i < 0) 99 else i } }, { -fit(it.release, rawTitle) }, { -it.downloads }))
     }
 
+    /** owner 30.11. (MORE): the next page of the sources that page (Podnapisi; OpenSubtitles.com with a key) */
+    suspend fun searchPage(rawTitle: String, season: Int?, episode: Int?, page: Int): List<SubResult> = withContext(Dispatchers.IO) {
+        val (t0, y0) = cleanTitle(rawTitle)
+        val known = try { Tmdb.find(rawTitle, tv = season != null) } catch (e: Exception) { null }
+        val title = known?.title?.ifBlank { null } ?: t0
+        val year = known?.year?.take(4)?.takeIf { it.length == 4 } ?: y0
+        val out = ArrayList<SubResult>()
+        try { out += podnapisi(title, year, season, episode, page) } catch (_: Exception) {}
+        if (Prefs.osKey.isNotBlank()) try { out += openSubs(title, year, season, episode, page) } catch (_: Exception) {}
+        out
+    }
+
     private fun osHeaders(): Map<String, String> = buildMap {
         put("Api-Key", Prefs.osKey)
         osToken?.let { put("Authorization", "Bearer $it") }
     }
 
-    private fun openSubs(title: String, year: String?, season: Int?, episode: Int?): List<SubResult> {
-        var q = "query=${Net.enc(title.lowercase())}&languages=${langs().joinToString(",")}"
+    private fun openSubs(title: String, year: String?, season: Int?, episode: Int?, page: Int = 1): List<SubResult> {
+        var q = "query=${Net.enc(title.lowercase())}&languages=${langs().joinToString(",")}" + (if (page > 1) "&page=$page" else "")
         if (season != null) q += "&season_number=$season"
         if (episode != null) q += "&episode_number=$episode"
         if (year != null && season == null) q += "&year=$year"
@@ -481,7 +493,8 @@ object Subs {
         return (0 until a.length()).map { i ->
             val s = a.getJSONObject(i)
             val lang = s.str("language").ifBlank { s.str("lang") }.take(2).lowercase()
-            SubResult("SubDL", lang, s.str("release_name").ifBlank { s.str("name") }, 0, s.str("url"))
+            // SubDL does not give a download count: unknown (-1), ranked after the known ones, never shown as "0"
+            SubResult("SubDL", lang, s.str("release_name").ifBlank { s.str("name") }, -1, s.str("url"))
         }
     }
 

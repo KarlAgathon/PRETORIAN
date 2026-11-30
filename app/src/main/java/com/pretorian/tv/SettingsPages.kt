@@ -118,6 +118,7 @@ object LangMem { var sel: String? = null }
 internal fun PlayerV2(openSub: (String) -> Unit) {
     val ctx = LocalContext.current
     var rev by remember { mutableIntStateOf(0) }
+    var keyAsk by remember { mutableStateOf<String?>(null) }
     val langs = listOf("bs", "hr", "sr", "en", "de", "tr", "it", "ro", "bg", "ar", "ru")
     key(rev) {
         SetPage("Plejer") {
@@ -145,6 +146,10 @@ internal fun PlayerV2(openSub: (String) -> Unit) {
             SetSwitch("Titlovi se pomjeraju uz listu", "kad je otvorena lista kanala ili vodič, titl ide u slobodni dio slike", Prefs.bool("sub_shift", true)) { Prefs.put("sub_shift", it); rev++ }
             SetDrop("Izgled titla", null, listOf("Sjena", "Okvir", "Tamna pozadina"), Prefs.str("sub_style", "0").toIntOrNull() ?: 0, new = true) { Prefs.put("sub_style", it.toString()); rev++ }
             SetRow("Kašnjenje titla", "u plejeru: meni › Podesi vrijeme titla · SYNC popravi cijeli fajl", tr("u plejeru"), new = true) {}
+            // owner 30.11.: more online sources — only services that really give a personal API key (free account)
+            SetSection("Online titlovi")
+            SetRow("OpenSubtitles.com ključ", "besplatan API ključ s opensubtitles.com (profil › API)", if (Prefs.osKey.isBlank()) tr("Nije unesen") else "••••" + Prefs.osKey.takeLast(4)) { keyAsk = "os" }  // i18n-ignore
+            SetRow("SubDL ključ", "besplatan API ključ s subdl.com (panel › API)", if (Prefs.subdlKey.isBlank()) tr("Nije unesen") else "••••" + Prefs.subdlKey.takeLast(4)) { keyAsk = "subdl" }  // i18n-ignore
             SetSection("Zvuk")
             val audOn = if (Prefs.bool("audio_default")) emptyList() else Prefs.audioLangs.split(',').filter { it.isNotBlank() && it in langs }
             SetMulti("Jezik zvuka", "više odjednom · ništa = od providera", langs.map { Langs.label(it) }, audOn.map { langs.indexOf(it) }.toSet(), all = false) { s2 ->
@@ -201,6 +206,11 @@ internal fun PlayerV2(openSub: (String) -> Unit) {
             SetRow("Više opcija", "Vanjski plejer, jezici titla i zvuka, file manager", arrow = "›") { openSub("playermore") }
             ResetSection("Plejer", listOf("sub_size", "sub_style", "recover_on", "recover_wait2", "buffer_mb", "zap_updown", "resume_mode", "next_ep", "trailer_app", "audio_passthrough")) { rev++ }
         }
+    }
+    // the key is kept only on this TV and sent only to its own service; never logged or exported
+    keyAsk?.let { k ->
+        TextDialog(if (k == "os") "OpenSubtitles.com ključ" else "SubDL ključ", "API ključ", if (k == "os") Prefs.osKey else Prefs.subdlKey,  // i18n-ignore
+            onDismiss = { keyAsk = null }) { v -> if (k == "os") Prefs.osKey = v else Prefs.subdlKey = v; SmartSubs.forget(); keyAsk = null; rev++ }
     }
 }
 

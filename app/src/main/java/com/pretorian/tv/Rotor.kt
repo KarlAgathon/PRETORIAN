@@ -337,10 +337,11 @@ private fun RotorTrail(it: RotorItem, size: Dp, font: Float) {
 /** the big information of the centred item in the right panel: icon, title, line, OK hint (rule layout of every section) */
 @Composable
 fun RotorInfo(icon: Int?, title: String, line: String? = null, ok: String? = null, extra: @Composable (() -> Unit)? = null) {
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.End) {
-        icon?.let { Ico(it, 38.dp, Rot.Text); Spacer(Modifier.height(14.dp)) }
-        T(title, 26.sp, Rot.Text, FontWeight.SemiBold, maxLines = 2, align = androidx.compose.ui.text.style.TextAlign.End)
-        line?.let { Spacer(Modifier.height(6.dp)); T(it, 14.sp, Rot.Soft, maxLines = 3, align = androidx.compose.ui.text.style.TextAlign.End) }
+    // owner 30.11. (sport settings reference): the explanation is left-aligned, wraps naturally and has room
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.Start) {
+        icon?.let { Ico(it, 40.dp, Rot.Text); Spacer(Modifier.height(14.dp)) }
+        T(title, 26.sp, Rot.Text, FontWeight.SemiBold, maxLines = 2)
+        line?.let { Spacer(Modifier.height(8.dp)); T(it, 16.sp, Rot.Soft, maxLines = 8) }
         extra?.let { Spacer(Modifier.height(16.dp)); it() }
         ok?.let { Spacer(Modifier.height(18.dp)); T(it, 13.sp, Rot.Soft) }
     }

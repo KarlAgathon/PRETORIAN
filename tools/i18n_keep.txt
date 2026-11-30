@@ -735,3 +735,35 @@ S%02d · E%02d
 MEDIA CENTER / TV
 pages
 skip
+os
+my
+bc
+done
+MMA
+uefa champions league, champions league, ucl, liga prvaka
+uefa europa league, europa league, liga evrope
+uefa conference league, conference league, konferencijska liga
+premier league, epl, english premier league
+bundesliga
+la liga, laliga
+serie a
+ligue 1
+eredivisie
+primeira liga, liga portugal
+super lig, turkish super league
+austrian bundesliga
+uefa nations league, nations league
+world cup qualifiers, qualifications
+friendlies, international friendly
+fifa world cup, world cup
+uefa euro, european championship, euro
+2. bundesliga, bundesliga 2
+dfb pokal, dfb cup, german cup
+premijer liga bih, bosnia premier league
+superliga srbije, serbian superliga
+hnl, supersport hnl, croatian league
+swiss super league
+nhl, hockey
+nfl, american football
+mlb, baseball
+ufc, mma

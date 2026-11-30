@@ -332,7 +332,8 @@ fun RotorSheet(onDismiss: () -> Unit, content: @Composable BoxScope.() -> Unit) 
                 if (!ok || armed[0]) return@onPreviewKeyEvent false
                 if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) { armed[0] = true; false } else true
             }
-            .background(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Rot.Bg1.copy(alpha = .96f), .55f to Rot.Bg1.copy(alpha = .86f), 1f to Rot.Bg2.copy(alpha = .80f))),
+            // owner 30.11.: opaque — nothing of the page behind shows through the menu
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Rot.Bg1, Rot.Bg2))),
             content = content)
     }
 }

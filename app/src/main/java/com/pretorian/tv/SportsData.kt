@@ -103,6 +103,11 @@ object Sports {
         League("f1", "racing/f1", "Formula 1", "F1"),
         League("tennis", "tennis/atp", "ATP", "ATP"),
         League("tennis", "tennis/wta", "WTA", "WTA"),
+        // owner 30.11.: more sports — only what ESPN's free public scoreboard really carries (same feed, same parser)
+        League("hockey", "hockey/nhl", "NHL", "NHL"),
+        League("amfootball", "football/nfl", "NFL", "NFL"),
+        League("baseball", "baseball/mlb", "MLB", "MLB"),
+        League("mma", "mma/ufc", "UFC", "UFC"),
     )
 
     /** where a competition is played (Settings › Sport › Continents) */
@@ -307,7 +312,7 @@ object Sports {
                         for (c in 0 until comps.length()) comps.optJSONObject(c)?.let { parseCompetition(lg, e, it, e.str("name"))?.let(out::add) }
                     }
                 }
-                "f1" -> e.optJSONArray("competitions")?.let { comps ->
+                "f1", "mma" -> e.optJSONArray("competitions")?.let { comps ->
                     for (c in 0 until comps.length()) {
                         val comp = comps.optJSONObject(c) ?: continue
                         val kind = comp.optJSONObject("type")?.str("abbreviation")?.ifBlank { null }
