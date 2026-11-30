@@ -1,6 +1,7 @@
 PRETORIAN 3.0.2.6 Stable – nicer, more accurate Sport broadcasts (nothing removed, no data reset)
 - Sport: matches found in the TV guide now look right — the programme's own title in full (no made-up "teams" cut from it), the channel with its logo, the sport's icon and colour on the left (football, F1, basketball, winter sports…), a chequered strip for motor racing, and a red LIVE badge for everything running now.
 - Sport accuracy: the sport is taken from the programme itself (title and category) and only then from the channel's name; studio shows, previews, highlights, magazines, press conferences and programmes shorter than 30 minutes no longer count as broadcasts.
+- Sport › Match Center: the bottom tabs are fully translated (Overview, Statistics, Line-ups, Table, Head to head — "Overview" no longer shows as "Preview").
 
 PRETORIAN 3.0.2.5 Stable – fix (nothing removed, no data reset)
 - Fixed: Sport › Match Center closed the app when moving between the tabs (Overview, Statistics, Line-ups, Table, Head to head) while one was open.

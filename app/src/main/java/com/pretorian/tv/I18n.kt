@@ -516,6 +516,10 @@ Iz TV vodiča tvojih kanala — rezultat nije poznat.|From your channels' TV gui
 Zimski sportovi|Winter sports|Wintersport|Zimski sportovi|Зимски спортови|Зимни спортове|Sporturi de iarnă|Kış sporları|Sport invernali|الرياضات الشتوية
 Borilački sportovi|Combat sports|Kampfsport|Borilački sportovi|Борилачки спортови|Бойни спортове|Sporturi de luptă|Dövüş sporları|Sport da combattimento|رياضات قتالية
 Atletika|Athletics|Leichtathletik|Atletika|Атлетика|Лека атлетика|Atletism|Atletizm|Atletica|ألعاب القوى
+Pregled utakmice|Overview|Übersicht|Pregled utakmice|Преглед утакмице|Обзор|Prezentare|Genel bakış|Panoramica|نظرة عامة
+Postave|Line-ups|Aufstellungen|Postave|Поставе|Състави|Echipe de start|Kadrolar|Formazioni|التشكيلات
+Tabela|Table|Tabelle|Tablica|Табела|Класиране|Clasament|Puan durumu|Classifica|الترتيب
+Međusobni|Head to head|Direkter Vergleich|Međusobni|Међусобни|Един срещу друг|Întâlniri directe|Aralarındaki maçlar|Scontri diretti|المواجهات المباشرة
 Dodaj u favorite|Add to favourites|Zu Favoriten|Dodaj u favorite|Додај у омиљене|Добави в любими|Adaugă la favorite|Favorilere ekle|Aggiungi ai preferiti|إضافة إلى المفضلة
 Ukloni iz favorita|Remove from favourites|Aus Favoriten entfernen|Ukloni iz favorita|Уклони из омиљених|Премахни от любими|Elimină din favorite|Favorilerden çıkar|Rimuovi dai preferiti|إزالة من المفضلة
 Dodano u favorite|Added to favourites|Zu Favoriten hinzugefügt|Dodano u favorite|Додато у омиљене|Добавено в любими|Adăugat la favorite|Favorilere eklendi|Aggiunto ai preferiti|أضيف إلى المفضلة

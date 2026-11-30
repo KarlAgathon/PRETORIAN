@@ -521,7 +521,7 @@ private fun sportWhen(t: Long) = sportDay(t) + " " + SimpleDateFormat("HH:mm", a
 
 /* ==================================================================================== C · match center */
 
-private val MC_TABS = listOf(Triple("over", "Pregled", R.drawable.lc_info), Triple("stats", "Statistika", R.drawable.lc_bar_chart),
+private val MC_TABS = listOf(Triple("over", "Pregled utakmice", R.drawable.lc_info), Triple("stats", "Statistika", R.drawable.lc_bar_chart),
     Triple("lineups", "Postave", R.drawable.lc_users), Triple("table", "Tabela", R.drawable.lc_list), Triple("h2h", "Međusobni", R.drawable.lc_swords))  // i18n-ignore
 
 @Composable
