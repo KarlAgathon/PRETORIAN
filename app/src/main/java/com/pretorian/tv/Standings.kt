@@ -1,6 +1,21 @@
 package com.pretorian.tv
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,13 +90,23 @@ fun StandingsScreen(nav: Nav) {
     val leagues = remember { Sports.activeLeagues().filter { it.path.startsWith("soccer/") && it.abbr != "FRI" } }
     var sel by remember { mutableStateOf(StandMem.sel ?: leagues.firstOrNull()?.abbr) }
     if (leagues.isEmpty()) { Message("Nijedna liga nije izabrana", "Izaberi takmičenja u Postavke › Sport"); return }
+    // 3.0.2.5 (owner): RIGHT enters the table and ▲ ▼ scroll it, LEFT / BACK return to the competitions;
+    // the table starts further right so the competition names on the left are whole
+    val scope = rememberCoroutineScope()
+    val rotorFr = remember { FocusRequester() }
+    val tableFr = remember { FocusRequester() }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    var inTable by remember { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = inTable) { inTable = false; scope.launch { delay(30); rotorFr.tryFocus() } }
     Row(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth(.30f).fillMaxHeight()) { androidx.compose.runtime.CompositionLocalProvider(LocalWindowArc provides true) {
+        Box(Modifier.fillMaxWidth(.40f).fillMaxHeight()) { androidx.compose.runtime.CompositionLocalProvider(LocalWindowArc provides true) {
             Rotor(leagues.map { RotorItem(it.abbr, tr(it.name), R.drawable.lc_trophy, check = if (it.abbr == sel) true else null) }, sel,
-                onSelect = {}, onActivate = { sel = it.id; StandMem.sel = it.id }, onLeft = { nav.back(); true }, rowsWidth = .92f)
+                onSelect = {}, onActivate = { sel = it.id; StandMem.sel = it.id; scope.launch { listState.scrollToItem(0) } },
+                onLeft = { nav.back(); true }, rowsWidth = .94f, focusRequester = rotorFr,
+                onRight = { inTable = true; scope.launch { delay(30); tableFr.tryFocus() }; true })
         } }
         val lg = leagues.firstOrNull { it.abbr == sel }
-        Column(Modifier.weight(1f).fillMaxHeight().padding(start = 24.dp, end = 40.dp, top = 6.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight().padding(start = 56.dp, end = 48.dp, top = 6.dp)) {
             if (lg == null) { T(tr("Izaberi i pritisni OK"), 18.sp, Rot.Soft); return@Column }
             T(tr(lg.name), 28.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)
             Spacer(Modifier.height(10.dp))
@@ -92,10 +117,22 @@ fun StandingsScreen(nav: Nav) {
                 is Load.Ok -> if (st.value.isEmpty()) T(tr("Za ovo takmičenje tabela trenutno nije dostupna."), 16.sp, Rot.Soft)
                     else {
                         val mine = remember { Sports.teams() }
-                        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        var fo by remember { mutableStateOf(false) }
+                        LazyColumn(Modifier.fillMaxSize().clip(Rnd(10.dp)).border(if (fo) 2.dp else 0.dp, if (fo) Color.White else Color.Transparent, Rnd(10.dp))
+                            .onFocusChanged { fo = it.isFocused; if (!it.isFocused) inTable = false }
+                            .onPreviewKeyEvent { k ->
+                                if (k.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                when (k.key) {
+                                    Key.DirectionDown -> { scope.launch { listState.animateScrollBy(160f) }; true }
+                                    Key.DirectionUp -> { scope.launch { listState.animateScrollBy(-160f) }; true }
+                                    Key.DirectionLeft -> { inTable = false; scope.launch { delay(30); rotorFr.tryFocus() }; true }
+                                    Key.DirectionRight -> true
+                                    else -> false
+                                }
+                            }.focusRequester(tableFr).focusable(), state = listState, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             st.value.forEach { t ->
                                 if (st.value.size > 1 && t.name.isNotBlank()) item { T(t.name, 15.sp, Rot.Soft, FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp)) }
-                                item { TableRow(null, tr("Klub"), "P", "W", "D", "L", "GD", "Pts", head = true) }  // i18n-ignore
+                                item { TableRow(null, tr("Klub"), tr("Ut."), tr("Pob."), tr("Ner."), tr("Izg."), tr("Gol r."), tr("Bod."), head = true) }
                                 items(t.rows) { r ->
                                     val my = mine.any { w -> Sports.norm(r.team).contains(w) }
                                     TableRow(r.logo, (if (r.pos > 0) "${r.pos}.  " else "") + r.team, r.gp, r.w, r.d, r.l, r.gd, r.pts, my = my)
