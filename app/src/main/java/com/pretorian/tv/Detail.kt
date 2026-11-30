@@ -617,8 +617,11 @@ fun DetailBackdrop(backdrop: String?, poster: String?, key: String, ready: Boole
             // 3.0.2.3 (Strong report: detail pages GPU-bound): the backdrop sits under dark shades — 1280 px wide is enough and half the pixels
             val w = if (Perf.lite) 960 else 1280
             val req = remember(backdrop, w) {
-                // ROTOR 17: hardware bitmap (uploaded to the GPU once, not re-uploaded); the brightness is measured on a separate 48×27 copy
-                coil.request.ImageRequest.Builder(ctx).data(backdrop).size(w, w * 9 / 16).memoryCacheKey("bdhw:$backdrop").build()
+                // 3.0.2.4 (Strong report: detail pages ~94 % janky, render+GPU 74 %): the dark shades are baked INTO the picture
+                // once, while it is decoded off the screen thread — every frame then draws one picture instead of a picture
+                // plus three full-screen transparent layers
+                coil.request.ImageRequest.Builder(ctx).data(backdrop).size(w, w * 9 / 16).memoryCacheKey("bdbake:$backdrop")
+                    .transformations(BakedShade(base.toArgbInt())).build()
             }
             AsyncImage(model = req, contentDescription = null, contentScale = ContentScale.Crop,
                 alignment = androidx.compose.ui.BiasAlignment(1f, -0.3f),
@@ -627,16 +630,7 @@ fun DetailBackdrop(backdrop: String?, poster: String?, key: String, ready: Boole
                     val d = r.result.drawable
                     val iw = d.intrinsicWidth; val ih = d.intrinsicHeight
                     if (iw <= 0 || ih <= 0 || iw.toFloat() / ih < 1.25f) state = 2
-                    else {
-                        state = 1
-                        scope.launch(kotlinx.coroutines.Dispatchers.Default) {
-                            val small = try {
-                                coil.Coil.imageLoader(ctx).execute(coil.request.ImageRequest.Builder(ctx).data(backdrop).size(48, 27)
-                                    .allowHardware(false).memoryCacheKey("bdluma:$backdrop").build()).drawable
-                            } catch (_: Throwable) { null }
-                            (small as? android.graphics.drawable.BitmapDrawable)?.bitmap?.let { bright = leftLuma(it) }
-                        }
-                    }
+                    else state = 1
                 },
                 onError = { state = 2 })
         }
@@ -648,7 +642,8 @@ fun DetailBackdrop(backdrop: String?, poster: String?, key: String, ready: Boole
         // top: a light shade for the breadcrumb and status; bottom: buttons, icons and episodes stay readable
         // ROTOR 17: both shades in ONE cached draw (brushes rebuilt only when the size or brightness changes)
         val k = ((bright - 0.30f) / 0.35f).coerceIn(0f, 1f)
-        Box(Modifier.fillMaxSize().drawWithCache {
+        // the shades are in the backdrop itself once it is shown (BakedShade); drawn here only for the poster / plain cases
+        if (state != 1) Box(Modifier.fillMaxSize().drawWithCache {
             val hor = Brush.horizontalGradient(
                 0f to base.copy(alpha = 0.96f),
                 0.30f to base.copy(alpha = 0.84f + 0.10f * k),
@@ -665,6 +660,29 @@ fun DetailBackdrop(backdrop: String?, poster: String?, key: String, ready: Boole
                 drawRect(ver, topLeft = androidx.compose.ui.geometry.Offset(0f, bot), size = androidx.compose.ui.geometry.Size(size.width, size.height - bot))
             }
         })
+    }
+}
+
+private fun Color.toArgbInt(): Int = android.graphics.Color.argb((alpha * 255).toInt(), (red * 255).toInt(), (green * 255).toInt(), (blue * 255).toInt())
+
+/** 3.0.2.4: the detail page's left / top / bottom shades painted into the backdrop once (same stops as the live shades,
+ *  deeper for brighter pictures), so the screen draws a single picture per frame */
+private class BakedShade(private val base: Int) : coil.transform.Transformation {
+    override val cacheKey: String = "bakedShade1:$base"  // i18n-ignore
+    override suspend fun transform(input: android.graphics.Bitmap, size: coil.size.Size): android.graphics.Bitmap {
+        val out = input.copy(android.graphics.Bitmap.Config.ARGB_8888, true) ?: return input
+        val w = out.width.toFloat(); val h = out.height.toFloat()
+        val k = ((leftLuma(input) - 0.30f) / 0.35f).coerceIn(0f, 1f)
+        fun a(x: Float) = android.graphics.Color.argb((x.coerceIn(0f, 1f) * 255).toInt(), android.graphics.Color.red(base), android.graphics.Color.green(base), android.graphics.Color.blue(base))
+        val c = android.graphics.Canvas(out); val p = android.graphics.Paint()
+        p.shader = android.graphics.LinearGradient(0f, 0f, w, 0f,
+            intArrayOf(a(.96f), a(.84f + .10f * k), a(.45f + .25f * k), a(.08f * k), a(0f), a(0f)),
+            floatArrayOf(0f, .30f, .48f, .66f, .80f, 1f), android.graphics.Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w * .80f, h, p)
+        p.shader = android.graphics.LinearGradient(0f, 0f, 0f, h, intArrayOf(a(.55f), a(0f), a(0f), a(.90f)),
+            floatArrayOf(0f, .16f, .55f, 1f), android.graphics.Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w, h * .16f, p); c.drawRect(0f, h * .55f, w, h, p)
+        return out
     }
 }
 

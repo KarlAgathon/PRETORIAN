@@ -127,21 +127,15 @@ object VodMatch {
         // 3.0.2.2: only make sure the catalogue is there — never read the whole of it (that was the Movies / movie page stall)
         try { CatalogDb.prepare(p, kind) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) {}
         val out = LinkedHashMap<String, VItem>()
-        // 3.0.2.3 (speed): one database pass for all titles (each title's most telling word), then the exact check in memory
-        val prepared = hits.map { h ->
+        // 3.0.2.4 (speed): an indexed lookup of the exact title keys (TMDB title and original title), year checked in memory
+        val pool = CatalogDb.byTitles(p.id, kind, hits.flatMap { listOf(Sports.norm(it.title), Sports.norm(it.original)) }).groupBy { CatalogDb.titleKey(it.n) }
+        hits.forEach { h ->
             val want = setOf(Sports.norm(h.title), Sports.norm(h.original)).filter { it.isNotBlank() }
-            val words = Sports.norm(h.title).split(' ').filter { it.length >= 2 }.take(3).ifEmpty { listOf(Sports.norm(h.title)) }
-            Triple(h, want, words)
-        }
-        val pool = CatalogDb.searchAny(listOf(p.id), kind, prepared.map { (_, _, w) -> w.maxByOrNull { it.length } ?: "" }.filter { it.isNotBlank() })
-        prepared.forEach { (h, want, words) ->
-            pool.asSequence().filter { r -> words.all { w -> r.k.contains(w) } }.take(40).forEach { r ->
-                val (t0, y) = cleanTitle(r.n)
-                // "Show (AU)", "Show (US)" in the playlist are the same show; a series' year is the year of its latest season, so it is not compared
-                val t = t0.replace(COUNTRY_TAG, "")
+            want.flatMap { pool[it].orEmpty() }.take(40).forEach { r ->
+                val y = cleanTitle(r.n).second
+                // a series' year is the year of its latest season, so it is not compared
                 val yOk = series || y == null || h.year == null || kotlin.math.abs((y.toIntOrNull() ?: 0) - (h.year.toIntOrNull() ?: 0)) <= 1
-                if ((Sports.norm(t) in want || Sports.norm(t0) in want) && yOk && out.values.none { it.id == r.id }) out[h.id.toString() + "|" + r.id] =
-                    VItem(r.id, r.n, h.poster ?: r.i, r.r, r.u, series, p.id)
+                if (yOk && out.values.none { it.id == r.id }) out[h.id.toString() + "|" + r.id] = VItem(r.id, r.n, h.poster ?: r.i, r.r, r.u, series, p.id)
             }
         }
         // one entry per TMDB title (the playlist may have the same film twice, e.g. in two languages)

@@ -229,7 +229,7 @@ object Franchise {
                 if (Work.playing() || Import.busy()) return
                 val c = try { items(p, series, n).size } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { 0 }
                 if (c >= 2) { found += n to c; val list = if (series) readySeries else readyMovies; if (list.none { it.first == n }) list.add(n to c) }
-                delay(600)
+                delay(1_500)
             }
             val a = org.json.JSONArray(); found.forEach { a.put(org.json.JSONObject().put("n", it.first).put("c", it.second)) }
             DiskKv.write(f, org.json.JSONObject().put("at", System.currentTimeMillis()).put("l", a).toString())

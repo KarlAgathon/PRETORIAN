@@ -516,6 +516,10 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                     StreamLog.add(listOf(items.getOrNull(index)?.title ?: "", " · ", "HTTP $refusedCode · provajder odbio vezu").joinToString(""))  // i18n-ignore
                     reconnect = 0; giveUp(e, refused = true); return
                 }
+                // 3.0.2.4 (report 30.11.: one channel failed 3× with the same "container unsupported"): a stream format the box
+                // cannot read does not get better by asking again — no repeat requests to the provider, straight to the
+                // backup-stream search / message
+                if (e.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED) { reconnect = 0; giveUp(e); return }
                 // automatic recovery: up to 3 quiet tries (live and films), keeping the position of a film
                 if (Recover.on && reconnect < 4) { reconnect++; Stats.recovery(); StreamLog.event(if (reconnect == 1) "freeze" else "x", items.getOrNull(index)?.title ?: ""); StreamLog.event("try", items.getOrNull(index)?.title ?: ""); StreamLog.add(listOf(items.getOrNull(index)?.title ?: "", " · ", e.errorCodeName.removePrefix("ERROR_CODE_"), " · ", trf("spajam ponovo (%s/4)", reconnect)).joinToString("")); retryToken++ }  // i18n-ignore
                 else if (!Recover.on && s.live && reconnect < 3) { reconnect++; retryToken++ }

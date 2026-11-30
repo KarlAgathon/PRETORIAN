@@ -39,11 +39,12 @@ object CatalogDb {
     fun init(ctx: Context) {
         if (helper != null) return
         cacheDir = ctx.cacheDir
-        helper = object : SQLiteOpenHelper(ctx, "catalog.db", null, 3) { // i18n-ignore
+        helper = object : SQLiteOpenHelper(ctx, "catalog.db", null, 4) { // i18n-ignore
             override fun onConfigure(db: SQLiteDatabase) { db.enableWriteAheadLogging() }
             override fun onCreate(db: SQLiteDatabase) {
-                db.execSQL("CREATE TABLE items(pl TEXT, kind TEXT, id TEXT, c TEXT, n TEXT, i TEXT, r TEXT, u TEXT, k TEXT)") // i18n-ignore
+                db.execSQL("CREATE TABLE items(pl TEXT, kind TEXT, id TEXT, c TEXT, n TEXT, i TEXT, r TEXT, u TEXT, k TEXT, t TEXT)") // i18n-ignore
                 db.execSQL("CREATE INDEX items_pk ON items(pl, kind)") // i18n-ignore
+                db.execSQL("CREATE INDEX items_t ON items(pl, kind, t)") // i18n-ignore
                 db.execSQL("CREATE TABLE meta(pl TEXT, kind TEXT, at INTEGER, n INTEGER, PRIMARY KEY(pl, kind))") // i18n-ignore
                 guideTables(db)
             }
@@ -54,6 +55,13 @@ object CatalogDb {
                     if (o < 2) guideTables(db)
                     // version 3: the search key (name without accents, lower case) next to every movie / series; filled later in the background
                     if (o < 3) try { db.execSQL("ALTER TABLE items ADD COLUMN k TEXT") } catch (_: Throwable) {} // i18n-ignore
+                    // version 4 (3.0.2.4, speed): the title key (clean title, no year, no accents) with its own index — matching a
+                    // TMDB list to the catalogue becomes an indexed lookup instead of a scan of every row. Rows already on the box
+                    // get it in the background (and at once for a list that is being matched); nothing is deleted.
+                    if (o < 4) {
+                        try { db.execSQL("ALTER TABLE items ADD COLUMN t TEXT") } catch (_: Throwable) {} // i18n-ignore
+                        try { db.execSQL("CREATE INDEX IF NOT EXISTS items_t ON items(pl, kind, t)") } catch (_: Throwable) {} // i18n-ignore
+                    }
                     DiagII.migration(o, n, android.os.SystemClock.elapsedRealtime() - t0, null)
                 } catch (e: Throwable) { DiagII.migration(o, n, android.os.SystemClock.elapsedRealtime() - t0, e); throw e }
             }
@@ -129,12 +137,13 @@ object CatalogDb {
             d.beginTransactionNonExclusive()
             try {
                 d.delete("items", "pl=? AND kind=?", arrayOf(p.id, kind)) // i18n-ignore
-                d.compileStatement("INSERT INTO items(pl, kind, id, c, n, i, r, u, k) VALUES(?,?,?,?,?,?,?,?,?)").use { st -> // i18n-ignore
+                d.compileStatement("INSERT INTO items(pl, kind, id, c, n, i, r, u, k, t) VALUES(?,?,?,?,?,?,?,?,?,?)").use { st -> // i18n-ignore
                     stage.forEachLine { line ->
                         val o = JSONObject(line)
                         st.bindString(1, p.id); st.bindString(2, kind); st.bindString(3, o.str("id")); st.bindString(4, o.str("c"))
                         st.bindString(5, o.str("n")); st.bindString(6, o.str("i")); st.bindString(7, o.str("r")); st.bindString(8, o.str("u"))
                         st.bindString(9, Sports.norm(o.str("n")))
+                        st.bindString(10, titleKey(o.str("n")))
                         st.executeInsert()
                     }
                 }
@@ -178,25 +187,47 @@ object CatalogDb {
         } }
     }
 
-    /** 3.0.2.3 (speed): ONE pass over the catalogue for many titles at once — a row is returned when its name contains
-     *  any of [patterns] (each the most telling word of one title). Matching 100 titles costs one scan instead of 100. */
-    fun searchAny(pls: List<String>, kind: String, patterns: List<String>, limit: Int = 6000): List<Row> {
+    /** the title key of a catalogue name: clean title (no year, no quality / country tags), lower case, no accents */
+    fun titleKey(name: String): String = Sports.norm(cleanTitle(name).first.replace(COUNTRY_TAG_RX, ""))
+    private val COUNTRY_TAG_RX = Regex("\\s*\\((US|UK|AU|CA|NZ|DE|IE)\\)\\s*$", RegexOption.IGNORE_CASE)
+    private val keyed = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /** rows saved before 3.0.2.4 get their title key now (once per playlist and kind, in batches) */
+    private fun ensureTitleKeys(d: SQLiteDatabase, pl: String, kind: String) {
+        if (!keyed.add("$pl|$kind")) return
+        try {
+            while (true) {
+                val rows = d.rawQuery("SELECT rowid, n FROM items WHERE pl=? AND kind=? AND t IS NULL LIMIT 3000", arrayOf(pl, kind)).use { c -> // i18n-ignore
+                    val l = ArrayList<Pair<Long, String>>(); while (c.moveToNext()) l += c.getLong(0) to (c.getString(1) ?: ""); l }
+                if (rows.isEmpty()) break
+                d.beginTransactionNonExclusive()
+                try {
+                    val st = d.compileStatement("UPDATE items SET t=? WHERE rowid=?") // i18n-ignore
+                    rows.forEach { (id, n) -> st.clearBindings(); st.bindString(1, titleKey(n)); st.bindLong(2, id); st.executeUpdateDelete() }
+                    d.setTransactionSuccessful()
+                } finally { d.endTransaction() }
+            }
+        } catch (e: Throwable) { keyed.remove("$pl|$kind"); DiagII.dbError("title keys", e) }  // i18n-ignore
+    }
+
+    /** 3.0.2.4 (speed, report 30.11.: the 3.0.2.3 one-pass LIKE search took 7–16 s on the Strong box): every row whose title
+     *  key is one of [keys] — an indexed lookup, a few milliseconds for a whole TMDB list */
+    fun byTitles(pl: String, kind: String, keys: Collection<String>): List<Row> {
         val d = db() ?: return emptyList()
-        if (pls.isEmpty() || patterns.isEmpty()) return emptyList()
+        val ks = keys.filter { it.isNotBlank() }.distinct()
+        if (ks.isEmpty()) return emptyList()
+        ensureTitleKeys(d, pl, kind)
         val out = ArrayList<Row>()
-        patterns.distinct().chunked(150).forEach { part ->
-            val where = StringBuilder("kind=? AND pl IN (" + pls.joinToString(",") { "?" } + ") AND (") // i18n-ignore
-            val args = ArrayList<String>().apply { add(kind); addAll(pls) }
-            part.forEachIndexed { i, w -> if (i > 0) where.append(" OR "); where.append("COALESCE(k, lower(n)) LIKE ?"); args += "%" + w.replace("%", "").replace("_", "") + "%" } // i18n-ignore
-            where.append(")")
-            DiagII.timed("search", { it.size.toLong() }) { d.rawQuery("SELECT pl, id, c, n, i, r, u, k FROM items WHERE $where LIMIT $limit", args.toTypedArray()).use { c -> // i18n-ignore
+        ks.chunked(300).forEach { part ->
+            val args = arrayOf(pl, kind) + part
+            DiagII.timed("search", { it.size.toLong() }) { d.rawQuery("SELECT pl, id, c, n, i, r, u, k FROM items WHERE pl=? AND kind=? AND t IN (" + part.joinToString(",") { "?" } + ")", args).use { c -> // i18n-ignore
                 val l = ArrayList<Row>()
                 while (c.moveToNext()) l += Row(c.getString(0) ?: "", c.getString(1) ?: "", c.getString(2) ?: "", c.getString(3) ?: "",
                     c.getString(4)?.ifBlank { null }, c.getString(5)?.ifBlank { null }, c.getString(6) ?: "", c.getString(7) ?: (c.getString(3) ?: "").lowercase())
                 l
             } }.let { out += it }
         }
-        return out.distinctBy { it.pl + "|" + it.id }
+        return out
     }
 
     /** 3.0.2.3: the best-rated titles of a playlist by the provider's own rating (Top rated without a TMDB key) */
@@ -229,13 +260,13 @@ object CatalogDb {
             try {
                 while (true) {
                     val d = db() ?: break
-                    val rows = d.rawQuery("SELECT rowid, n FROM items WHERE k IS NULL LIMIT 2000", null).use { c -> // i18n-ignore
+                    val rows = d.rawQuery("SELECT rowid, n FROM items WHERE k IS NULL OR t IS NULL LIMIT 2000", null).use { c -> // i18n-ignore
                         val l = ArrayList<Pair<Long, String>>(); while (c.moveToNext()) l += c.getLong(0) to (c.getString(1) ?: ""); l }
                     if (rows.isEmpty()) break
                     d.beginTransactionNonExclusive()
                     try {
-                        val st = d.compileStatement("UPDATE items SET k=? WHERE rowid=?") // i18n-ignore
-                        rows.forEach { (id, n) -> st.clearBindings(); st.bindString(1, Sports.norm(n)); st.bindLong(2, id); st.executeUpdateDelete() }
+                        val st = d.compileStatement("UPDATE items SET k=?, t=? WHERE rowid=?") // i18n-ignore
+                        rows.forEach { (id, n) -> st.clearBindings(); st.bindString(1, Sports.norm(n)); st.bindString(2, titleKey(n)); st.bindLong(3, id); st.executeUpdateDelete() }
                         d.setTransactionSuccessful()
                     } finally { d.endTransaction() }
                     delay(200)
