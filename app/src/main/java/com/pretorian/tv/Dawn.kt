@@ -98,7 +98,7 @@ fun DawnShell(top: Screen, nav: Nav, content: @Composable () -> Unit) {
         if (menu) { RotorSurface(dark = true) { HomeV2(nav); OfflineNote(Modifier.align(Alignment.BottomEnd).padding(end = 34.dp, bottom = 4.dp)) }; return@Box }
         DawnBackground()
         // the single movie / series view fills the whole screen with its picture (spec 03 / 04)
-        if (top is Screen.MovieDetail || top is Screen.SeriesDetail) { content(); return@Box }
+        if (top is Screen.MovieDetail || top is Screen.SeriesDetail || top == Screen.Sports) { content(); return@Box }  // 3.0.2.4: Sport draws its own stadium and header
         Column(Modifier.fillMaxSize()) {
             DawnTopBar(top, menu, nav)
             Box(Modifier.weight(1f).fillMaxWidth()) {

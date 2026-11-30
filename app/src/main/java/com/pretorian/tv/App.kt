@@ -371,7 +371,7 @@ fun PretorianApp() {
                                 Screen.AddPlaylist -> AddPlaylistScreen(nav)
                                 is Screen.MovieDetail -> MovieDetailScreen(top.vod, nav)
                                 is Screen.SeriesDetail -> SeriesDetailScreen(top.item, nav)
-                                Screen.Sports -> SportDashboard(nav)
+                                Screen.Sports -> SportNight(nav)
                                 Screen.Search -> SearchScreen(nav)
                                 Screen.Catchup -> CatchupScreen(nav)
                                 Screen.NowOn -> NowOnScreen(nav)

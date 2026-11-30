@@ -341,7 +341,11 @@ object Watch {
 data class Reminder(
     val id: String, val title: String, val start: Long, val channelUrl: String?, val channelName: String?, val logo: String?,
     val pid: String?, val kind: String, val fired: Boolean = false,
-)
+    /** 3.0.2.4: minutes before the start chosen for this one reminder (Sport › Remind me); null = the general times */
+    val lead: Int? = null,
+) {
+    fun leads(): List<Int> = lead?.let { listOf(it) } ?: Reminders.offsets()
+}
 
 object Reminders {
     var rev by mutableIntStateOf(0)
@@ -363,7 +367,7 @@ object Reminders {
         (0 until a.length()).map {
             val o = a.getJSONObject(it)
             Reminder(o.str("id"), o.str("title"), o.optLong("start"), o.str("ch").orNullIfBlank(), o.str("chName").orNullIfBlank(), o.str("logo").orNullIfBlank(),
-                o.str("pid").orNullIfBlank(), o.str("kind"), o.optBoolean("fired"))
+                o.str("pid").orNullIfBlank(), o.str("kind"), o.optBoolean("fired"), if (o.has(LEAD_K)) o.optInt(LEAD_K) else null)
         }
     } catch (e: Exception) { emptyList() }
 
@@ -372,7 +376,7 @@ object Reminders {
         val keepH = Prefs.str("rem_keep", "24").toLongOrNull() ?: 24L
         l.filter { keepH <= 0 || it.start > System.currentTimeMillis() - keepH * 3600_000L }.forEach {
             a.put(JSONObject().put("id", it.id).put("title", it.title).put("start", it.start).put("ch", it.channelUrl ?: "").put("chName", it.channelName ?: "")
-                .put("logo", it.logo ?: "").put("pid", it.pid ?: "").put("kind", it.kind).put("fired", it.fired))
+                .put("logo", it.logo ?: "").put("pid", it.pid ?: "").put("kind", it.kind).put("fired", it.fired).also { o -> it.lead?.let { l -> o.put(LEAD_K, l) } })
         }
         Prefs.put("reminders", a.toString()); rev++
     }
@@ -385,16 +389,16 @@ object Reminders {
     fun markFired(id: String) {
         val r = all().firstOrNull { it.id == id } ?: return
         val now = System.currentTimeMillis()
-        val f = firedSet(); offsets().filter { r.start - it * 60_000L <= now }.forEach { f.add("$id|$it") }
+        val f = firedSet(); r.leads().filter { r.start - it * 60_000L <= now }.forEach { f.add("$id|$it") }
         Prefs.put("rem_fired", f.filter { k -> all().any { k.startsWith(it.id + "|") } }.joinToString(","))
-        if (offsets().all { "$id|$it" in f }) save(all().map { if (it.id == id) it.copy(fired = true) else it }) else rev++
+        if (r.leads().all { "$id|$it" in f }) save(all().map { if (it.id == id) it.copy(fired = true) else it }) else rev++
     }
 
     /** reminders whose time has come and that were not shown yet */
     fun due(): List<Reminder> {
         val now = System.currentTimeMillis()
         val f = firedSet()
-        return all().filter { r -> !r.fired && r.start + 30 * 60_000L > now && offsets().any { o -> r.start - o * 60_000L <= now && "${r.id}|$o" !in f } }
+        return all().filter { r -> !r.fired && r.start + 30 * 60_000L > now && r.leads().any { o -> r.start - o * 60_000L <= now && "${r.id}|$o" !in f } }
     }
 }
 
@@ -539,3 +543,4 @@ object NewContent {
         if (added > 0) { save(); HomeCache.clear() } else rev++
     }
 }
+private const val LEAD_K = "lead"  // i18n-ignore
