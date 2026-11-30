@@ -100,6 +100,38 @@ fun SetPage(title: String, sub: String? = null, content: @Composable () -> Unit)
 @Composable
 fun SetSection(t: String) {}
 
+/** owner 30.11.: every settings row has an icon and a short explanation on the right (rows without their own line get one here) */
+object SetMeta {
+    private val ICONS = listOf(
+        listOf("titl") to R.drawable.lc_captions, listOf("zvuk", "audio", "dolby", "passthrough") to R.drawable.lc_volume,  // i18n-ignore
+        listOf("format sata") to R.drawable.lc_clock, listOf("datum") to R.drawable.lc_calendar, listOf("pozadin") to R.drawable.lc_wallpaper,  // i18n-ignore
+        listOf("kontrast") to R.drawable.lc_sun, listOf("animacij") to R.drawable.lc_sparkles, listOf("veličina teksta") to R.drawable.lc_type,  // i18n-ignore
+        listOf("način rada") to R.drawable.lc_gauge2, listOf("vrijeme gledanja") to R.drawable.lc_alarm_clock,  // i18n-ignore
+        listOf("odrasl", "18+", "xxx", "trans", "lgbt", "sakri") to R.drawable.lc_eye_off,  // i18n-ignore
+        listOf("pin", "zaključa", "otključa") to R.drawable.lc_lock, listOf("jezik") to R.drawable.lc_languages,  // i18n-ignore
+        listOf("dekoder", "afr", "frekvencij") to R.drawable.lc_monitor, listOf("bafer", "oporav", "reaguj", "rezervni") to R.drawable.lc_refresh_cw,  // i18n-ignore
+        listOf("lozink", "ključ") to R.drawable.lc_key_round, listOf("usb", "gdje", "fajl") to R.drawable.lc_folder,  // i18n-ignore
+        listOf("kopij", "sačuvaj", "zamrzn", "backup") to R.drawable.lc_archive, listOf("vrati", "reset", "obriš") to R.drawable.lc_rotate_ccw,  // i18n-ignore
+        listOf("trailer") to R.drawable.lc_film, listOf("epizod", "uvod", "preskoči") to R.drawable.lc_layers,  // i18n-ignore
+        listOf("kanal", "arhiv", "pauza", "premota") to R.drawable.lc_tv, listOf("obavješt", "podsjet") to R.drawable.lc_bell,  // i18n-ignore
+        listOf("mreža", "vpn", "internet") to R.drawable.lc_wifi, listOf("više opcija", "napredno") to R.drawable.lc_more_horizontal,  // i18n-ignore
+        listOf("sat") to R.drawable.lc_clock, listOf("baz", "praćenje") to R.drawable.lc_hard_drive, listOf("nastavi") to R.drawable.lc_play,  // i18n-ignore
+    )
+    fun icon(title: String): Int { val t = title.lowercase(); return ICONS.firstOrNull { (ks, _) -> ks.any { t.contains(it) } }?.second ?: R.drawable.lc_sliders_horizontal }
+    private val DESC = mapOf(
+        "Pozadina" to "Boja pozadine iza svih ekrana: standardna ili tamnija.",
+        "Kontrast teksta" to "Visok kontrast čini tekst svjetlijim i lakšim za čitanje s daljine.",
+        "Animacije" to "Suptilno pomjeranje menija; isključeno je mirnije i štedi slabije uređaje.",
+        "Sat" to "Sat u gornjem desnom uglu ekrana.",
+        "Format sata" to "24-satni ili 12-satni prikaz vremena.",
+        "Datum" to "Datum pored sata u gornjem desnom uglu.",
+        "Izgled titla" to "Kako se titl ističe na slici: sjena, okvir ili tamna pozadina.",
+        "Preskok ◀ ▶" to "Koliko sekundi ◀ i ▶ premotaju film ili epizodu.",
+        "Nastavi gdje si stao" to "Šta se desi kad ponovo otvoriš film ili epizodu koju si počeo gledati.",
+    )
+    fun desc(title: String): String? = DESC[title]?.let { tr(it) }
+}
+
 /** the page's scroll position, kept by the Settings screen outside a page's own redraws */
 val LocalSetScroll = androidx.compose.runtime.compositionLocalOf<androidx.compose.foundation.ScrollState?> { null }
 
@@ -119,14 +151,14 @@ fun SetRow(title: String, sub: String? = null, value: String? = null, arrow: Str
     // Phase A: New Dawn row – no box or border, the pale focus pill over the whole row, readable from the couch
     Focusable(modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = rotRowH()),
         onClick = { SetFocus.last = id; SetFocus.pending = true; onClick() }, onMenu = onLong,
-        onFocus = { SetFocus.last = id; SetInfo.show(null, tr(title), sub?.let { tr(it) }, listOfNotNull(value?.takeIf { it.isNotBlank() && it != "›" && it != "↺" }?.let { tr(it) })) },
+        onFocus = { SetFocus.last = id; SetInfo.show(SetMeta.icon(title), tr(title), sub?.let { tr(it) } ?: SetMeta.desc(title), listOfNotNull(value?.takeIf { it.isNotBlank() && it != "›" && it != "↺" }?.let { tr(it) })) },
         focusRequester = fr, shape = Rnd(3.dp), normal = Color.Transparent, focused = Color.Transparent, focusBorderColor = Color.White, zoom = 1f) { f ->
         Row(Modifier.fillMaxWidth().padding(start = ARC_ROW_START, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             SetName(title, f, Modifier.weight(1f))
         }
     }
     // the value may change while the row is focused (a choice was made): the right panel follows
-    if (SetFocus.last == id) LaunchedEffect(value, sub) { SetInfo.show(null, tr(title), sub?.let { tr(it) }, listOfNotNull(value?.takeIf { it.isNotBlank() && it != "›" && it != "↺" }?.let { tr(it) })) }
+    if (SetFocus.last == id) LaunchedEffect(value, sub) { SetInfo.show(SetMeta.icon(title), tr(title), sub?.let { tr(it) } ?: SetMeta.desc(title), listOfNotNull(value?.takeIf { it.isNotBlank() && it != "›" && it != "↺" }?.let { tr(it) })) }
 }
 
 /** Drop-down: OK opens the list, OK on a choice picks it and closes. */
@@ -187,14 +219,24 @@ fun SetSwitch(title: String, sub: String? = null, on: Boolean, new: Boolean = fa
     val id = "sw:$title"
     val fr = setFocusFr(id)
     var cur by remember(on) { mutableStateOf(on) }
-    fun info(v: Boolean) = SetInfo.show(null, tr(title), sub?.let { tr(it) }, listOf(tr(if (v) "Uključeno" else "Isključeno")))
-    // owner 30.11. (Parental controls video): OK switches only this value — no redraw, no jump, the focus stays on the row
+    fun info(v: Boolean) = SetInfo.show(SetMeta.icon(title), tr(title), sub?.let { tr(it) } ?: SetMeta.desc(title), listOf(tr(if (v) "Uključeno" else "Isključeno")))
+    var ask by remember { mutableStateOf(false) }
+    // owner 30.11.: OK does not switch at once (that confused people) — it opens Uključeno / Isključeno with a ✓ on the current one
     Focusable(modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = rotRowH()),
-        onClick = { SetFocus.last = id; SetFocus.pending = true; cur = !cur; info(cur); onChange(cur) }, onMenu = onLong,
+        onClick = { SetFocus.last = id; ask = true }, onMenu = onLong,
         onFocus = { SetFocus.last = id; info(cur) }, focusRequester = fr,
         shape = Rnd(3.dp), normal = Color.Transparent, focused = Color.Transparent, focusBorderColor = Color.White, zoom = 1f) { f ->
         Row(Modifier.fillMaxWidth().padding(start = ARC_ROW_START, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             SetName(title, f, Modifier.weight(1f))
+        }
+    }
+    if (ask) Popup(title, { ask = false; SetFocus.pending = true; SetFocus.tick++ }) {
+        listOf(true, false).forEach { v ->
+            OptionRow(if (v) "Uključeno" else "Isključeno", if (v == cur) R.drawable.lc_check else null, color = if (v == cur) C.Green else null) {
+                ask = false; SetFocus.pending = true
+                if (v != cur) { cur = v; info(v); onChange(v) }
+                SetFocus.tick++
+            }
         }
     }
 }
@@ -217,13 +259,13 @@ fun SetSlider(title: String, sub: String?, value: Int, min: Int, max: Int, step:
         }
     }
     Focusable(modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = rotRowH()),
-        onClick = { SetFocus.last = id; SliderOpen.id = "sl:$title" }, onFocus = { SetFocus.last = id; SetInfo.show(null, tr(title), sub?.let { tr(it) }, listOf(fmt(cur))) }, focusRequester = fr,
+        onClick = { SetFocus.last = id; SliderOpen.id = "sl:$title" }, onFocus = { SetFocus.last = id; SetInfo.show(SetMeta.icon(title), tr(title), sub?.let { tr(it) } ?: SetMeta.desc(title), listOf(fmt(cur))) }, focusRequester = fr,
         shape = Rnd(3.dp), normal = Color.Transparent, focused = Color.Transparent, focusBorderColor = Color.White, zoom = 1f) { f ->
         Row(Modifier.fillMaxWidth().padding(start = ARC_ROW_START, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             SetName(title, f, Modifier.weight(1f))
         }
     }
-    if (SetFocus.last == id) LaunchedEffect(cur) { SetInfo.show(null, tr(title), sub?.let { tr(it) }, listOf(fmt(cur))) }
+    if (SetFocus.last == id) LaunchedEffect(cur) { SetInfo.show(SetMeta.icon(title), tr(title), sub?.let { tr(it) } ?: SetMeta.desc(title), listOf(fmt(cur))) }
     if (open) Popup(title, { SliderOpen.id = null; SetFocus.tick++ }, width = 520.dp) {
         val pfr = remember { FocusRequester() }
         Focusable(onClick = { SliderOpen.id = null; SetFocus.tick++ }, focusRequester = pfr, shape = Rnd(14.dp), normal = C.Card, focused = C.CardHi, zoom = 1f,

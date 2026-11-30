@@ -606,6 +606,8 @@ fun DiagExportDialog(start: DiagReport.Kind? = null, onDismiss: () -> Unit) {
     fun close() { PhoneLink.stop(session); File(ctx.cacheDir, "diag_export").listFiles()?.forEach { it.delete() }; onDismiss() }
     DisposableEffect(Unit) { onDispose { PhoneLink.stop(session) } }
     val qr = remember(url) { url?.let { PhoneLink.qr(it) }?.asImageBitmap() }
+    // directive S-13.4: after the file was really served to the phone, the green ✓ stays a moment, then Diagnostics comes back
+    LaunchedEffect(done) { if (done) { kotlinx.coroutines.delay(3500); close() } }
     Popup(if (kind == DiagReport.Kind.FULL) "Kompletan dijagnostički izvještaj" else "Izvezi izvještaj", { close() }, width = 720.dp) {
         val k = kind
         when {

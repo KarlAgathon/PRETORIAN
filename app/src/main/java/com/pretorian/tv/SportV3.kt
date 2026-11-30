@@ -515,15 +515,18 @@ fun SportDashboard(nav: Nav) {
         all.map { e -> val m = byId[e.id]; if (m == null || m.start != e.start) e else e.copy(channels = m.channels, ai = m.ai, maybe = m.maybe) }
             .sortedWith(compareBy({ SportPrefs.tier(it) }, { if (it.live) 0 else if (it.state == "pre") 1 else 2 }, { if (it.state == "post") -it.start else it.start }))
     }
+    fun filterFor(c: String): List<SportEvent> = when (c) {
+        "live" -> list.filter { it.live }
+        "bc" -> list.filter { it.live && (it.channels.isNotEmpty() || it.ai.isNotEmpty() || it.maybe.isNotEmpty()) }
+        "soon" -> list.filter { it.state == "pre" }.sortedBy { it.start }
+        "done" -> list.filter { it.state == "post" }
+        "my" -> list.filter { MatchFollow.has(it.id) }
+        else -> list
+    }
+    // owner 30.11.: "Uživo" is never an empty screen — with nothing live now, the next matches are shown under a note
+    val liveEmpty = remember(list, SportCat.cur) { SportCat.cur == "live" && list.isNotEmpty() && list.none { it.live } }
     val shown = remember(list, SportCat.cur, MatchFollow.rev) {
-        when (SportCat.cur) {
-            "live" -> list.filter { it.live }
-            "bc" -> list.filter { it.live && (it.channels.isNotEmpty() || it.ai.isNotEmpty() || it.maybe.isNotEmpty()) }
-            "soon" -> list.filter { it.state == "pre" }.sortedBy { it.start }
-            "done" -> list.filter { it.state == "post" }
-            "my" -> list.filter { MatchFollow.has(it.id) }
-            else -> list
-        }
+        filterFor(SportCat.cur).ifEmpty { if (SportCat.cur == "live") filterFor("soon").take(20) else emptyList() }
     }
     // SPORT MATCH CENTER (owner 30.11.): the category rotor only when needed; two panels — wide match list | info / preview
     var confirmed by remember { mutableStateOf(SportsMemory.evId) }
@@ -548,6 +551,8 @@ fun SportDashboard(nav: Nav) {
     // loaded list really no longer has the match (never while the list is still loading after the player closed)
     if (bcEvent == null && bcFor != null && shown.isNotEmpty() && !loading) { bcFor = null; pv = null; SportMatchMem.bcFor = null; SportMatchMem.pvUrl = null }
     DisposableEffect(Unit) { onDispose { Preview.stop() } }
+    // owner 30.11.: Back in the matches first brings the category rotor back; only the next Back leaves Sport
+    androidx.activity.compose.BackHandler(enabled = bcFor == null && !catOpen) { openCats() }
     androidx.activity.compose.BackHandler(enabled = bcFor != null) { bcFor = null; pv = null; SportMatchMem.bcFor = null; SportMatchMem.pvUrl = null; Preview.stop(); focusMatch() }
 
     Row(Modifier.fillMaxSize()) {
@@ -562,7 +567,9 @@ fun SportDashboard(nav: Nav) {
                     when (ri.id) {
                         "search" -> { SearchSession.reset(); SearchOnly.only = "sport"; SearchScope.cur = "sport"; SearchMem.q = ""; nav.push(Screen.Search) }
                         "set" -> { SettingsNav.section = "sports"; nav.push(Screen.Settings) }
-                        else -> { SportCat.cur = ri.id; bcFor = null; pv = null; Preview.stop(); focusId = null; closeCats() }
+                        // owner 30.11. (bug): an empty category keeps the category rotor open, so the way back is never lost
+                        else -> { SportCat.cur = ri.id; bcFor = null; pv = null; Preview.stop(); focusId = null
+                            if (filterFor(ri.id).isNotEmpty() || (ri.id == "live" && filterFor("soon").isNotEmpty())) closeCats() }
                     }
                 },
                 // RIGHT goes back to the matches without changing the category merely because it was highlighted
@@ -574,7 +581,8 @@ fun SportDashboard(nav: Nav) {
             // LEFT: Matches / category, wide readable rows
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 T(tr("Utakmice"), 30.sp, Color.White, FontWeight.Bold)
-                T(tr(when (SportCat.cur) { "my" -> "Moja lista"; "live" -> "Uživo"; "bc" -> "Prenosi uživo"; "soon" -> "Predstojeće"; "done" -> "Završeno"; else -> "Sve" }), 20.sp, Color(0xFFC9D1DD))
+                T(if (liveEmpty) tr("Trenutno nema utakmica uživo") + " · " + tr("Predstojeće")
+                    else tr(when (SportCat.cur) { "my" -> "Moja lista"; "live" -> "Uživo"; "bc" -> "Prenosi uživo"; "soon" -> "Predstojeće"; "done" -> "Završeno"; else -> "Sve" }), 20.sp, Color(0xFFC9D1DD))
                 Spacer(Modifier.height(12.dp))
                 when {
                     sports.isEmpty() -> Message("Nijedan sport nije izabran", "Izaberi sportove u Postavke › Sport")

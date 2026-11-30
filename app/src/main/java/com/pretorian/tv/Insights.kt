@@ -255,174 +255,100 @@ fun DiagnosticsV2() {
             testing = false
         }
     }
-    LaunchedEffect(Unit) {
-        Stats.saveIfDirty()
-        cacheMb = withContext(Dispatchers.IO) { ctx.cacheDir.walkTopDown().filter { it.isFile }.sumOf { it.length() } / 1_048_576 }
-        val p = Store.active(ctx)
-        if (p != null) {
-            val t0 = System.currentTimeMillis()
-            serverOk = withContext(Dispatchers.IO) { try { Repo.test(p); true } catch (e: Exception) { false } }
-            server = System.currentTimeMillis() - t0
-        }
-        runSpeed(!vpn)
-    }
-    val periods = listOf("Danas", "7 dana", "Mjesec", "Godina")
-    val pw = listOf("danas", "7 dana", "ovaj mjesec", "ova godina")[period]
-    // the counters change every minute: the page is redrawn in place (not rebuilt), so the focus stays where you are
+    // directive S-13 / owner 30.11.: Diagnostics is the shared rotor — names on the arc, each entry's real data on the right.
+    // Opening the page runs nothing heavy (no provider request, no speed test, no report); everything happens only on OK.
+    LaunchedEffect(Unit) { Stats.saveIfDirty() }
     @Suppress("UNUSED_VARIABLE") val statsTick = Stats.rev
-    key(rev) {
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-        androidx.compose.runtime.CompositionLocalProvider(LocalCardW provides maxWidth) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                T("Dijagnostika", 23.sp, C.Text, FontWeight.Bold, modifier = Modifier.weight(1f))
-                periods.forEachIndexed { i, l ->
-                    val sel = i == period
-                    Focusable(onClick = { period = i }, shape = Pill, normal = if (sel) Color.White else C.Card, focused = if (sel) Color.White else C.CardHi, zoom = 1.05f,
-                        modifier = Modifier.height(32.dp)) { _ ->
-                        T(l, 13.sp, if (sel) Color.Black else C.Soft, FontWeight.Bold, modifier = Modifier.align(Alignment.Center).padding(horizontal = 14.dp))
-                    }
-                }
-                SmallBtn(tr("↺ Resetuj sve")) { confirmAll = true }
+    @Suppress("UNUSED_VARIABLE") val idRev = DeviceIdentity.rev
+    @Suppress("UNUSED_VARIABLE") val slRev = StreamLog.rev
+    var menu by remember { mutableStateOf<String?>(null) }
+    val crash = remember(rev) { java.io.File(ctx.filesDir, "last_crash.txt").takeIf { it.exists() } }
+    val crashDays = crash?.let { ((System.currentTimeMillis() - it.lastModified()) / 86_400_000L).toInt() }
+    val stable = crashDays == null || crashDays >= 7
+    val ev = StreamLog.events()
+    val now = System.currentTimeMillis()
+    val day = 86_400_000L
+    fun cnt(ms: Long, k: String) = ev.count { it.kind == k && now - it.t < ms }
+    val items = listOf(
+        RotorItem("id", tr("ID uređaja"), R.drawable.lc_hash),
+        RotorItem("name", tr("Naziv uređaja"), R.drawable.lc_pencil),
+        RotorItem("ver", tr("Verzija"), R.drawable.lc_info),
+        RotorItem("crash", tr("Lokalno bilježenje padova"), R.drawable.lc_file_text),
+        RotorItem("full", tr("Kreiraj kompletan izvještaj"), R.drawable.lc_upload, chevron = true),  // i18n-ignore
+        RotorItem("other", tr("Ostali izvozi"), R.drawable.lc_download, chevron = true),
+        RotorItem("stab", tr("Stabilnost"), R.drawable.lc_shield_check, chevron = true),
+        RotorItem("stream", tr("Zapis streama"), R.drawable.lc_tv, chevron = true),
+        RotorItem("reset", tr("Resetuj sve brojače"), R.drawable.lc_rotate_ccw),  // i18n-ignore
+    )
+    Rotor(items, DiagMem.sel ?: DIAG_FULL, onSelect = { DiagMem.sel = it.id }, rowsWidth = .40f, title = tr("Dijagnostika"),  // i18n-ignore
+        onActivate = { ri ->
+            when (ri.id) {
+                "name" -> renameDevice = true
+                DIAG_FULL -> fullExport = true
+                "other" -> reportExport = true
+                "stab", "stream" -> menu = ri.id
+                "reset" -> confirmAll = true  // i18n-ignore
             }
-            // 3.0.0.1: who this box is, then the one main action — everything stays on the box until you download it
-            @Suppress("UNUSED_VARIABLE") val idRev = DeviceIdentity.rev
-            SetRow("ID uređaja", null, DeviceIdentity.short()) {}
-            SetRow("Naziv uređaja", "OK mijenja naziv · ID ostaje isti", DeviceIdentity.display(maxCp = 32).let { if (it.isBlank()) tr("nije postavljen") else "" + '\u2068' + it + '\u2069' }) { renameDevice = true }  // i18n-ignore
-            SetRow("Verzija", null, BuildConfig.VERSION_NAME) {}
-            SetRow("Lokalno bilježenje padova", "padovi i zamrzavanja ostaju samo na ovom uređaju", tr("Aktivno")) {}
-            SetRow("Kreiraj kompletan izvještaj", "Napravi kompletan dijagnostički izvještaj", arrow = "›") { fullExport = true }
-            SetRow("Ostali izvozi", "zadnji pad (TXT) · obriši izvještaje", arrow = "›") { reportExport = true }
-            val tv = Stats.sum("tv", period); val ser = Stats.sum("ser", period); val mov = Stats.sum("mov", period)
-            val total = tv + ser + mov
-            // ---- watched (two columns wide) and uptime
-            // every card full width, one under the other, so all the text can be read
-            // Diagnostics shows only what tells what went wrong (approved): stability and the stream log; device facts live in About
-            if (!DIAG_SIMPLE) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                InfoCard("Gledano", fmtDur(total), trf("ukupno · %s", tr(pw)), R.drawable.lc_play, Silver.TextSoft, Modifier.fillMaxWidth(),
-                    action = { SmallBtn(tr("↺ Reset")) { Stats.reset(listOf("tv", "ser", "mov", "eps", "films", "sea", "ch")); rev++ } }) {
-                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(36.dp)) {
-                        listOf(Stats.sum("eps", period).toString() to "epizoda", Stats.seasons(period).toString() to "sezona",
-                            Stats.sum("films", period).toString() to "filmova", fmtDur(tv) to "TV kanali").forEach { (v, l) ->
-                            Column { T(v, 16.sp, C.Text, FontWeight.ExtraBold); T(l, 11.sp, C.Muted) }
+        }) { ri ->
+        when (ri.id) {
+            "id" -> RotorInfo(ri.icon, ri.label, tr("Stalna oznaka ovog uređaja u izvještajima. Ne mijenja se pri ažuriranju ni resetu postavki i ne može se urediti.")) {
+                ChosenList(listOf(DeviceIdentity.short())) }
+            "name" -> RotorInfo(ri.icon, ri.label, tr("Ime po kojem prepoznaješ ovaj uređaj u izvještajima. OK mijenja naziv · ID ostaje isti."), tr("OK · Promijeni")) {
+                ChosenList(listOf(DeviceIdentity.display(maxCp = 32).ifBlank { tr("nije postavljen") })) }
+            "ver" -> RotorInfo(ri.icon, ri.label, tr("Instalirana verzija aplikacije.")) { ChosenList(listOf(BuildConfig.VERSION_NAME)) }
+            "crash" -> RotorInfo(ri.icon, ri.label, tr("Padovi i zamrzavanja ostaju samo na ovom uređaju; ništa se ne šalje samo od sebe.")) {
+                ChosenList(listOf(tr("Aktivno"), tr("Izvještaj o grešci") + ": " + tr(if (crash == null) "nema" else "postoji"))) }
+            DIAG_FULL -> RotorInfo(ri.icon, ri.label, tr("Jedan OK: napravi kompletan dijagnostički izvještaj i prikaže QR kod da ga preuzmeš na telefon (samo u kućnoj mreži)."), tr("OK · Kreiraj"))
+            "other" -> RotorInfo(ri.icon, ri.label, tr("Zadnji pad kao TXT i brisanje starih izvještaja."), tr("OK · Otvori"))
+            "stab" -> RotorInfo(ri.icon, ri.label,
+                tr(if (stable) "Ocjena se odnosi samo na padove aplikacije: zadnjih 7 dana nije bilo pada." else "Ocjena se odnosi samo na padove aplikacije: u zadnjih 7 dana bilo je pada.") + " " +
+                    tr("Zastoji slike su u Zapisu streama."), tr("OK · Detalji i reset")) {
+                androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    T(tr(if (stable) "Odlično" else "Bilo je rušenja"), 26.sp, if (stable) C.Green else C.Amber, FontWeight.Bold)
+                    DiagKv(tr("Bez rušenja"), if (crashDays == null) tr("bez rušenja") else trf("bez rušenja %s dana", crashDays))
+                    DiagKv(tr("Izvještaj o grešci"), tr(if (crash == null) "nema" else "postoji"))
+                    DiagKv(tr("Automatski oporavak"), tr(if (Recover.on) "uključen" else "isključen"))
+                }
+            }
+            "stream" -> RotorInfo(ri.icon, ri.label, tr("Zastoji slike na kanalima i filmovima i da li ih je aplikacija sama popravila (nije isto što i pad aplikacije)."), tr("OK · Prikaži sve")) {
+                val fz = ev.count { it.kind == "freeze" }; val ok = ev.count { it.kind == "ok" }.coerceAtMost(fz)
+                androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                        listOf(tr("Danas") to cnt(day, "freeze"), tr("7 dana") to cnt(7 * day, "freeze"), tr("30 dana") to cnt(30 * day, "freeze")).forEach { (k, v) ->
+                            androidx.compose.foundation.layout.Column { T(k, 13.sp, Rot.Soft); T(v.toString(), 26.sp, Rot.Text, FontWeight.Bold) }
                         }
                     }
-                    if (total > 0) Row(Modifier.fillMaxWidth().padding(top = 8.dp).height(6.dp).clip(Pill)) {
-                        listOf(tv to Silver.TextSoft, ser to Silver.TextSoft, mov to Color(0xFFF59E0B)).filter { it.first > 0 }.forEach { (v, c) ->
-                            Box(Modifier.weight(v.toFloat()).fillMaxHeight().background(c))
+                    DiagKv(tr("Proradilo samo"), trf("%s od %s", ok, fz))
+                    DiagKv(tr("Nije proradilo"), (fz - ok).coerceAtLeast(0).toString())
+                    val top = ev.filter { it.kind == "freeze" }.groupingBy { it.ch }.eachCount().entries.sortedByDescending { it.value }.take(3)
+                    val mx = top.firstOrNull()?.value ?: 1
+                    if (top.isNotEmpty()) T(tr("Kanali koji najčešće zastaju"), 13.sp, Rot.Soft, FontWeight.SemiBold)
+                    top.forEach { (ch, n) ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            T(ch, 14.sp, Rot.Text, maxLines = 1, modifier = Modifier.weight(1f))
+                            Box(Modifier.width(120.dp).height(6.dp).clip(Pill).background(Color(0x33FFFFFF))) {
+                                Box(Modifier.fillMaxWidth(n.toFloat() / mx).fillMaxHeight().background(Color(0xFF5EEAD4)))
+                            }
+                            T(n.toString(), 14.sp, Rot.Text, FontWeight.Bold)
                         }
                     }
-                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        fun pct(v: Long) = if (total > 0) (v * 100 / total).toString() + " %" else "0 %"
-                        T("● TV " + pct(tv), 11.sp, Silver.TextSoft); T("● " + tr("Serije") + " " + pct(ser), 11.sp, Silver.TextSoft)
-                        T("● " + tr("Filmovi") + " " + pct(mov), 11.sp, Color(0xFFF59E0B))
-                        Spacer(Modifier.weight(1f))
-                        Stats.topChannel(period)?.let { T(tr("Najviše") + ": " + it, 11.sp, C.Text, FontWeight.Bold) }
-                    }
-                }
-                InfoCard("Uptime", fmtDur(System.currentTimeMillis() - Stats.appStart), tr("od zadnjeg pokretanja"), R.drawable.lc_clock, Color(0xFF22C55E),
-                    Modifier.fillMaxWidth(), action = { SmallBtn(tr("↺ Reset")) { Stats.reset(listOf("up")); rev++ } },
-                    stats = Prefs.str("crash_times").split(',').count { it.isNotBlank() }.let { crashes ->
-                        listOf(Triple("Ukupno", fmtDur(Stats.totalUptime()), null), Triple("Rušenja (10 min)", crashes.toString(), if (crashes == 0) C.Green else C.Danger)) })
-            }
-            val bTv = Stats.sum("b_tv", period); val bSer = Stats.sum("b_ser", period); val bMov = Stats.sum("b_mov", period)
-            val updW = Stats.sum("upd", 1); val updM = Stats.sum("upd", 2); val updY = Stats.sum("upd", 3)
-            val recs = Stats.sum("rec", period)
-            val stall = Stats.sum("stall", period)
-            CardGrid(1, listOf<@Composable (Modifier) -> Unit>(
-                { m ->
-                    // today on the left (with TV / Series / Movies under it), the total since the last Reset on the right
-                    val dTv = Stats.sum("b_tv", 0); val dSer = Stats.sum("b_ser", 0); val dMov = Stats.sum("b_mov", 0)
-                    val aTv = Stats.sumAll("b_tv"); val aSer = Stats.sumAll("b_ser"); val aMov = Stats.sumAll("b_mov")
-                    val since = Prefs.long("b_reset_at", 0L)
-                    InfoCard("Potrošeno", tr("Danas") + " " + fmtGb(dTv + dSer + dMov), "TV " + fmtGb(dTv) + " · " + tr("Serije") + " " + fmtGb(dSer) + " · " + tr("Filmovi") + " " + fmtGb(dMov),  // i18n-ignore
-                        R.drawable.lc_download, Color(0xFFF59E0B), m,
-                        action = { SmallBtn(tr("↺ Reset")) { Stats.reset(listOf("b_tv", "b_ser", "b_mov")); Prefs.put("b_reset_at", System.currentTimeMillis()); rev++ } },
-                        stats = listOf(Triple(if (since > 0) trf("Ukupno od %s", SimpleDateFormat("dd.MM. HH:mm", Locale.US).format(Date(since))) else tr("Ukupno od reseta"), fmtGb(aTv + aSer + aMov), C.Amber),  // i18n-ignore
-                            Triple("TV", fmtGb(aTv), null), Triple("Serije", fmtGb(aSer), null), Triple("Filmovi", fmtGb(aMov), null)))
-                },
-                { m -> InfoCard("Brzina interneta", if (vpn) tr("VPN je uključen") else tr("bez VPN-a"), null, R.drawable.lc_gauge2, Silver.TextSoft, m) {
-                    // two rows, each with its own test: the VPN row only measures while a VPN is on
-                    val norm = Prefs.str("speed_norm"); val vp = Prefs.str("speed_vpn")
-                    run {
-                    val two = LocalCardW.current >= 760.dp
-                    val content: @Composable (Modifier) -> Unit = { rm ->
-                    Box(rm) { SpeedRow("Normalna brzina", if (testing && testingNorm) tr("Mjerim…") else norm.ifBlank { "—" },
-                        if (bypassErr) tr("Tvoj VPN ne pušta mjerenje mimo njega · ugasi VPN na tren za novo mjerenje")
-                        else (Prefs.str("speed_norm_at").ifBlank { null }?.let { tr("izmjereno") + " " + it + if (vpn) " · " + tr("mimo VPN-a") else "" } ?: ""),
-                        enabled = !testing) { runSpeed(true) } }
-                    Box(rm) { SpeedRow("VPN brzina", if (!vpn) tr("VPN nije aktivan") else if (testing && !testingNorm) tr("Mjerim…") else vp.ifBlank { "—" },
-                        if (!vpn) tr("uključi VPN na boxu pa testiraj") else (Prefs.str("speed_vpn_at").ifBlank { null }?.let { tr("izmjereno") + " " + it } ?: ""),
-                        enabled = vpn && !testing, dim = !vpn) { runSpeed(false) } }
-                    }
-                    if (two) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { content(Modifier.weight(1f)) } else Column { content(Modifier.fillMaxWidth()) }
-                    }
-                } },
-                { m -> InfoCard("Ažuriranja", trf("%s ovaj mjesec", updM), null, R.drawable.lc_refresh_cw, Silver.TextSoft, m,
-                    action = { SmallBtn(tr("↺ Reset")) { Stats.reset(listOf("upd")); rev++ } },
-                    stats = listOf(Triple("Sedmica", updW.toString(), null), Triple("Godina", updY.toString(), null),
-                        Triple("Zadnje", BuildInfo.VERSION + " · " + SimpleDateFormat("dd.MM.yy", Locale.US).format(Date(Prefs.long("stats_upd_at", System.currentTimeMillis()))), null))) },  // i18n-ignore
-                { m -> InfoCard("Server providera", when (serverOk) { true -> tr("Radi"); false -> tr("Ne odgovara"); null -> tr("Provjeravam…") },
-                    listOfNotNull(Store.active(ctx)?.name, server?.takeIf { serverOk == true }?.let { trf("odziv %s ms", it) }).joinToString(" · "),
-                    R.drawable.lc_server, Color(0xFFEF4444), m, titleColor = if (serverOk == true) C.Green else if (serverOk == false) C.Danger else C.Text,
-                    action = { SmallBtn(tr("↺ Reset")) { Stats.reset(listOf("rec", "stall")); rev++ } },
-                    stats = listOf(Triple("Prekidi streama", recs.toString(), null),
-                        Triple("Baferovanje", if (total > 0) String.format(Locale.US, "%.1f %%", stall * 100.0 / total) else "0 %", null))) },  // i18n-ignore
-                { m -> InfoCard("Keš i memorija", if (cacheMb < 0) "…" else "$cacheMb MB", tr("slike, EPG, liste"), R.drawable.lc_hard_drive, C.Muted, m,
-                    action = { SmallBtn(tr("✕ Očisti")) {
-                        scope.launch(Dispatchers.IO) { ctx.cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
-                        cacheMb = 0; Toast.makeText(ctx, tr("Keš je očišćen"), Toast.LENGTH_SHORT).show()
-                    } }, stats = Runtime.getRuntime().let { rt -> listOf(Triple("RAM aplikacije", ((rt.totalMemory() - rt.freeMemory()) / 1_048_576).toString() + " MB", null),  // i18n-ignore
-                        Triple("Način rada", if (Perf.lite) "Lite" else "Full", null)) }) },  // i18n-ignore
-                { m ->
-                    val crash = remember { java.io.File(ctx.filesDir, "last_crash.txt").takeIf { it.exists() } }
-                    val days = crash?.let { ((System.currentTimeMillis() - it.lastModified()) / 86_400_000L).toInt() }
-                    InfoCard("Stabilnost", if (days == null || days >= 7) tr("Odlično") else tr("Bilo je rušenja"),
-                        if (days == null) tr("bez rušenja") else trf("bez rušenja %s dana", days), R.drawable.lc_shield_check, Silver.TextSoft, m,
-                        titleColor = if (days == null || days >= 7) C.Green else C.Amber,
-                        action = { SmallBtn(tr("↺ Reset")) { crash?.delete(); Prefs.put("crash_times", ""); rev++ } },
-                        stats = listOf(Triple("Izvještaj o grešci", tr(if (crash == null) "nema" else "postoji"), null),
-                            Triple("Automatski oporavak", tr(if (Recover.on) "uključen" else "isključen"), if (Recover.on) C.Green else C.Muted)))
-                },
-            ).let { if (DIAG_SIMPLE) it.takeLast(1) else it })
-            // every step of the last updates, with the time: shows exactly where an update stops
-            if (!DIAG_SIMPLE) key(UpdLog.rev) {
-                val log = UpdLog.lines()
-                InfoCard("Zapis ažuriranja", log.lastOrNull()?.substringAfter("  ") ?: tr("Još nema zapisa"), log.lastOrNull()?.substringBefore("  "),
-                    R.drawable.lc_file_text, Silver.TextSoft, Modifier.fillMaxWidth(),
-                    action = { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SmallBtn(tr("Prikaži sve")) { logAll = true }
-                        SmallBtn(tr("Izvezi")) { logExport = true }
-                        SmallBtn(tr("Obriši")) { UpdLog.clear() }
-                    } }) {
-                    log.takeLast(8).reversed().drop(1).forEach { T(it, 11.sp, C.Muted) }  // i18n-ignore
                 }
             }
-            // how often channels froze, whether the app had to step in, and on which channels
-            key(StreamLog.rev) {
-                val ev = StreamLog.events()
-                val now = System.currentTimeMillis()
-                fun cnt(ms: Long, k: String) = ev.count { it.kind == k && now - it.t < ms }
-                val day = 86_400_000L
-                InfoCard("Zapis streama", trf("%s zastoja danas", cnt(day, "freeze")), trf("7 dana: %s · 30 dana: %s", cnt(7 * day, "freeze"), cnt(30 * day, "freeze")),
-                    R.drawable.lc_tv, Color(0xFFEF4444), Modifier.fillMaxWidth(),
-                    action = { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SmallBtn(tr("Prikaži sve")) { streamAll = true }
-                        SmallBtn(tr("Obriši zapis")) { StreamLog.clear() }
-                    } }) {
-                    val fz = ev.count { it.kind == "freeze" }; val ok = ev.count { it.kind == "ok" }
-                    KV(tr("Aplikacija reagovala"), trf("%s puta", ev.count { it.kind == "try" }))
-                    KV(tr("Proradilo samo"), trf("%s od %s", ok.coerceAtMost(fz), fz), C.Green)
-                    KV(tr("Nije proradilo"), (fz - ok).coerceAtLeast(0).toString(), if (fz - ok > 0) C.Danger else C.Muted)
-                    val top = ev.filter { it.kind == "freeze" }.groupingBy { it.ch }.eachCount().entries.sortedByDescending { it.value }.take(5)
-                    if (top.isNotEmpty()) { T("Kanali koji najčešće zastaju", 12.sp, C.Soft, FontWeight.SemiBold); top.forEach { (ch, n) -> KV(ch, trf("%s×", n)) } }
-                    SetDrop("Briši samo", "da zapis ne puni memoriju", StreamLog.CLEAR, StreamLog.clearMode) { Prefs.put("stream_clear", it.toLong()); StreamLog.rev++ }
-                }
-            }
-        }
-        }
+            else -> RotorInfo(ri.icon, ri.label, tr("Vraća brojače dijagnostike na nulu (pita prije)."), tr("OK · Resetuj"))
         }
     }
+    when (menu) {
+        "stab" -> Popup(tr("Stabilnost"), { menu = null }) {
+            OptionRow("Resetuj", R.drawable.lc_rotate_ccw, color = C.Danger) { crash?.delete(); Prefs.put("crash_times", ""); menu = null; rev++ }
+            OptionRow("Odustani", R.drawable.lc_x) { menu = null }
+        }
+        "stream" -> Popup(tr("Zapis streama"), { menu = null }) {
+            OptionRow("Prikaži sve", R.drawable.lc_list) { menu = null; streamAll = true }
+            OptionRow("Obriši zapis", R.drawable.lc_trash_2, color = C.Danger) { StreamLog.clear(); menu = null }
+            SetDrop("Briši samo", "da zapis ne puni memoriju", StreamLog.CLEAR, StreamLog.clearMode) { Prefs.put("stream_clear", it.toLong()); StreamLog.rev++ }
+        }
+    }
+    @Suppress("UNUSED_VARIABLE") val unused = listOf(period, speed, testing, server, serverOk, cacheMb, logAll, logExport, testingNorm, bypassErr, vpn)
     if (streamAll) Popup("Zapis streama", { streamAll = false }, width = 820.dp) {
         val l = StreamLog.lines()
         if (l.isEmpty()) T("Još nema zapisa.", 14.sp, C.Muted)
@@ -448,6 +374,14 @@ fun DiagnosticsV2() {
         OptionRow("Da, resetuj sve", R.drawable.lc_trash_2, color = C.Danger) { Stats.resetAll(); confirmAll = false; rev++ }
         OptionRow("Ne", R.drawable.lc_x) { confirmAll = false }
     }
+}
+
+object DiagMem { var sel: String? = null }
+private const val DIAG_FULL = "full"  // i18n-ignore
+
+@Composable
+private fun DiagKv(k: String, v: String) = Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    T(k, 15.sp, Rot.Soft, modifier = Modifier.width(190.dp), maxLines = 1); T(v, 15.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)
 }
 
 /** Network bits: VPN on or off, a short speed test. */

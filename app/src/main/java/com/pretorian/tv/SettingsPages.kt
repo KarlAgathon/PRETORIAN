@@ -87,8 +87,8 @@ internal fun LanguageV2() {
                 androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(flag), null,
                     Modifier.size(d * 1.2f, d * .8f).clip(Rnd(3.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop) } }
             val items = Langs.APP.map { l -> RotorItem("lang:" + l.code, l.native, lead = flagLead(l.flag), check = l.code == Look.code) } +
-                RotorItem("meta", tr("Opisi filmova i serija"), value = metaNames[metaOpts.indexOf(Prefs.metaLang).coerceAtLeast(0)], chevron = true) +
-                RotorItem("auto", tr("Automatski prevedi opise"), check = AutoTranslate.on)
+                RotorItem("meta", tr("Opisi filmova i serija"), R.drawable.lc_file_text, chevron = true) +
+                RotorItem("auto", tr("Automatski prevedi opise"), R.drawable.lc_sparkles)
             Rotor(items, LangMem.sel ?: ("lang:" + Look.code), onSelect = { LangMem.sel = it.id }, title = tr("Jezik"), rowsWidth = .44f,
                 onActivate = { ri ->
                     when {
@@ -99,15 +99,46 @@ internal fun LanguageV2() {
                 },
             ) { ri ->
                 val l = Langs.APP.firstOrNull { "lang:" + it.code == ri.id }
-                if (l != null) RotorInfo(R.drawable.lc_globe, l.native, Langs.label(l.code),
-                    if (l.code == Look.code) tr("Aktivan jezik") else tr("OK aktivira"))
-                else RotorInfo(R.drawable.lc_globe, ri.label, ri.value)
+                // owner 30.11. (S-09): the big flag, the native name, a sentence in THAT language, and the real active state
+                if (l != null) Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 24.dp), verticalArrangement = Arrangement.Center) {
+                    Flag(l.flag, 140)
+                    Spacer(Modifier.height(18.dp))
+                    T(l.native, 34.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)
+                    T(Langs.label(l.code), 17.sp, Rot.Soft, maxLines = 1)
+                    Spacer(Modifier.height(12.dp))
+                    val act = l.code == Look.code
+                    T(LANG_SAY[l.code]?.let { if (act) it.first else it.second } ?: "", 18.sp, Rot.Text, maxLines = 3)
+                    Spacer(Modifier.height(18.dp))
+                    if (act) Row(Modifier.border(1.5.dp, C.Green, Rnd(6.dp)).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Ico(R.drawable.lc_check, 20.dp, C.Green); Spacer(Modifier.width(10.dp)); T(tr("Aktivan jezik"), 17.sp, C.Green, FontWeight.SemiBold)
+                    } else T(tr("OK aktivira"), 14.sp, Rot.Soft)
+                }
+                else if (ri.id == "meta") RotorInfo(R.drawable.lc_languages, ri.label, tr("Jezik naslova i opisa filmova i serija."), tr("OK · Otvori")) {
+                    ChosenList(listOf(metaNames[metaOpts.indexOf(Prefs.metaLang).coerceAtLeast(0)])) }
+                else RotorInfo(R.drawable.lc_sparkles, ri.label, tr("Opisi kojih nema na tvom jeziku prevode se automatski."), tr("OK · Uključi / isključi")) {
+                    ChosenList(listOf(tr(if (AutoTranslate.on) "Uključeno" else "Isključeno"))) }
             }
         }
     }
 }
 
 object LangMem { var sel: String? = null }
+
+/** owner 30.11.: each app language says, in itself, that it is the active one — or how to choose it */
+private val LANG_SAY: Map<String, Pair<String, String>> = mapOf(
+    "bs" to Pair("Ovo je trenutno odabrani jezik.", "Pritisni OK da izabereš ovaj jezik."),  // i18n-ignore
+    "hr" to Pair("Ovo je trenutačno odabrani jezik.", "Pritisni OK za odabir ovog jezika."),  // i18n-ignore
+    "sr" to Pair("Ово је тренутно изабрани језик.", "Притисни ОК да изабереш овај језик."),  // i18n-ignore
+    "sr-Latn" to Pair("Ovo je trenutno izabrani jezik.", "Pritisni OK da izabereš ovaj jezik."),  // i18n-ignore
+    "en" to Pair("This is the currently selected language.", "Press OK to select this language."),  // i18n-ignore
+    "de" to Pair("Dies ist die aktuell ausgewählte Sprache.", "Drücke OK, um diese Sprache zu wählen."),  // i18n-ignore
+    "tr" to Pair("Şu anda seçili dil budur.", "Bu dili seçmek için OK'e bas."),  // i18n-ignore
+    "it" to Pair("Questa è la lingua attualmente selezionata.", "Premi OK per scegliere questa lingua."),  // i18n-ignore
+    "bg" to Pair("Това е текущо избраният език.", "Натисни OK, за да избереш този език."),  // i18n-ignore
+    "ro" to Pair("Aceasta este limba selectată acum.", "Apasă OK pentru a alege această limbă."),  // i18n-ignore
+    "ar" to Pair("هذه هي اللغة المختارة حاليًا.", "اضغط OK لاختيار هذه اللغة."),  // i18n-ignore
+    "ru" to Pair("Это текущий выбранный язык.", "Нажми OK, чтобы выбрать этот язык."),  // i18n-ignore
+)
 
 /* ---------------------------------------------------------------- Izgled */
 
@@ -234,7 +265,7 @@ internal fun PlayerMoreV2() {
             SetDrop("File manager", "za titlove i backup s USB-a", fm.map { it.second }, fm.indexOfFirst { it.first == FileAccess.app }.coerceAtLeast(0)) { FileAccess.app = fm[it].first; rev++ }
             when (langEdit) {
                 "sub" -> LangOrderPicker("Jezici titla", Prefs.subLangs.split(',').filter { it.isNotBlank() }, onDismiss = { langEdit = null; SetFocus.tick++ }) { Prefs.subLangs = it.joinToString(","); langEdit = null; rev++ }
-                "audio" -> LangOrderPicker("Jezici zvuka", Prefs.audioLangs.split(',').filter { it.isNotBlank() }, onDismiss = { langEdit = null; SetFocus.tick++ }) { Prefs.audioLangs = it.joinToString(","); langEdit = null; rev++ }
+                "audio" -> LangOrderPicker("Jezici zvuka", (if (Prefs.bool("audio_default")) emptyList() else Prefs.audioLangs.split(',').filter { it.isNotBlank() }), single = true, onDismiss = { langEdit = null; SetFocus.tick++ }) { Prefs.put("audio_default", false); Prefs.audioLangs = it.take(1).joinToString(","); langEdit = null; rev++ }
             }
         }
     }

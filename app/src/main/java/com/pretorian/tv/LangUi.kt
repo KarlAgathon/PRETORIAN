@@ -52,22 +52,51 @@ private fun LangRow(l: Lang?, title: String, sub: String?, badge: String?, selec
     }
 }
 
-/** Pick several languages in order: the first one clicked is the most wanted. */
+/** owner 30.11. (directive S-08): the display order of language lists — English, Bosnian, German, Croatian, Serbian (both scripts), then the rest */
+fun langDisplayOrder(langs: List<Lang>): List<Lang> {
+    val top = listOf("en", "bs", "de", "hr")
+    return langs.sortedWith(compareBy({ l -> top.indexOf(l.code).let { if (it >= 0) it else if (l.code.startsWith("sr")) 4 else 5 } }, { l -> if (l.code.startsWith("sr")) l.code.length else 0 }))
+}
+
+/** Pick languages on the rotor (owner 30.11.): flag + name on the arc, the language, its state and its place on the right.
+ *  [single]: exactly one language (audio default) — OK chooses it, never none or several. Back keeps what was clicked. */
 @Composable
-fun LangOrderPicker(title: String, current: List<String>, langs: List<Lang> = Langs.MEDIA, onDismiss: () -> Unit, onSave: (List<String>) -> Unit) {
-    val chosen = remember { mutableStateListOf<String>().also { it.addAll(current) } }
-    val first = remember { FocusRequester() }
-    // leaving with Back keeps what you clicked (it used to be lost unless you pressed "Done")
+fun LangOrderPicker(title: String, current: List<String>, langs: List<Lang> = Langs.MEDIA, single: Boolean = false, onDismiss: () -> Unit, onSave: (List<String>) -> Unit) {
+    val chosen = remember { mutableStateListOf<String>().also { it.addAll(if (single) current.take(1).ifEmpty { listOf("en") } else current) } }
     val leave = { if (chosen.isNotEmpty() && chosen.toList() != current) onSave(chosen.toList()) else onDismiss() }
-    Popup(title, leave, width = 600.dp) {
-        T("Klikni jezike redom: prvi je najvažniji.", 13.sp, C.Muted, maxLines = 2)
-        Button("Gotovo", R.drawable.lc_check, primary = true, focusRequester = first) { onSave(chosen.toList()) }
-        langs.forEach { l ->
-            val pos = chosen.indexOf(l.code)
-            LangRow(l, l.native, Langs.label(l.code), if (pos >= 0) "${pos + 1}" else null, pos >= 0, null) {
-                if (pos >= 0) chosen.remove(l.code) else chosen.add(l.code)
+    val ordered = remember(langs) { langDisplayOrder(langs) }
+    val items = ordered.map { l ->
+        RotorItem("l:" + l.code, l.native, lead = { d -> Flag(l.flag, (d.value * 1.1f).toInt()) }, check = if (l.code in chosen) true else null)
+    } + RotorItem(LANG_DONE, tr("Gotovo"), R.drawable.lc_check)
+    RotorSheet(leave) {
+        Rotor(items, items.firstOrNull { it.check == true }?.id ?: items.first().id, onSelect = {}, rowsWidth = .36f, title = tr(title),
+            onActivate = { ri ->
+                if (ri.id == LANG_DONE) { if (chosen.isNotEmpty()) onSave(chosen.toList()) else onDismiss(); return@Rotor }
+                val c = ri.id.removePrefix("l:")
+                if (single) { chosen.clear(); chosen.add(c) }
+                else if (c in chosen) chosen.remove(c) else chosen.add(c)
+            }) { ri ->
+            if (ri.id == LANG_DONE) RotorInfo(R.drawable.lc_check, ri.label, tr("Sprema izbor i vraća nazad (Nazad također sprema)."))
+            else {
+                val l = ordered.first { "l:" + it.code == ri.id }
+                val pos = chosen.indexOf(l.code)
+                Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 24.dp), verticalArrangement = Arrangement.Center) {
+                    Flag(l.flag, 120)
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
+                    T(l.native, 30.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)
+                    T(Langs.label(l.code), 17.sp, Rot.Soft, maxLines = 1)
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
+                    T(tr(if (single) "Zadani jezik zvuka. Ako ga film ili kanal nema, svira zvuk providera." else "Titlovi na ovom jeziku se biraju sami, prvi izabrani ima prednost."), 16.sp, Rot.Soft, maxLines = 3)
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
+                    ChosenList(listOf(when {
+                        pos < 0 -> tr("Nije izabran") + " · " + tr("OK · Izaberi")
+                        single -> "✓ " + tr("Izabran")  // i18n-ignore
+                        else -> "✓ " + trf("Izabran · %s. po redu", pos + 1)  // i18n-ignore
+                    }))
+                }
             }
         }
     }
-    LaunchedEffect(Unit) { first.tryFocus() }
 }
+
+private const val LANG_DONE = "done"  // i18n-ignore

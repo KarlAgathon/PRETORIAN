@@ -1,3 +1,10 @@
+Media Center 3.0.1.8 Stable – the owner's list of 30.11. (part 3) (nothing removed, no data reset)
+- Settings switches: OK no longer flips a switch at once — it opens On / Off with a ✓ on the current one; every settings row shows an icon, a short explanation and the chosen value on the right.
+- Subtitle languages and Audio languages (Playback › More options): the rotor with flags — English, Bosnian, German, Croatian, Serbian (both scripts) first; the big flag, the state and the place in the order on the right; audio is one default language.
+- App language: the big flag, the native name and a sentence in that language on the right; "Active language" only on the real one.
+- Diagnostics: the shared rotor — Device ID, Device name, Version, Local crash recording, Create full report, Other exports, Stability and Stream log with their real data on the right (freezes today / 7 / 30 days, recovered or not, the channels that freeze most); opening the page no longer tests the provider or the internet speed; after the report was downloaded to the phone the window closes by itself.
+- Sport: an empty category keeps the category rotor open (no more "no way back"); Back in the matches first brings the categories back; "Live" with nothing live shows the next matches under "No live matches right now"; today's matches of the chosen sports are fetched quietly once after start.
+
 Media Center 3.0.1.7 Stable – the owner's list of 30.11. (part 2) and the Settings directive (nothing removed, no data reset)
 - Settings: the arc runs from the TV's upper-left to its lower-left corner and the focused row sits at half the screen height; every settings page shows only the full names on the arc, with the explanation and the chosen values on the right (no lines under the names, no switches or values in the middle, no headers). Switching an option no longer redraws the page or jumps (Parental controls and every other switch).
 - Settings search: also finds options by words in other languages and abbreviations ("subt", "subtitles", "Untertitel", "AFR", "buffer", "VPN"…), ignores accents, names rank first.

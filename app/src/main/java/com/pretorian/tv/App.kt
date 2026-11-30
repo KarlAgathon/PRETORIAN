@@ -302,6 +302,8 @@ fun PretorianApp() {
     LaunchedEffect(Unit) {
         delay(8_000)
         if (!Perf.lite) try { Sports.guide(ctx, Store.actives(ctx)) } catch (_: Exception) {}
+        // owner 30.11.: today's matches of the chosen sports are fetched quietly once, so Sport never opens empty
+        try { if (SportPrefs.sports().isNotEmpty() && System.currentTimeMillis() - SportCache.todayAt > 10 * 60_000L) { SportCache.today = Sports.day(0); SportCache.todayAt = System.currentTimeMillis() } } catch (_: Exception) {}
         if (!Lean.search) try { SearchIndex.get(ctx) } catch (_: Exception) {}
     }
     // reminders: checked every 15 seconds, wherever you are in the app
