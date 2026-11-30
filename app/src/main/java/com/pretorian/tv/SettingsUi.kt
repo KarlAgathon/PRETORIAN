@@ -210,6 +210,9 @@ private fun EpgForm(src: EpgSources.Src?, pl: Playlist?, onDismiss: () -> Unit, 
     var def by remember { mutableStateOf(src?.def ?: (if (pl != null) setOf(pl.id) else emptySet())) }
     var pick by remember { mutableStateOf<String?>(null) }
     val fr = remember { FocusRequester() }
+    val shifts = (-3..3).toList()
+    val evs = listOf(0, 12, 24)
+    val evNames = listOf("S playlistom", "Svakih 12 h", "Svaka 24 h")
     // directive S-04: the form centred on the screen (the arc never crosses the fields); the keyboard opens only on OK
     RotorSheet(onDismiss) { CompositionLocalProvider(LocalArcFrame provides null) {
     Column(Modifier.align(Alignment.Center).fillMaxWidth(.62f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -219,10 +222,7 @@ private fun EpgForm(src: EpgSources.Src?, pl: Playlist?, onDismiss: () -> Unit, 
             Field("Adresa (http://…/epg.xml ili .xml.gz)", link.removePrefix("file://"), { link = it }, Modifier.weight(1f), KeyboardType.Uri)
             Button("Fajl…", R.drawable.lc_file) { pick = "file" }
         }
-        val shifts = (-3..3).toList()
         OptionRow("Pomak vremena", null, value = if (shift == 0) tr("Bez pomaka") else (if (shift > 0) "+" else "") + shift + " h") { pick = "shift" }  // i18n-ignore
-        val evs = listOf(0, 12, 24)
-        val evNames = listOf("S playlistom", "Svakih 12 h", "Svaka 24 h")
         OptionRow("Osvježavanje", null, value = tr(evNames[evs.indexOf(every).coerceAtLeast(0)])) { pick = "every" }
         OptionRow("Zadani za…", null, value = if ("*" in def) tr("Sve playliste") else if (def.isEmpty()) tr("Nijednu") else pls.filter { it.id in def }.joinToString(", ") { it.name }) { pick = "def" }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)) {
