@@ -661,7 +661,7 @@ object Sports {
         val known = (withCh + lastCombined.values.flatten()).flatMap { listOfNotNull(it.home, it.away) }.map { tokens(it.name).filter { w -> w !in GENERIC }.toSet() }.filter { it.isNotEmpty() }
         // matches that only your guide knows: "Team A - Team B" on a sport channel
         val vs = Regex("^(?:(.{2,40}?):\\s*)?(.{2,40}?)\\s+(?:-|–|vs\\.?|v\\.?)\\s+(.{2,40}?)(?:\\s*[(\\[].*)?$", RegexOption.IGNORE_CASE)
-        val extra = day.filter { it !in used && it.start in from until to && !NOT_SPORT.containsMatchIn(it.title) }.mapNotNull { pr ->
+        val extra = day.filter { it !in used && it.start in from until to && !NOT_SPORT.containsMatchIn(it.title) && it.end - it.start >= 30 * 60_000L }.mapNotNull { pr ->
             val m = vs.find(pr.title.trim()) ?: return@mapNotNull null
             // only real matches: on a sports channel, in a sports category, or naming a sport / club
             val chName = chans[pr.channel]?.joinToString(" ") { it.name } ?: ""
@@ -675,9 +675,12 @@ object Sports {
             .map { (_, list) ->
                 val (pr, lgName, ab) = list.first()
                 val now = System.currentTimeMillis()
-                val text = (lgName + " " + pr.title + " " + list.joinToString(" ") { (chans[it.first.channel]?.firstOrNull()?.name ?: "") }).lowercase()
+                // 3.0.2.5 (owner: accuracy): the sport comes from the programme itself (title, its category); the channel's
+                // name only when the programme says nothing — "Sky Sports F1" can show anything between races
+                val own = guessSport((lgName + " " + pr.title + " " + (pr.category ?: "")).lowercase() + " ")
+                val sp = if (own != "other") own else guessSport(list.joinToString(" ") { (chans[it.first.channel]?.firstOrNull()?.name ?: "") }.lowercase() + " ")
                 SportEvent(
-                    id = "guide/" + norm(pr.title) + pr.start, sport = guessSport(text),
+                    id = "guide/" + norm(pr.title) + pr.start, sport = sp,
                     league = lgName.ifBlank { tr("Na tvojim kanalima") }, leagueAbbr = "TV", round = null,
                     start = pr.start, state = if (now < pr.start) "pre" else if (now < pr.end) "in" else "post", clock = null,
                     home = Team(ab.first, ab.first.take(3).uppercase(), null, null, null, null),
@@ -691,7 +694,7 @@ object Sports {
         // guide marks as live ("uživo", "live", "direkt", "(L)" …) counts as a live broadcast even without "A – B" in its title
         val nowT = System.currentTimeMillis()
         val takenNow = extra.map { it.channels.map { c -> c.url } }.flatten().toSet()
-        val liveTitled = day.filter { it !in used && it.start <= nowT && it.end > nowT && LIVE_MARK.containsMatchIn(it.title) &&
+        val liveTitled = day.filter { it !in used && it.start <= nowT && it.end > nowT && it.end - it.start >= 30 * 60_000L && LIVE_MARK.containsMatchIn(it.title) &&
                 !NOT_SPORT.containsMatchIn(it.title) && !REPLAY.containsMatchIn(it.title + " " + (it.category ?: "") + " " + (it.desc ?: "")) }
             .filter { pr -> val chName = chans[pr.channel]?.joinToString(" ") { it.name } ?: ""
                 SPORT_CH.containsMatchIn(chName) || (pr.category?.let { SPORT_CAT.containsMatchIn(it) } == true) }
@@ -700,8 +703,10 @@ object Sports {
             .map { (_, list) ->
                 val pr = list.first()
                 val clean = LIVE_MARK.replace(pr.title, " ").replace(Regex("\\s+"), " ").trim(' ', '-', ':', '|')
-                SportEvent(id = "guidelive/" + norm(pr.title) + pr.start, sport = guessSport((pr.title + " " + (pr.category ?: "")).lowercase()),
-                    league = pr.category?.ifBlank { null } ?: tr("Na tvojim kanalima"), leagueAbbr = "TV", round = null, start = pr.start, state = "in",
+                val own = guessSport((pr.title + " " + (pr.category ?: "")).lowercase() + " ")
+                SportEvent(id = "guidelive/" + norm(pr.title) + pr.start,
+                    sport = if (own != "other") own else guessSport((chans[pr.channel]?.firstOrNull()?.name ?: "").lowercase() + " "),
+                    league = pr.category?.let { LIVE_MARK.replace(it, " ").trim() }?.ifBlank { null } ?: tr("Na tvojim kanalima"), leagueAbbr = "TV", round = null, start = pr.start, state = "in",
                     clock = null, home = null, away = null, title = clean.ifBlank { pr.title }, venue = null,
                     channels = list.flatMap { chans[it.channel] ?: emptyList() }.distinctBy { it.url }, fromGuide = true)
             }
@@ -724,7 +729,7 @@ object Sports {
     private val REPLAY = Regex("snimak|snimka|repriz|reprise|replay|wiederholung|whlg|rewind|classic|klasik|\\(r\\)|\\(p\\)", RegexOption.IGNORE_CASE)  // i18n-ignore
     private val SPORT_CH = Regex("sport|arena|dazn|eurosport|espn|bein|setanta|klub|bundesliga|laliga|premier|golf|tennis|ufc|fight|nba|nfl|nhl|mlb|tsn|bt sport|tnt sport|ziggo|digi sport|polsat sport|eleven|ssc|sky sport|canal\\+ sport|movistar|match|sportitalia|sport tv|nova s|max sport|supersport", RegexOption.IGNORE_CASE)
     private val SPORT_CAT = Regex("sport|fudbal|nogomet|football|fußball|fussball|soccer|basket|košark|tenis|tennis|rukomet|handball|odbojk|volley|motor|formula", RegexOption.IGNORE_CASE)
-    private val NOT_SPORT = Regex("news|vijesti|vesti|nachrichten|dnevnik|morning|jutarnj|frühstück|talk|kitchen|cooking|oxygen|shop|teleshop|infomercial|paid program|weather|vrijeme|horoskop|documentary|dokumentar|episode|epizoda|folge|staffel|season|film|movie|cartoon|crtani", RegexOption.IGNORE_CASE)
+    private val NOT_SPORT = Regex("news|vijesti|vesti|nachrichten|dnevnik|morning|jutarnj|frühstück|talk|kitchen|cooking|oxygen|shop|teleshop|infomercial|paid program|weather|vrijeme|horoskop|documentary|dokumentar|episode|epizoda|folge|staffel|season|film|movie|cartoon|crtani|highlights|sažet|sazet|najava|magazin|studio|preview|review|reportaž|reportaz|pressekonferenz|press conference|konferencija|analiza|zusammenfassung|best of|goals of|golovi kola|countdown|pre-?game|post-?game|vorbericht", RegexOption.IGNORE_CASE)
 
     /** Channels from your part of the world first (BA| RS| HR| DE| ...), far-away ones (US| ...) last. */
     private val REGION: List<String> by lazy {
@@ -756,7 +761,11 @@ object Sports {
         listOf("motogp", "moto gp", "moto2", "moto3", "superbike").any { t.contains(it) } -> "motogp"  // i18n-ignore
         listOf("hokej", "hockey", "nhl", "khl").any { t.contains(it) } -> "hockey"  // i18n-ignore
         listOf("vaterpolo", "waterpolo", "water polo").any { t.contains(it) } -> "waterpolo"  // i18n-ignore
-        listOf("formula", "grand prix", "f1").any { t.contains(it) } -> "f1"
+        listOf("formula", "grand prix", "f1 ", "f1:", "f1|", "formel").any { t.contains(it) } || t.endsWith("f1") -> "f1"  // i18n-ignore
+        listOf("skijanj", "skiing", "ski ", "slalom", "veleslalom", "biathlon", "biatlon", "ski-", "skispring", "nordic").any { t.contains(it) } -> "winter"  // i18n-ignore
+        listOf("atletik", "athletic", "leichtathletik", "maraton", "marathon").any { t.contains(it) } -> "athletics"  // i18n-ignore
+        listOf("boks", "boxing", "boxen", "ufc", "mma", "kickbox", "fight night").any { t.contains(it) } -> "fight"  // i18n-ignore
+        listOf("darts", "pikado", "snooker", "golf", "biciklizam", "cycling", "radsport", "tour de").any { t.contains(it) } -> "other"  // i18n-ignore
         listOf("fudbal", "nogomet", "football", "fussball", "liga", "league", "cup", "kup", "fk ", "nk ", "fc ").any { t.contains(it) } -> "football"  // i18n-ignore
         else -> "other"
     }

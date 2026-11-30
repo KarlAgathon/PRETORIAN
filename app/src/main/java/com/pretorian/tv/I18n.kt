@@ -512,6 +512,10 @@ Pob.|W|S|Pob.|Поб.|П|V|G|V|فوز
 Ner.|D|U|Ner.|Нер.|Р|E|B|N|تعادل
 Izg.|L|N|Izg.|Изг.|З|Î|M|P|خسارة
 Gol r.|GD|TD|Gol r.|Гол р.|ГР|GD|AV|DR|فارق
+Iz TV vodiča tvojih kanala — rezultat nije poznat.|From your channels' TV guide — the score is not known.|Aus dem TV-Guide deiner Sender — Ergebnis unbekannt.|Iz TV vodiča tvojih kanala — rezultat nije poznat.|Из ТВ водича твојих канала — резултат није познат.|От ТВ програмата на твоите канали — резултатът не е известен.|Din ghidul TV al canalelor tale — scorul nu e cunoscut.|Kanallarının TV rehberinden — skor bilinmiyor.|Dalla guida TV dei tuoi canali — risultato non noto.|من دليل برامج قنواتك — النتيجة غير معروفة.
+Zimski sportovi|Winter sports|Wintersport|Zimski sportovi|Зимски спортови|Зимни спортове|Sporturi de iarnă|Kış sporları|Sport invernali|الرياضات الشتوية
+Borilački sportovi|Combat sports|Kampfsport|Borilački sportovi|Борилачки спортови|Бойни спортове|Sporturi de luptă|Dövüş sporları|Sport da combattimento|رياضات قتالية
+Atletika|Athletics|Leichtathletik|Atletika|Атлетика|Лека атлетика|Atletism|Atletizm|Atletica|ألعاب القوى
 Dodaj u favorite|Add to favourites|Zu Favoriten|Dodaj u favorite|Додај у омиљене|Добави в любими|Adaugă la favorite|Favorilere ekle|Aggiungi ai preferiti|إضافة إلى المفضلة
 Ukloni iz favorita|Remove from favourites|Aus Favoriten entfernen|Ukloni iz favorita|Уклони из омиљених|Премахни от любими|Elimină din favorite|Favorilerden çıkar|Rimuovi dai preferiti|إزالة من المفضلة
 Dodano u favorite|Added to favourites|Zu Favoriten hinzugefügt|Dodano u favorite|Додато у омиљене|Добавено в любими|Adăugat la favorite|Favorilere eklendi|Aggiunto ai preferiti|أضيف إلى المفضلة

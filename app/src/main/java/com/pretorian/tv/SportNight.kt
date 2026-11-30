@@ -442,12 +442,15 @@ fun TeamBadge(t: Team, size: Dp) {
 
 @Composable
 private fun MatchCard(e: SportEvent, fr: FocusRequester, modifier: Modifier, onKey: (Key) -> Boolean, onLong: () -> Unit, onClick: () -> Unit) {
-    val tint = e.home?.color ?: Color(0xFF1B2A44)
+    val look = sportLook(e.sport)
+    val tint = if (e.fromGuide) look.third else e.home?.color ?: Color(0xFF1B2A44)
     Focusable(onClick = onClick, onMenu = onLong, focusRequester = fr, shape = Rnd(16.dp), normal = Color.Transparent, focused = Color.Transparent,
         borderColor = SN_LINE, focusBorderColor = SN_FOCUS, zoom = 1.02f,
         modifier = modifier.onPreviewKeyEvent { k -> k.type == KeyEventType.KeyDown && onKey(k.key) }) { f ->
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(tint.copy(alpha = .30f).compositeOver(Color(0xFF0E1830)),
             if (f) SN_CARD_F else SN_CARD)), Rnd(16.dp)))
+        if (e.sport == "f1") CheckerStrip(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(26.dp))
+        if (e.fromGuide) { GuideCardBody(e, f); return@Focusable }
         Row(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(96.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (e.country.isNotBlank()) T(flagEmoji(e.country), 22.sp)
@@ -490,9 +493,9 @@ private fun MatchStatus(e: SportEvent, big: Int) {
             e.clock?.ifBlank { null }?.let { T(it, 15.sp, SN_SOFT) }
         }
         e.onAir -> {
-            Row(Modifier.clip(Rnd(6.dp)).background(Color(0xFF2F6FB0)).padding(horizontal = 9.dp, vertical = 2.dp)) { T(tr("NA TV"), 13.sp, Color.White, FontWeight.Bold) }
-            T(SimpleDateFormat("HH:mm", appLocale()).format(Date(e.start)), (big * .6f).toInt().sp, Color.White, FontWeight.SemiBold)  // i18n-ignore
-            e.channels.firstOrNull()?.let { T(it.name, 13.sp, SN_SOFT, maxLines = 1) }
+            // owner 30.11.: what runs now is red, like every live match
+            LiveBadge(13)
+            T(trf("od %s", SimpleDateFormat("HH:mm", appLocale()).format(Date(e.start))), 14.sp, SN_SOFT)  // i18n-ignore
         }
         e.over -> { T(tr("Kraj"), 14.sp, SN_SOFT); score?.let { T(it, big.sp, Color.White, FontWeight.Bold) } }
         e.stale -> { T(tr("Rezultat kasni"), 13.sp, SN_SOFT); score?.let { T(it, big.sp, Color.White, FontWeight.Bold) } }
@@ -644,7 +647,15 @@ private fun matchTitle(e: SportEvent) = if (e.home != null && e.away != null) e.
 private fun MatchHero(e: SportEvent, modifier: Modifier) {
     val nat = SportPrefs.isNational(e.leagueAbbr)
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        if (e.home != null && e.away != null) {
+        if (e.fromGuide) Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val look = sportLook(e.sport)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Ico(look.first, 30.dp, Color.White); T(tr(look.second), 20.sp, Color.White, FontWeight.Bold)
+            }
+            T(e.title, 30.sp, Color.White, FontWeight.Bold, maxLines = 2, align = TextAlign.Center)
+            MatchStatus(e, 30)
+            T(tr("Iz TV vodiča tvojih kanala — rezultat nije poznat."), 14.sp, SN_SOFT)
+        } else if (e.home != null && e.away != null) {
             HeroTeam(e.home, e.sport, nat, Modifier.weight(1f), left = true)
             Column(Modifier.width(300.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 HeroLeague(e)
@@ -926,3 +937,56 @@ object McData {
     } catch (_: Exception) { emptyList() }
 }
 private const val HDR_DATE = "EEE, d.M.yyyy"  // i18n-ignore
+
+/** icon, name and a matte accent per sport (cards from the TV guide, Match Center) */
+private fun sportLook(sport: String): Triple<Int, String, Color> = when (sport) {
+    "football" -> Triple(R.drawable.lc_ball, "Fudbal", Color(0xFF1E6B3A))
+    "basketball" -> Triple(R.drawable.lc_basketball, "Košarka", Color(0xFF8A4B16))
+    "tennis" -> Triple(R.drawable.lc_ball, "Tenis", Color(0xFF6B7A1E))
+    "f1" -> Triple(R.drawable.lc_flag, "Formula 1", Color(0xFF7A1A1A))
+    "motogp" -> Triple(R.drawable.lc_flag, "MotoGP", Color(0xFF6E2A12))
+    "hockey" -> Triple(R.drawable.lc_trophy, "Hokej na ledu", Color(0xFF1C4F7A))
+    "handball" -> Triple(R.drawable.lc_ball, "Rukomet", Color(0xFF3A2F7A))
+    "volleyball" -> Triple(R.drawable.lc_ball, "Odbojka", Color(0xFF7A5A12))
+    "waterpolo" -> Triple(R.drawable.lc_ball, "Vaterpolo", Color(0xFF125A7A))
+    "winter" -> Triple(R.drawable.lc_snowflake, "Zimski sportovi", Color(0xFF2B5C86))  // i18n-ignore
+    "athletics" -> Triple(R.drawable.lc_dumbbell, "Atletika", Color(0xFF5C3A7A))
+    "fight" -> Triple(R.drawable.lc_dumbbell, "Borilački sportovi", Color(0xFF5A1E2E))
+    else -> Triple(R.drawable.lc_trophy, "Sport", Color(0xFF26344F))
+}
+
+/** a programme from the TV guide: its own title (never cut into made-up "teams"), the channel that shows it */
+@Composable
+private fun GuideCardBody(e: SportEvent, f: Boolean) {
+    val look = sportLook(e.sport)
+    Row(Modifier.fillMaxSize().padding(start = 16.dp, end = if (e.sport == "f1") 40.dp else 16.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.width(96.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Ico(look.first, 34.dp, Color.White)
+            T(tr(look.second), 13.sp, Color.White, FontWeight.SemiBold, maxLines = 2, align = TextAlign.Center)
+        }
+        Box(Modifier.padding(horizontal = 12.dp).width(1.dp).fillMaxHeight(.6f).background(SN_LINE))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            T(e.title, 19.sp, Color.White, if (f) FontWeight.Bold else FontWeight.SemiBold, maxLines = 2)
+            e.channels.firstOrNull()?.let { c ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChannelLogo(c.logo, c.name)
+                    T(c.name.substringAfterLast('|').trim() + if (e.channels.size > 1) "  +" + (e.channels.size - 1) else "", 14.sp, SN_SOFT, maxLines = 1)  // i18n-ignore
+                }
+            }
+        }
+        Column(Modifier.widthIn(min = 92.dp).padding(start = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) { MatchStatus(e, 26) }
+    }
+}
+
+/** a chequered strip (motor racing), drawn — no picture, no brand */
+@Composable
+private fun CheckerStrip(modifier: Modifier) {
+    Canvas(modifier) {
+        val n = 2; val cell = size.width / n
+        var y = 0f; var row = 0
+        while (y < size.height) {
+            for (i in 0 until n) if ((i + row) % 2 == 0) drawRect(Color(0x59FFFFFF), Offset(i * cell, y), Size(cell, cell))
+            y += cell; row++
+        }
+    }
+}
