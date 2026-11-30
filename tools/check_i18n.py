@@ -71,6 +71,16 @@ for fn in sorted(os.listdir(SRC)):
             if re.search('[čćšžđČĆŠŽĐ]', plain) or any(w in bswords for w in ws):
                 if '$' in t: templated.setdefault(t, f'{fn}:{ln}')
                 else: missing.setdefault(t, f'{fn}:{ln}')
+# third pass (3.0.2.6, owner: tab names were not translated): "i18n-ignore" never hides a label that stands next to an
+# icon (R.drawable on the same line) — such a capitalised word or phrase is shown on screen and must be translated
+for fn in sorted(os.listdir(SRC)):
+    if not fn.endswith('.kt') or fn in ('I18n.kt', 'I18nRu.kt'): continue
+    for ln, line in enumerate(open(os.path.join(SRC, fn), encoding='utf-8'), 1):
+        if 'i18n-ignore' not in line or 'R.drawable' not in line or 'Regex(' in line: continue
+        for t in lit.findall(line):
+            if t in known or t in keep or t.strip() in keep: continue
+            if re.fullmatch(r"[A-ZČĆŠŽĐ][A-Za-zČĆŠŽĐčćšžđ .+/()–-]{2,40}", t) and t.strip() not in LATIN_OK and not re.fullmatch(r"[A-Z0-9+ ]{2,6}", t):
+                missing.setdefault(t, f'{fn}:{ln} (label next to an icon)')
 # Serbian must be Cyrillic, Croatian must not be a plain copy of long Bosnian sentences with Bosnian-only words
 BS_ONLY = re.compile(r'\b(fajl\w*|sedmic\w*|fudbal\w*|tastatur\w*|historij\w*)\b', re.I)
 for k, parts in known.items():
