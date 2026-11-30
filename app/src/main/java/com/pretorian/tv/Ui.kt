@@ -570,7 +570,8 @@ fun TextSheet(title: String, onDismiss: () -> Unit, icon: Int? = null, content: 
     RotorSheet(onDismiss) {
         CompositionLocalProvider(LocalArcFrame provides null) {
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-                val step = with(androidx.compose.ui.platform.LocalDensity.current) { (maxHeight * .35f).toPx() }
+                val mh = maxHeight
+                val step = with(androidx.compose.ui.platform.LocalDensity.current) { (mh * .35f).toPx() }
                 Column(Modifier.align(Alignment.TopCenter).fillMaxWidth(.62f).fillMaxSize()
                     .focusRequester(fr)
                     .onPreviewKeyEvent { e ->
@@ -583,7 +584,7 @@ fun TextSheet(title: String, onDismiss: () -> Unit, icon: Int? = null, content: 
                             else -> false
                         }
                     }.focusable()) {
-                    Spacer(Modifier.height(maxHeight * .08f))
+                    Spacer(Modifier.height(mh * .08f))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         icon?.let { Ico(it, 40.dp, Rot.Text) }
                         T(title, 34.sp, Rot.Text, FontWeight.Bold, maxLines = 2)
