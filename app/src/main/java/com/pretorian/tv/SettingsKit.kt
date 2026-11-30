@@ -88,6 +88,8 @@ fun SetPage(title: String, sub: String? = null, content: @Composable () -> Unit)
     // owner 30.11.: no sentence above the list — the explanation of the focused row stands on the right.
     // The scroll position lives outside the page, so a page that redraws itself after a switch does not jump to the top.
     val scroll = LocalSetScroll.current ?: rememberScrollState()
+    // 3.0.2.4 (B2): the right-hand panel never shows a row of the page you came from ("Confirm exit" on Updates)
+    remember(title) { SetInfo.clear(); 0 }
     RotaryFrame(title = tr(title), info = true) { pad ->
         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(pad), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             content()

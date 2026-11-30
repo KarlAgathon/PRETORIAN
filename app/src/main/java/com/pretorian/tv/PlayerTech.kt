@@ -109,6 +109,18 @@ object Afr {
 
 /** Link to a past show (archive / catch-up): Xtream's timeshift, or the M3U list's catchup template. */
 object Catchups {
+    /** 3.0.2.4: the same channel from the playlist itself (by id, then address), else a variant of it with an archive
+     *  ("NOVA BH" → "NOVA BH HD" / "NOVA BH BACKUP"); null when the playlist has none */
+    suspend fun resolve(p: Playlist, ch: Channel): Channel? {
+        val all = Repo.allChannels(p)
+        all.firstOrNull { it.id == ch.id && has(p, it) }?.let { return it }
+        all.firstOrNull { it.url == ch.url && has(p, it) }?.let { return it }
+        val k = variantKey(ch.name).ifBlank { return null }
+        return all.filter { has(p, it) && variantKey(it.name) == k }.maxByOrNull { it.archive }
+    }
+    private val VARIANT_RX = Regex("(?i)\\b(uhd|fhd|hd|sd|4k|hevc|h265|backup|raw|50fps|ᴴᴰ|ʰᵈ|ᵁᴴᴰ|ᶠᴴᴰ)\\b|ᴴᴰ|ᵁᴴᴰ|ᶠᴴᴰ|^[a-z]{2,3}\\s*[:|]\\s*")  // i18n-ignore
+    private fun variantKey(n: String) = Sports.norm(VARIANT_RX.replace(n.lowercase(), " "))
+
     fun has(p: Playlist?, ch: Channel): Boolean = ch.archive > 0 && p != null &&
         (p.type == SourceType.XTREAM || (p.type == SourceType.M3U && ch.catchup != null && Tech.m3uCatchup))
 

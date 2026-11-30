@@ -288,13 +288,18 @@ object Tmdb {
         val k = "provlogo_$id"
         Prefs.str(k, "").ifBlank { null }?.let { return@withContext it }
         if (!enabled()) return@withContext null
-        try {
-            val a = get("/watch/providers/tv", "watch_region=US").optJSONArray("results") ?: return@withContext null
-            var u: String? = null
-            for (i in 0 until a.length()) { val x = a.getJSONObject(i); if (x.optInt("provider_id") == id) { val lp = x.optString("logo_path", ""); if (lp.isNotBlank() && lp != "null") u = IMG + "w300" + lp; break } }
-            if (u != null) Prefs.put(k, u)
-            u
-        } catch (_: Exception) { null }
+        // 3.0.2.4: the US series list missed Paramount+, SkyShowtime and WOW — the series and film lists of every region
+        // (no region = all of them), then the German ones, are asked until the service is found
+        for ((path, q) in listOf(PV_TV to "", PV_MOVIE to "", PV_MOVIE to RG_DE, PV_TV to RG_US)) {
+            val u = try {
+                val a = get(path, q).optJSONArray("results") ?: continue
+                var f: String? = null
+                for (i in 0 until a.length()) { val x = a.getJSONObject(i); if (x.optInt("provider_id") == id) { val lp = x.optString("logo_path", ""); if (lp.isNotBlank() && lp != "null") f = IMG + "w300" + lp; break } }
+                f
+            } catch (_: Exception) { null }
+            if (u != null) { Prefs.put(k, u); return@withContext u }
+        }
+        null
     }
     /** films like this one */
     suspend fun similar(rawTitle: String): List<Hit> {
@@ -881,3 +886,8 @@ object FreeMeta {
         }
     }
 }
+
+private const val PV_TV = "/watch/providers/tv"  // i18n-ignore
+private const val PV_MOVIE = "/watch/providers/movie"  // i18n-ignore
+private const val RG_DE = "watch_region=DE"  // i18n-ignore
+private const val RG_US = "watch_region=US"  // i18n-ignore

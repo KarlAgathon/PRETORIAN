@@ -1210,7 +1210,15 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         }
         // ---- live TV (spec 07): video only; short OK = info; long OK = six centred actions; panels centred and opening upward
         if (s.live && side == null && error == null && lv != LiveUi.NONE) {
-            val ch = item.channel
+            // 3.0.2.4 (B5: "Catch-up unavailable" on every channel): a channel opened from Favourites / Recent / the same-event
+            // list can carry an old copy without the archive days — the playlist's own entry (or, failing that, a variant of the
+            // same channel that has an archive) is looked up once
+            val chR by androidx.compose.runtime.produceState(item.channel, item.url, p?.id) {
+                val c0 = item.channel
+                if (p != null && c0 != null && !Catchups.has(p, c0))
+                    value = try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Catchups.resolve(p, c0) } } catch (_: Exception) { null } ?: c0
+            }
+            val ch = chR
             LaunchedEffect(lv, keyTick) {
                 if (lv == LiveUi.INFO) { delay(5000); lv = LiveUi.NONE }
                 else if (lv == LiveUi.OPTIONS) { delay(8000); lv = LiveUi.NONE }

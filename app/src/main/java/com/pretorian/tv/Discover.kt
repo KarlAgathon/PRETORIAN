@@ -57,11 +57,14 @@ class PaneGroup(val id: String, val name: String, val icon: Int? = null, val svc
 @Composable
 fun GroupTwoPane(groups: List<PaneGroup>, mem: HashMap<String, Int>, memKey: String, nav: Nav, header: (PaneGroup, Int?) -> String,
                  empty: String, waiting: String? = null, loadKey: Any? = null, onAction: ((PaneGroup) -> Boolean)? = null,
+                 scale: Float = 1.3f, headerSize: Int = 28, actionIds: Set<String> = emptySet(),
                  loader: suspend (PaneGroup) -> List<VItem>) {
     val scope = rememberCoroutineScope()
     if (groups.isEmpty()) { Box(Modifier.fillMaxSize().padding(start = 40.dp, top = 40.dp)) { T(tr(waiting ?: empty), 18.sp, Rot.Soft) }; return }
     var sel by remember { mutableStateOf(groups.getOrNull(mem[memKey] ?: 0)?.id ?: groups[0].id) }
-    var committed by remember { mutableStateOf(groups.getOrNull(mem["$memKey.c"] ?: -1)?.id) }
+    // 3.0.2.4 (owner: the right side was empty until OK): the first real group is opened at once, nothing to press first
+    var committed by remember { mutableStateOf(groups.getOrNull(mem["$memKey.c"] ?: -1)?.id?.takeIf { it !in actionIds }
+        ?: groups.firstOrNull { it.id !in actionIds }?.id) }
     var inContent by remember { mutableStateOf(false) }
     val rotorFr = remember { FocusRequester() }
     val ctl = remember { PagerCtl(0) }
@@ -79,7 +82,7 @@ fun GroupTwoPane(groups: List<PaneGroup>, mem: HashMap<String, Int>, memKey: Str
                     lead = x.svc?.let { s -> @Composable { d: Dp -> ServiceLogo(s, d * 1.1f) } }, value = x.line,
                     check = if (x.id == committed) true else null) },
                 sel, onSelect = { sel = it.id; mem[memKey] = groups.indexOfFirst { x -> x.id == it.id } },
-                rowsWidth = .92f, focusRequester = rotorFr, scale = 1.3f,
+                rowsWidth = .92f, focusRequester = rotorFr, scale = scale,
                 onActivate = { a -> val x = groups.firstOrNull { it.id == a.id } ?: return@Rotor
                     if (onAction?.invoke(x) == true) return@Rotor
                     committed = a.id; mem["$memKey.c"] = groups.indexOf(x); ctl.idx = 0; ctl.page = 0 },
@@ -87,7 +90,7 @@ fun GroupTwoPane(groups: List<PaneGroup>, mem: HashMap<String, Int>, memKey: Str
         } }
         Column(Modifier.weight(1f).fillMaxHeight().padding(start = 24.dp, end = 12.dp, top = 4.dp)) {
             if (g == null) { T(tr("Izaberi i pritisni OK"), 18.sp, Rot.Soft); return@Column }
-            T(header(g, (items as? Load.Ok)?.value?.size), 28.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)
+            T(header(g, (items as? Load.Ok)?.value?.size), headerSize.sp, Rot.Text, FontWeight.SemiBold, maxLines = 2)
             Spacer(Modifier.height(14.dp))
             when (val st = items) {
                 is Load.Loading -> T(tr("Učitavam…"), 15.sp, Rot.Soft)
@@ -104,7 +107,8 @@ fun GroupTwoPane(groups: List<PaneGroup>, mem: HashMap<String, Int>, memKey: Str
 
 @Composable
 fun MovieStreamingPane(p: Playlist, mem: HashMap<String, Int>, nav: Nav) {
-    GroupTwoPane(MOVIE_SERVICES.map { PaneGroup(it.name, it.name, svc = it) }, mem, "mst", nav,
+    // owner 30.11.: service names 15–20 % smaller (1.3 → 1.08)
+    GroupTwoPane(MOVIE_SERVICES.map { PaneGroup(it.name, it.name, svc = it) }, mem, "mst", nav, scale = 1.08f,
         header = { g, n -> g.name + (n?.let { "  |  " + trf("Filmovi (%s)", it) } ?: "") },  // i18n-ignore
         empty = "U tvojoj playlisti nema filmova ovog servisa") { g ->
         val s = MOVIE_SERVICES.first { it.name == g.id }
@@ -115,55 +119,35 @@ fun MovieStreamingPane(p: Playlist, mem: HashMap<String, Int>, nav: Nav) {
 /* ------------------------------------------------------------------------------------------------------- Top rated */
 
 object TopFilter {
-    val VOTES = listOf(8, 7, 9)
-    /** null = every year */
-    val YEARS: List<Pair<Int?, Int?>> = listOf(null to null, 2020 to null, 2010 to 2019, 2000 to 2009, null to 1999)
-    val YEAR_NAMES = listOf("sve", "2020 i novije", "2010–2019", "2000–2009", "prije 2000")
-    val MOVIE_GENRES = listOf(0 to "Svi žanrovi", 28 to "Akcija", 12 to "Avantura", 16 to "Animirani", 35 to "Komedija", 80 to "Kriminalistički",
+    /** owner 30.11.: no rating / year / "all genres" rows any more — the genres straight away, always 8 and up */
+    const val VOTE = 8
+    val MOVIE_GENRES = listOf(28 to "Akcija", 12 to "Avantura", 16 to "Animirani", 35 to "Komedija", 80 to "Kriminalistički",
         99 to "Dokumentarni", 18 to "Drama", 10751 to "Porodični", 14 to "Fantastika", 36 to "Historijski", 27 to "Horor", 9648 to "Misterija",
         10749 to "Romantični", 878 to "Naučna fantastika", 53 to "Triler", 10752 to "Ratni")
-    val TV_GENRES = listOf(0 to "Svi žanrovi", 10759 to "Akcija i avantura", 16 to "Animirani", 35 to "Komedija", 80 to "Kriminalistički",
+    val TV_GENRES = listOf(10759 to "Akcija i avantura", 16 to "Animirani", 35 to "Komedija", 80 to "Kriminalistički",
         99 to "Dokumentarni", 18 to "Drama", 10751 to "Porodični", 10762 to "Za djecu", 9648 to "Misterija", 10765 to "Naučna fantastika i fantastika",
         10768 to "Rat i politika")
-    var vote by mutableIntStateOf(0)
-    var year by mutableIntStateOf(0)
 
     suspend fun load(p: Playlist, series: Boolean, genre: Int): List<VItem> = withContext(Dispatchers.IO) {
-        val v = VOTES[vote]; val (from, to) = YEARS[year]
-        if (Tmdb.enabled()) {
-            VodMatch.match(p, series, "top:$v:$year:$genre", Tmdb.topRated(series, v, from, to, genre.takeIf { it > 0 }))  // i18n-ignore
+        if (Tmdb.enabled() && genre > 0) {
+            VodMatch.match(p, series, "top:$VOTE:$genre", Tmdb.topRated(series, VOTE, null, null, genre))  // i18n-ignore
         } else {
-            // no TMDB key: the provider's own ratings, newest filter by the year in the name; genre is not known then
-            CatalogDb.topRated(p.id, if (series) "series" else "vod", v.toDouble()).filter { r ->  // i18n-ignore
-                val y = cleanTitle(r.n).second?.toIntOrNull()
-                (from == null || (y != null && y >= from)) && (to == null || (y != null && y <= to))
-            }.map { r -> VItem(r.id, r.n, r.i, r.r, r.u, series, p.id) }
+            // no TMDB key: the provider's own ratings in one list (the genre is not known then)
+            CatalogDb.topRated(p.id, if (series) "series" else "vod", VOTE.toDouble())  // i18n-ignore
+                .map { r -> VItem(r.id, r.n, r.i, r.r, r.u, series, p.id) }
         }
     }
 }
 
 @Composable
 fun TopRatedPane(p: Playlist, series: Boolean, mem: HashMap<String, Int>, nav: Nav) {
-    val v = TopFilter.VOTES[TopFilter.vote]
     val genres = if (series) TopFilter.TV_GENRES else TopFilter.MOVIE_GENRES
-    val groups = buildList {
-        add(PaneGroup(F_VOTE, trf("Ocjena: %s–10", v), R.drawable.lc_star, line = tr("OK mijenja")))
-        add(PaneGroup(F_YEAR, tr("Godina") + ": " + tr(TopFilter.YEAR_NAMES[TopFilter.year]), R.drawable.lc_calendar, line = tr("OK mijenja")))
-        // the genre is only known with TMDB; without a key, one list of the provider's best-rated titles
-        if (Tmdb.enabled()) genres.forEach { (id, n) -> add(PaneGroup("g:$id", tr(n), R.drawable.lc_layers)) }  // i18n-ignore
-        else add(PaneGroup("g:0", tr("Svi žanrovi"), R.drawable.lc_layers))  // i18n-ignore
-    }
-    GroupTwoPane(groups, mem, if (series) "topS" else "topM", nav,  // i18n-ignore
-        header = { g, n -> trf("Ocjena %s+", v) + " · " + g.name + (n?.let { " ($it)" } ?: "") },  // i18n-ignore
-        empty = "Nema naslova s ovom ocjenom u tvojoj playlisti", loadKey = TopFilter.vote * 10 + TopFilter.year,
-        onAction = { g -> when (g.id) {
-            F_VOTE -> { TopFilter.vote = (TopFilter.vote + 1) % TopFilter.VOTES.size; true }
-            F_YEAR -> { TopFilter.year = (TopFilter.year + 1) % TopFilter.YEARS.size; true }
-            else -> false
-        } }) { g -> TopFilter.load(p, series, g.id.removePrefix("g:").toIntOrNull() ?: 0) }
+    val groups = if (Tmdb.enabled()) genres.map { (id, n) -> PaneGroup("g:$id", tr(n), R.drawable.lc_layers) }  // i18n-ignore
+        else listOf(PaneGroup("g:0", tr("Najbolje ocijenjeno"), R.drawable.lc_star))  // i18n-ignore
+    GroupTwoPane(groups, mem, if (series) "topS2" else "topM2", nav,  // i18n-ignore
+        header = { g, n -> trf("Ocjena %s+", TopFilter.VOTE) + " · " + g.name + (n?.let { " ($it)" } ?: "") },  // i18n-ignore
+        empty = "Nema naslova s ovom ocjenom u tvojoj playlisti") { g -> TopFilter.load(p, series, g.id.removePrefix("g:").toIntOrNull() ?: 0) }
 }
-private const val F_VOTE = "f:vote"  // i18n-ignore
-private const val F_YEAR = "f:year"  // i18n-ignore
 
 /* ------------------------------------------------------------------------------------------- Collections / franchises */
 
@@ -256,15 +240,32 @@ fun FranchisePane(p: Playlist, series: Boolean, mem: HashMap<String, Int>, nav: 
 @Composable
 fun BecausePane(p: Playlist, series: Boolean, mem: HashMap<String, Int>, nav: Nav) {
     val ctx = LocalContext.current
-    // the last titles you watched (a series once, not per episode), newest first
-    val watched = remember(Watch.rev) { Watch.history(ctx).filter { (it.series != null) == series }
-        .map { cleanTitle(it.series ?: it.title).first }.filter { it.isNotBlank() }.distinct().take(10) }
-    GroupTwoPane(watched.map { PaneGroup(it, it, if (series) R.drawable.lc_tv else R.drawable.lc_film) }, mem, if (series) "becS" else "becM", nav,  // i18n-ignore
+    var cleared by remember { mutableStateOf(BecauseClear.at(series)) }
+    // owner 30.11.: at most 12 titles, the newest replace the oldest; "Clear list" starts it over (Continue watching is not touched)
+    val watched = remember(Watch.rev, cleared) { Watch.history(ctx).filter { (it.series != null) == series && it.ts > cleared }
+        .map { cleanTitle(it.series ?: it.title).first }.filter { it.isNotBlank() }.distinctBy { FreeMeta.key(it) }.take(12) }
+    val groups = if (watched.isEmpty()) emptyList()
+        else watched.map { PaneGroup(it, it, if (series) R.drawable.lc_tv else R.drawable.lc_film) } +
+            PaneGroup(BEC_CLEAR, tr("Očisti listu"), R.drawable.lc_trash_2)
+    // owner 30.11.: 20–30 % smaller letters here (long titles), the header may wrap
+    androidx.compose.runtime.key(cleared) {
+    GroupTwoPane(groups, mem, if (series) "becS" else "becM", nav, scale = .98f, headerSize = 22, actionIds = setOf(BEC_CLEAR),  // i18n-ignore
         header = { g, n -> trf("Zato što si gledao: %s", g.name) + (n?.let { " ($it)" } ?: "") },  // i18n-ignore
         empty = "Nema preporuka iz tvoje playliste za ovaj naslov",
-        waiting = if (series) "Pogledaj neku seriju i ovdje dobijaš preporuke." else "Pogledaj neki film i ovdje dobijaš preporuke.") { g ->
+        waiting = if (series) "Pogledaj neku seriju i ovdje dobijaš preporuke." else "Pogledaj neki film i ovdje dobijaš preporuke.",
+        onAction = { g -> if (g.id == BEC_CLEAR) { BecauseClear.set(series); mem.remove(if (series) "becS" else "becM"); mem.remove(if (series) "becS.c" else "becM.c")  // i18n-ignore
+            cleared = BecauseClear.at(series); true } else false }) { g ->
         val hits = if (series) Tmdb.similarTv(g.id) else Tmdb.similar(g.id)
         val seen = Watch.history(ctx).map { FreeMeta.key(cleanTitle(it.series ?: it.title).first) }.toSet()
         VodMatch.match(p, series, "bec:" + g.id, hits).filter { FreeMeta.key(cleanTitle(it.name).first) !in seen }  // i18n-ignore
     }
+    }
+}
+private const val BEC_CLEAR = "bec:clear"  // i18n-ignore
+
+/** when "Because you watched" was last cleared (only that list; the watch history itself stays) */
+object BecauseClear {
+    private fun k(series: Boolean) = if (series) "bec_clear_s" else "bec_clear_m"  // i18n-ignore
+    fun at(series: Boolean): Long = Prefs.str(k(series), "0").toLongOrNull() ?: 0L
+    fun set(series: Boolean) = Prefs.put(k(series), System.currentTimeMillis().toString())
 }

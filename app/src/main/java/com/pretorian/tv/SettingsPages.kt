@@ -1,5 +1,7 @@
 package com.pretorian.tv
 
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.focusable
 import androidx.activity.compose.BackHandler
 
 import android.widget.Toast
@@ -512,6 +514,7 @@ internal fun UpdatesRotary() {
     var rev by remember { mutableIntStateOf(0) }
     androidx.activity.compose.BackHandler(enabled = child != null) { child = null }
     if (child == "details") { UpdateV2(); return }
+    if (child == "now") { Updater.available?.let { UpdateNowCentered(it) } ?: run { child = null }; return }
     // owner 30.11.: hourly, daily, every few days, weekly, monthly (older choices stay valid)
     val freqs = listOf("1" to "Svaki sat", "2" to "Dnevno", "3d" to "Svaka 3 dana", "w" to "Sedmično", "3" to "Mjesečno")
     val curF = Prefs.str("upd_every", "1")
@@ -542,7 +545,8 @@ internal fun UpdatesRotary() {
             when (ri.id) {
                 "restore" -> child = "details"
                 "now" -> when {
-                    u != null -> { child = "details"; if (Updater.progress !in 0..101) scope.launch { Updater.install(ctx, u) } }
+                    // owner 30.11.: one OK = download + install, on a centred page (only Android's own install question remains)
+                    u != null -> { child = "now"; if (Updater.progress !in 0..101) scope.launch { Updater.install(ctx, u) } }
                     !checking -> { checking = true; scope.launch { Prefs.put("upd_skip", ""); try { Updater.check(ctx) } catch (_: Exception) {}; checking = false; checked = System.currentTimeMillis(); rev++ } }
                 }
                 "auto" -> { Prefs.put("upd_inst", if (auto) "0" else "1"); rev++ }
@@ -564,6 +568,64 @@ internal fun UpdatesRotary() {
 }
 
 object UpdMem { var sel: String? = null }
+
+/** owner 30.11. (B2): the update page centred on the screen — the version you have → the new one, ONE big button (focused
+ *  at once), the download under it, "What's new" below (▲ ▼ scrolls it). The download starts with the OK that opened it. */
+@Composable
+internal fun UpdateNowCentered(u: UpdateInfo) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val btn = remember { FocusRequester() }
+    LaunchedEffect(Unit) { delay(80); btn.tryFocus() }
+    val pr = Updater.progress
+    val notes = remember(u) { u.notes.lines().map { it.trim().removePrefix("-").removePrefix("•").trim() }.filter { it.isNotBlank() } }
+    val scroll = rememberScrollState()
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(Modifier.fillMaxWidth(.62f).fillMaxHeight(.86f), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            T(tr("Ažuriranje"), 30.sp, Rot.Text, FontWeight.SemiBold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    T(tr("Trenutna verzija"), 13.sp, Rot.Soft); T(BuildInfo.VERSION, 24.sp, C.Green, FontWeight.Bold) }
+                Ico(R.drawable.lc_chevron_right, 26.dp, Rot.Soft)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    T(tr("Nova verzija"), 13.sp, Rot.Soft); T(u.name, 24.sp, C.Amber, FontWeight.Bold) }
+            }
+            when {
+                pr == 101 -> T(tr("Instaliram… Ne klikaj ponovo, Android sam završava i aplikacija se ponovo pokrene."), 15.sp, Rot.Text, maxLines = 2)
+                pr in 0..100 -> {
+                    val mb = { b: Long -> String.format("%.1f", b / 1_048_576.0) }
+                    T(listOf(tr("Preuzimanje"), " · ", mb(Updater.doneBytes), " / ", mb(Updater.totalBytes), " MB · ", pr, " %").joinToString(""), 15.sp, Rot.Text)  // i18n-ignore
+                    Box(Modifier.fillMaxWidth(.8f).height(8.dp).clip(Pill).background(C.Line)) { Box(Modifier.fillMaxWidth(pr / 100f).fillMaxHeight().background(C.Amber)) }
+                    Button(if (Updater.paused) "Nastavi preuzimanje" else "Pauza", if (Updater.paused) R.drawable.lc_download else R.drawable.lc_pause,
+                        primary = true, focusRequester = btn) { if (Updater.paused) scope.launch { Updater.install(ctx, u) } else Updater.pause() }
+                }
+                else -> Button(if (Updater.paused) "Nastavi preuzimanje" else "Ažuriraj sada", R.drawable.lc_download, primary = true,
+                    modifier = Modifier.width(320.dp), focusRequester = btn) { scope.launch { Updater.install(ctx, u) } }
+            }
+            Updater.signature?.let { ok -> T(tr(if (ok) "Potpis provjeren" else "Potpis ne odgovara – instalacija zaustavljena"), 13.sp, if (ok) C.Green else C.Danger, FontWeight.SemiBold) }
+            Updater.status?.let { T(it, 13.sp, C.Amber, maxLines = 2) }
+            if (notes.isNotEmpty()) {
+                T(tr("Šta je novo"), 16.sp, Rot.Text, FontWeight.SemiBold)
+                var fo by remember { mutableStateOf(false) }
+                Box(Modifier.fillMaxWidth().weight(1f).clip(Rnd(12.dp)).border(if (fo) 2.dp else 1.dp, if (fo) Rot.Text else C.Line, Rnd(12.dp))
+                    .onFocusChanged { fo = it.isFocused }
+                    .onPreviewKeyEvent { e ->
+                        if (e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        when (e.key) {
+                            androidx.compose.ui.input.key.Key.DirectionDown -> { if (scroll.value >= scroll.maxValue) false else { scope.launch { scroll.animateScrollBy(120f) }; true } }
+                            androidx.compose.ui.input.key.Key.DirectionUp -> { if (scroll.value <= 0) false else { scope.launch { scroll.animateScrollBy(-120f) }; true } }
+                            else -> false
+                        }
+                    }.focusable().padding(14.dp)) {
+                    Column(Modifier.verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        notes.forEach { l -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { T("•", 14.sp, C.Amber, FontWeight.Bold); T(l, 14.sp, Rot.Text) } }  // i18n-ignore
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 internal fun UpdateV2() {

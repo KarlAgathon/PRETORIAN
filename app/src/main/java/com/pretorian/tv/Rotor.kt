@@ -479,6 +479,7 @@ object SetInfo {
     var title by mutableStateOf("")
     var line by mutableStateOf<String?>(null)
     var values by mutableStateOf<List<String>>(emptyList())
+    fun clear() { title = ""; icon = null; line = null; values = emptyList() }
     fun show(icon: Int?, title: String, line: String?, values: List<String>) {
         if (this.title != title) this.title = title
         if (this.icon != icon) this.icon = icon
