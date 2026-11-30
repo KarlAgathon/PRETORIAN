@@ -314,6 +314,9 @@ object SameEvent {
     private val generic = "fudbal football soccer sport sports live uzivo highlights pregled studio najava najave magazin vijesti news replay snimak emisija program prijenos prenos utakmica match game".split(' ').toSet()  // i18n-ignore
     private val noise = setOf("fc", "fk", "nk", "sc", "cf", "ac", "afc", "sk", "vs", "the", "und", "and", "live", "uzivo", "hd", "fhd", "uhd", "4k")  // i18n-ignore
     private val cache = HashMap<String, List<Channel>>()
+    private val ONE_EVENT = Regex("(?i)formula|grand prix|\\bgp\\b|motogp|\\bufc\\b|boxing|boks|\\bnba\\b|\\bnfl\\b|\\batp\\b|\\bwta\\b|tennis|tenis|rally|reli|ski|biathlon|tour de|olymp|olimp|darts|snooker")  // i18n-ignore
+    private val TAGS = Regex("(?i)\\b(uhd|fhd|hd|sd|4k|hevc|h265|backup|raw|vip|50fps)\\b|[ᴴᴰᵁᶠⱽᴵᴾᴿᴬᵂʰᵈ]+|^[a-z]{2,3}\\s*[:|/]\\s*")  // i18n-ignore
+    private fun nameKey(n: String) = Sports.norm(TAGS.replace(n.substringAfterLast('|').lowercase(), " ")).replace(" ", "")
 
     private fun toks(t: String): Set<String> = Sports.norm(t).split(Regex("[^a-z0-9]+")).filter { it.length >= 3 && it !in noise }.toSet()
     private fun sides(t: String): List<Set<String>>? {
@@ -343,12 +346,17 @@ object SameEvent {
             val all = Store.actives(ctx).flatMap { p -> try { Repo.allChannels(p) } catch (_: Exception) { emptyList() } }
             val byEpg = all.filter { !it.epg.isNullOrBlank() }.groupBy { it.epg!!.lowercase() }
             val out = LinkedHashMap<String, Channel>()
-            // the same channel in another quality: same guide id
-            byEpg[epgId]?.filter { it.url != cur.url }?.forEach { out[it.url] = it }
+            // the same channel in another quality: same guide id AND the same name once quality / country tags are gone
+            // (3.0.2.5, owner: providers give "Discovery" and "Discovery ID" one guide id — they are not the same channel)
+            val myName = nameKey(cur.name)
+            byEpg[epgId]?.filter { it.url != cur.url && nameKey(it.name) == myName }?.forEach { out[it.url] = it }
             val t = toks(mine.title)
             val real = mine.end - mine.start >= 30 * 60_000L && t.isNotEmpty() && !t.all { it in generic }
             if (real) {
                 val mySides = sides(mine.title)
+                // a single title (no "A – B") only for real one-off sport events (a Grand Prix, a fight night…): two channels
+                // that both run "How It's Made" are not the same event
+                if (mySides == null && !ONE_EVENT.containsMatchIn(mine.title)) return@withContext (if (out.isEmpty()) emptyList() else listOf(cur) + out.values.take(12)).also { cache[key] = it }
                 data.forEach { (c, e) ->
                     val id = c.epg?.lowercase() ?: return@forEach
                     if (id == epgId) return@forEach

@@ -687,7 +687,25 @@ object Sports {
                     replay = isReplay(list.map { it.first }, ab, known),
                 )
             }
-        return (withCh.map { it.copy(maybe = if (it.channels.isEmpty()) maybeFor(it, upperAll) else emptyList()) } + extra)
+        // 3.0.2.5 (owner: "Live 0" while sport ran on his channels): a programme on air NOW on a sports channel that the
+        // guide marks as live ("uživo", "live", "direkt", "(L)" …) counts as a live broadcast even without "A – B" in its title
+        val nowT = System.currentTimeMillis()
+        val takenNow = extra.map { it.channels.map { c -> c.url } }.flatten().toSet()
+        val liveTitled = day.filter { it !in used && it.start <= nowT && it.end > nowT && LIVE_MARK.containsMatchIn(it.title) &&
+                !NOT_SPORT.containsMatchIn(it.title) && !REPLAY.containsMatchIn(it.title + " " + (it.category ?: "") + " " + (it.desc ?: "")) }
+            .filter { pr -> val chName = chans[pr.channel]?.joinToString(" ") { it.name } ?: ""
+                SPORT_CH.containsMatchIn(chName) || (pr.category?.let { SPORT_CAT.containsMatchIn(it) } == true) }
+            .filter { pr -> chans[pr.channel]?.none { it.url in takenNow } != false }
+            .groupBy { norm(it.title) + "@" + (it.start / (20 * 60_000L)) }
+            .map { (_, list) ->
+                val pr = list.first()
+                val clean = LIVE_MARK.replace(pr.title, " ").replace(Regex("\\s+"), " ").trim(' ', '-', ':', '|')
+                SportEvent(id = "guidelive/" + norm(pr.title) + pr.start, sport = guessSport((pr.title + " " + (pr.category ?: "")).lowercase()),
+                    league = pr.category?.ifBlank { null } ?: tr("Na tvojim kanalima"), leagueAbbr = "TV", round = null, start = pr.start, state = "in",
+                    clock = null, home = null, away = null, title = clean.ifBlank { pr.title }, venue = null,
+                    channels = list.flatMap { chans[it.channel] ?: emptyList() }.distinctBy { it.url }, fromGuide = true)
+            }
+        return (withCh.map { it.copy(maybe = if (it.channels.isEmpty()) maybeFor(it, upperAll) else emptyList()) } + extra + liveTitled)
             .map { it.copy(channels = it.channels.sortedBy { c -> regionRank(c.name) }) }
             .sortedBy { it.start }
     }
@@ -702,6 +720,7 @@ object Sports {
         return wd && c.get(java.util.Calendar.HOUR_OF_DAY) < 14
     }
     /** a recording or a replay, not live */
+    private val LIVE_MARK = Regex("(?i)(\\buživo\\b|\\buzivo\\b|\\blive\\b|\\bdirekt\\w*|\\blajv\\b|\\(l\\)|\\[l\\]|ᴸᴵⱽᴱ|\\bem directo\\b|\\ben vivo\\b|\\bdiretta\\b)")  // i18n-ignore
     private val REPLAY = Regex("snimak|snimka|repriz|reprise|replay|wiederholung|whlg|rewind|classic|klasik|\\(r\\)|\\(p\\)", RegexOption.IGNORE_CASE)  // i18n-ignore
     private val SPORT_CH = Regex("sport|arena|dazn|eurosport|espn|bein|setanta|klub|bundesliga|laliga|premier|golf|tennis|ufc|fight|nba|nfl|nhl|mlb|tsn|bt sport|tnt sport|ziggo|digi sport|polsat sport|eleven|ssc|sky sport|canal\\+ sport|movistar|match|sportitalia|sport tv|nova s|max sport|supersport", RegexOption.IGNORE_CASE)
     private val SPORT_CAT = Regex("sport|fudbal|nogomet|football|fußball|fussball|soccer|basket|košark|tenis|tennis|rukomet|handball|odbojk|volley|motor|formula", RegexOption.IGNORE_CASE)
