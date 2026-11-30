@@ -502,6 +502,15 @@ object GuideDb {
         out
     } catch (e: Throwable) { emptyList() }
 
+    /** 3.0.2.3 (TV › What's on now): what runs at [now] on every channel of a source — one indexed query, nothing opened */
+    fun nowAll(src: String, now: Long): List<Sports.Prog> = try {
+        CatalogDb.db()?.rawQuery("SELECT ch, s, e, t, k, d FROM progs WHERE src=? AND e>? AND s<=?", arrayOf(src, now.toString(), now.toString()))?.use { c -> // i18n-ignore
+            val out = ArrayList<Sports.Prog>()
+            while (c.moveToNext()) out += Sports.Prog(c.getString(0) ?: continue, c.getLong(1), c.getLong(2), c.getString(3) ?: continue, c.getString(4), c.getString(5))
+            out
+        } ?: emptyList()
+    } catch (e: Throwable) { emptyList() }
+
     /** every programme of a source between two times (search, sport) */
     fun range(src: String, from: Long, to: Long, channels: Set<String>? = null, title: Regex? = null): List<Sports.Prog> = try {
         CatalogDb.db()?.rawQuery("SELECT ch, s, e, t, k, d FROM progs WHERE src=? AND e>? AND s<?", arrayOf(src, from.toString(), to.toString()))?.use { c -> // i18n-ignore

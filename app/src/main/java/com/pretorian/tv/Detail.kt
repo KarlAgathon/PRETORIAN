@@ -614,7 +614,8 @@ fun DetailBackdrop(backdrop: String?, poster: String?, key: String, ready: Boole
     // speed 3.0.2.1: the plain base is painted only while no picture covers the screen
     Box(Modifier.fillMaxSize().then(Modifier.drawBehind { if (state != 1 || alpha < .99f) drawRect(base) })) {
         if (backdrop != null && state != 2) {
-            val w = if (Perf.lite) 1280 else 1920
+            // 3.0.2.3 (Strong report: detail pages GPU-bound): the backdrop sits under dark shades — 1280 px wide is enough and half the pixels
+            val w = if (Perf.lite) 960 else 1280
             val req = remember(backdrop, w) {
                 // ROTOR 17: hardware bitmap (uploaded to the GPU once, not re-uploaded); the brightness is measured on a separate 48×27 copy
                 coil.request.ImageRequest.Builder(ctx).data(backdrop).size(w, w * 9 / 16).memoryCacheKey("bdhw:$backdrop").build()

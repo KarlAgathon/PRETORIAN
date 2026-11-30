@@ -187,7 +187,9 @@ sealed class GRow {
     data class Catchup(val dummy: Int = 0) : GRow()
     /** search only the channels (owner) */
     data class Find(val dummy: Int = 0) : GRow()
-    val id get() = when (this) { is Group -> "g:" + ref.key; is Header -> "h:" + p.id; is NewFav -> "nf"; is NewGroup -> "ng:$pid"; is Sport -> "sport"; is Catchup -> "catchup"; is Find -> "find" }
+    /** 3.0.2.3: What's on now (from the guide on the box) */
+    data class Now(val dummy: Int = 0) : GRow()
+    val id get() = when (this) { is Group -> "g:" + ref.key; is Header -> "h:" + p.id; is NewFav -> "nf"; is NewGroup -> "ng:$pid"; is Sport -> "sport"; is Catchup -> "catchup"; is Find -> "find"; is Now -> "now" }
 }
 
 internal fun groupFocusTarget(rows: List<GRow>, selected: GroupRef?, remembered: String? = null): String? {
@@ -206,6 +208,7 @@ suspend fun groupRows(ctx: android.content.Context): List<GRow> {
     out.add(GRow.Group(GroupRef(null, Category(RECENT_GROUP, tr("Nedavno gledano")))))
     val pls = Store.actives(ctx)
     if (pls.any { it.type == SourceType.XTREAM || (it.type == SourceType.M3U && Tech.m3uCatchup) }) out.add(GRow.Catchup())
+    out.add(GRow.Now())
     pls.forEachIndexed { _, p ->
         // several playlists: all folded until you open one (its groups are read only then)
         val open = pls.size == 1 || p.id in TvFold.open
@@ -346,6 +349,7 @@ fun GroupColumn(
                                     T("Catch Up", 18.sp, if (f) Dawn.onPill else C.Text, if (f) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, modifier = Modifier.weight(1f))
                                 }
                             }
+                            is GRow.Now -> {}
                             is GRow.NewGroup -> Focusable(modifier = rowModifier, onClick = { onNewGroup(r.pid) }, onFocus = { onFocusRow(r.id) }, focusRequester = if (containVerticalFocus) null else fr,
                                 normal = Color.Transparent, zoom = 1f) { _ ->
                                 Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically,
@@ -546,6 +550,7 @@ private fun TvList(nav: Nav) {
                         is GRow.Sport -> nav.push(Screen.Sports)
                         is GRow.Catchup -> { Preview.stop(); PreviewSel.ch = null; nav.push(Screen.Catchup) }
                         is GRow.Find -> { Preview.stop(); PreviewSel.ch = null; openScopedSearch(nav, "tv") }
+                        is GRow.Now -> { Preview.stop(); PreviewSel.ch = null; nav.push(Screen.NowOn) }
                     }
                 }
                 // ROTOR 17: built once per list, one override parse per playlist (not one per group on every key press)
@@ -562,6 +567,7 @@ private fun TvList(nav: Nav) {
                         is GRow.Sport -> RotorItem(x.id, tr("Sport"), R.drawable.lc_trophy, chevron = true)
                         is GRow.Catchup -> RotorItem(x.id, tr("Catch Up"), R.drawable.lc_history, chevron = true)
                         is GRow.Find -> RotorItem(x.id, tr("Traži kanale"), R.drawable.lc_search, chevron = true)
+                        is GRow.Now -> RotorItem(x.id, tr("Šta je sada"), R.drawable.lc_clock, chevron = true)
                     }
                 } }
                 val byId = remember(list) { list.associateBy { it.id } }
@@ -577,6 +583,7 @@ private fun TvList(nav: Nav) {
                     val line = when (x) {
                         is GRow.Group -> if (x.ref.pid == null) null else Store.playlists(ctx).firstOrNull { it.id == x.ref.pid }?.name
                         is GRow.Find -> tr("Pronađi kanal po imenu")
+                        is GRow.Now -> tr("Filmovi, serije, dokumentarni, sport ili vijesti koji su upravo u programu")
                         else -> null
                     }
                     RotorInfo(ri.icon, ri.label, line, tr("OK · Otvori"))

@@ -561,6 +561,7 @@ fun SportDashboard(nav: Nav) {
             val cats = listOf(RotorItem("search", tr("Pretraga"), R.drawable.lc_search), RotorItem("my", tr("Moja lista"), R.drawable.lc_star),
                 RotorItem("live", tr("Uživo"), R.drawable.lc_radio), RotorItem("bc", tr("Prenosi uživo"), R.drawable.lc_play),
                 RotorItem("soon", tr("Predstojeće"), R.drawable.lc_calendar), RotorItem("done", tr("Završeno"), R.drawable.lc_circle_check),
+                RotorItem(CAT_TABLES, tr("Tabele"), R.drawable.lc_trophy),
                 RotorItem("set", tr("Postavke"), R.drawable.lc_settings))
             var hl by remember { mutableStateOf(SportCat.cur) }
             Rotor(cats, SportCat.cur, onSelect = { hl = it.id }, rowsWidth = .86f, title = SPORT_TITLE, focusRequester = catFr,
@@ -568,6 +569,7 @@ fun SportDashboard(nav: Nav) {
                     when (ri.id) {
                         "search" -> { SearchSession.reset(); SearchOnly.only = "sport"; SearchScope.cur = "sport"; SearchMem.q = ""; nav.push(Screen.Search) }
                         "set" -> { SettingsNav.section = "sports"; nav.push(Screen.Settings) }
+                        CAT_TABLES -> { Preview.stop(); nav.push(Screen.Standings) }
                         // owner 30.11. (bug): an empty category keeps the category rotor open, so the way back is never lost
                         else -> { SportCat.cur = ri.id; bcFor = null; pv = null; Preview.stop(); focusId = null
                             if (filterFor(ri.id).isNotEmpty() || (ri.id == "live" && filterFor("soon").isNotEmpty())) closeCats() }
@@ -1119,3 +1121,6 @@ private fun MatchBroadcastPane(e: SportEvent, chs: List<Channel>, pv: String?, f
         T(tr("DESNO bira kanal · OK prikaže · OK ponovo preko cijelog ekrana"), 13.sp, Color(0xFFC9D1DD), maxLines = 1)
     }
 }
+
+/** 3.0.2.3: Sport › Tables */
+private const val CAT_TABLES = "tables"  // i18n-ignore

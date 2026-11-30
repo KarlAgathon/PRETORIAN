@@ -181,6 +181,10 @@ sealed class Screen {
     object Sports : Screen()
     object Search : Screen()
     object Catchup : Screen()
+    /** 3.0.2.3: TV › What's on now */
+    object NowOn : Screen()
+    /** 3.0.2.3: Sport › Tables */
+    object Standings : Screen()
     object Settings : Screen()
     object AddPlaylist : Screen()
     data class MovieDetail(val vod: Vod) : Screen()
@@ -370,6 +374,8 @@ fun PretorianApp() {
                                 Screen.Sports -> SportDashboard(nav)
                                 Screen.Search -> SearchScreen(nav)
                                 Screen.Catchup -> CatchupScreen(nav)
+                                Screen.NowOn -> NowOnScreen(nav)
+                                Screen.Standings -> StandingsScreen(nav)
                                 is Screen.Player -> {}
                             }
                         }

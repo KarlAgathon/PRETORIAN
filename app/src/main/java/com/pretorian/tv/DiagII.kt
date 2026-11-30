@@ -478,7 +478,11 @@ object DiagII {
         // 3.0.1.0 (audit): only requests to the IPTV provider count as "from the provider"; TMDB, subtitles, GitHub… are their own services
         if (code == 458 || code == 429 || code == 509) {
             if (c == "playlist / provider API" || c == "EPG") httpRestriction(code, c)  // i18n-ignore
-            else DiagCollect.limited("rl-$c", 60_000, "net", "HTTP $code rate limit from $c (not the IPTV provider)")  // i18n-ignore
+            else {
+                // 3.0.2.3 (Strong report: 8 × 429 from "other"): the service's host name only (no path, no query; never an IP address)
+                val host = if (c == "other") try { java.net.URL(url).host.takeUnless { h -> h.isNullOrBlank() || h.any { ch -> ch == ':' } || h.all { ch -> ch.isDigit() || ch == '.' } } } catch (_: Exception) { null } else null  // i18n-ignore
+                DiagCollect.limited("rl-$c", 60_000, "net", "HTTP $code rate limit from $c" + (host?.let { " ($it)" } ?: "") + " (not the IPTV provider)")  // i18n-ignore
+            }
         }
     }
     fun redirect(url: String) = g("net3") { inc("http ${category(url)} redirects") }  // i18n-ignore
