@@ -342,6 +342,13 @@ private fun SportBrowser(feed: SportFeed, nav: Nav) {
     if (page > pages - 1) page = pages - 1
     var want by remember { mutableStateOf<Int?>(SportNav.slot) }
     val shown = items.drop(page * 4).take(4)
+    // the kits of the four matches on the page are looked up quietly, so the Match Center opens with them
+    LaunchedEffect(shown.map { it.id }) {
+        for (e in shown) for (t in listOfNotNull(e.home, e.away)) {
+            if (e.sport != "football") continue
+            try { withContext(Dispatchers.IO) { WikiKits.get(t, SportPrefs.isNational(e.leagueAbbr)) } } catch (x: kotlinx.coroutines.CancellationException) { throw x } catch (_: Exception) {}
+        }
+    }
     fun focusTabs() { scope.launch { delay(30); tabFrs[CATS.indexOfFirst { it.first == SportNav.cat }.coerceAtLeast(0)].tryFocus() } }
     LaunchedEffect(page, shown.size, want) {
         val w = want ?: return@LaunchedEffect

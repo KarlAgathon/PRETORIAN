@@ -98,7 +98,10 @@ object WikiKits {
 @Composable
 fun TeamKit(t: Team, national: Boolean, size: Dp) {
     val wiki by produceState<KitColors?>(null, t.id, t.name) { value = WikiKits.get(t, national) }
-    val k = wiki ?: t.color?.let { c -> KitColors(c, t.color2 ?: c, t.color2 ?: c, null, "") } ?: return
+    // 3.0.2.5 (owner: no kits for a moment on some matches): while the colours are not known yet, a plain grey shirt holds
+    // the place (no invented colours), so the page does not jump when they arrive
+    val k = wiki ?: t.color?.let { c -> KitColors(c, t.color2 ?: c, t.color2 ?: c, null, "") }
+        ?: KitColors(Color(0xFF3A4352), Color(0xFF323A47), Color(0xFF323A47), null, "")
     ShirtDrawing(k, Modifier.size(size))
 }
 
