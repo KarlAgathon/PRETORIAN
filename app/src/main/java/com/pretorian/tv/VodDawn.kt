@@ -88,6 +88,15 @@ val SERVICES = listOf(
 
 /** TMDB titles → the same titles in the playlist (name and year must agree). Nothing is shown that the playlist does not have. */
 object VodMatch {
+    /** owner 30.11.: the series of every streaming service are matched quietly in the background, one service at a time,
+     *  only while nothing plays and no playlist loads — Streaming then opens at once */
+    suspend fun prefetchServices(p: Playlist) {
+        for (s in SERVICES) {
+            if (Work.playing() || Import.busy()) return
+            try { match(p, true, "svc:" + s.name, (Tmdb.network(s.networks) + Tmdb.provider(s.providers)).distinctBy { it.id }) } catch (_: Exception) {}
+            kotlinx.coroutines.delay(4_000)
+        }
+    }
     private val mem = HashMap<String, List<VItem>>()
     suspend fun match(p: Playlist, series: Boolean, key: String, hits: List<Tmdb.Hit>): List<VItem> {
         val ck = p.id + "|" + key
@@ -557,13 +566,14 @@ private fun StreamingTwoPane(p: Playlist, mem: HashMap<String, Int>, nav: Nav) {
         return ok
     }
     Row(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth(.30f).fillMaxHeight()) {
-            Rotor(SERVICES.map { s -> RotorItem(s.name, s.name, lead = { d -> ServiceLogo(s, d) }, check = if (s.name == committed) true else null) },
+        // owner 30.11.: the arc from corner to corner of the TV, bigger service logos
+        Box(Modifier.fillMaxWidth(.30f).fillMaxHeight()) { androidx.compose.runtime.CompositionLocalProvider(LocalWindowArc provides true) {
+            Rotor(SERVICES.map { s -> RotorItem(s.name, s.name, lead = { d -> ServiceLogo(s, d * 1.1f) }, check = if (s.name == committed) true else null) },
                 sel, onSelect = { sel = it.id; mem["st"] = SERVICES.indexOfFirst { s -> s.name == it.id } },
-                rowsWidth = .92f, focusRequester = rotorFr,
+                rowsWidth = .92f, focusRequester = rotorFr, scale = 1.3f,
                 onActivate = { a -> committed = a.id; mem["stc"] = SERVICES.indexOfFirst { s -> s.name == a.id }; ctl.idx = 0; ctl.page = 0 },
                 onRight = { if (sel == committed) enter() else false })
-        }
+        } }
         Column(Modifier.weight(1f).fillMaxHeight().padding(start = 24.dp, end = 12.dp, top = 4.dp)) {
             if (svc == null) { T(tr("Izaberi servis i pritisni OK"), 18.sp, Rot.Soft); return@Column }
             val n = (items as? Load.Ok)?.value?.size

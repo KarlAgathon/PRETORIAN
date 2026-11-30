@@ -768,3 +768,5 @@ nfl, american football
 mlb, baseball
 ufc, mma
 shiver
+PRETORIAN / TV
+FFmpeg audio (Jellyfin media3-ffmpeg-decoder) · GPL-3.0

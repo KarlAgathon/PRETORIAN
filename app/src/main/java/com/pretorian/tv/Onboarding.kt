@@ -206,7 +206,8 @@ private fun SetupLanguageRotor(onNext: () -> Unit) {
             Look.code, onSelect = {}, rowsWidth = .44f, title = SETUP_TITLE + " · 01 / 04",
             onActivate = { ri -> if (ri.id != Look.code) { setAppLang(ctx, ri.id); rev++ } else onNext() },
         ) { _ ->
-            RotorInfo(R.drawable.lc_globe, tr("Dobrodošli u vaš media centar."), tr("Nova era zabave počinje ovdje."), tr("OK · izaberi jezik, OK još jednom · nastavi"))
+            RotorInfo(null, tr("Dobrodošli u vaš media centar."), tr("Nova era zabave počinje ovdje."), tr("OK · izaberi jezik, OK još jednom · nastavi")) {
+                PretorianLogo(Modifier.height(90.dp)) }
         }
     }
 }
@@ -227,6 +228,6 @@ private fun SetupSourceRotor(nav: Nav, showSkip: Boolean) {
     ) { ri -> RotorInfo(ri.icon, if (ri.id == "skip") ri.label else tr("Kako želite početi?"), sub[ri.id], tr("OK · Otvori")) }
 }
 
-private const val SETUP_TITLE = "MEDIA CENTER"  // i18n-ignore
+private const val SETUP_TITLE = "PRETORIAN"  // i18n-ignore
 
 private fun Modifier.clip12(): Modifier = this.then(Modifier.background(Color(0x14FFFFFF), Rnd(12.dp)))

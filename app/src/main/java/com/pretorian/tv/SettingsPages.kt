@@ -701,11 +701,11 @@ internal fun AboutV2(onSub: (String) -> Unit, onSection: (String) -> Unit) {
             }
         }) { ri ->
         when (ri.id) {
-            "ver" -> RotorInfo(ri.icon, ri.label, if (u != null) trf("Dostupna %s", u.name) else tr("✓ Najnovija verzija"), tr("OK · Otvori")) {
-                ChosenList(listOf("Media Center " + BuildInfo.VERSION)) }  // i18n-ignore
+            "ver" -> RotorInfo(null, ri.label, if (u != null) trf("Dostupna %s", u.name) else tr("✓ Najnovija verzija"), tr("OK · Otvori")) {
+                androidx.compose.foundation.layout.Column { PretorianLogo(Modifier.height(64.dp)); Spacer(Modifier.height(10.dp)); ChosenList(listOf("PRETORIAN " + BuildInfo.VERSION)) } }  // i18n-ignore
             "new" -> RotorInfo(ri.icon, ri.label, tr("Šta je novo u ovoj verziji."), tr("OK · Otvori")) { ChosenList(listOf(trf("Verzija %s", BuildInfo.VERSION))) }
             "dev" -> RotorInfo(ri.icon, ri.label, tr("procesor, RAM, ekran, mreža"), tr("OK · Otvori")) { ChosenList(listOf(android.os.Build.MODEL)) }
-            "score" -> RotorInfo(ri.icon, ri.label, tr("Koliko je uređaj jak za Media Center (procesor, memorija, ekran). To nije mjerenje brzine same aplikacije ni stabilnosti streama."), tr("OK · Detalji")) {
+            "score" -> RotorInfo(ri.icon, ri.label, tr("Koliko je uređaj jak za PRETORIAN (procesor, memorija, ekran). To nije mjerenje brzine same aplikacije ni stabilnosti streama."), tr("OK · Detalji")) {
                 androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.Bottom) {
                         T(Perf.score.toString(), 44.sp, Rot.Text, FontWeight.Bold); T(" / 100", 20.sp, Rot.Soft)  // i18n-ignore
@@ -734,28 +734,45 @@ internal fun AboutV2(onSub: (String) -> Unit, onSection: (String) -> Unit) {
             T("Ocjena se izmjeri jednom i ostaje ista.", 12.sp, C.Muted)
             OptionRow("Izmjeri ponovo", R.drawable.lc_refresh_cw) { Perf.remeasure(ctx); dlg = null; scope.launch { delay(50); dlg = "score" } }
         }
-        "help" -> Popup("Kratko uputstvo", { dlg = null }, width = 640.dp) {
-            listOf("OK otvara, dugi OK otvara meni (označi, dodaj na listu, sakrij).",
-                "Nazad uvijek ide jedan korak nazad i ostaje u istoj sekciji.",
-                "TV: ▲ ▼ otvaraju radnje, CH+ i CH− mijenjaju kanal, ◀ lista kanala, ▶ EPG.",
-                "Film i serija: ◀ ▶ premotava, OK pauza.",
-                "Brojevi na daljinskom biraju kanal; 0 vraća na prethodni.",
-                "Zadani PIN je 0000 – promijeni ga u Postavkama.").forEach { T("• " + tr(it), 14.sp, C.Soft, maxLines = 3) }
+        "help" -> HelpCenter({ dlg = null }) { id -> dlg = null; onSection(id) }
+        "lic" -> TextSheet(tr("Licence"), { dlg = null }, R.drawable.lc_file) {
+            T(tr("PRETORIAN koristi ove biblioteke otvorenog koda. Hvala njihovim autorima."), 18.sp, Rot.Soft, maxLines = 3)
+            TextSection(R.drawable.lc_layout_grid, "Jetpack Compose · Apache 2.0", listOf(tr("Crta sve ekrane i menije aplikacije.")))  // i18n-ignore
+            TextSection(R.drawable.lc_play, "Media3 / ExoPlayer · Apache 2.0", listOf(tr("Plejer: kanali, filmovi, serije, titlovi i zvuk.")))  // i18n-ignore
+            TextSection(R.drawable.lc_volume, "FFmpeg audio (Jellyfin media3-ffmpeg-decoder) · GPL-3.0", listOf(tr("Dekoder zvuka AC3, E-AC3, MP2 i DTS kad ih uređaj nema."), tr("Izvorni kod je javan na GitHubu:"), GH_SRC))
+            TextSection(R.drawable.lc_image, "Coil · Apache 2.0", listOf(tr("Učitava i čuva postere, logotipe i slike.")))  // i18n-ignore
+            TextSection(R.drawable.lc_cloud, "OkHttp · Apache 2.0", listOf(tr("Mrežni zahtjevi prema provajderu i servisima.")))  // i18n-ignore
+            TextSection(R.drawable.lc_smartphone, "ZXing · Apache 2.0", listOf(tr("Pravi QR kodove za telefon (playlista, izvještaj).")))  // i18n-ignore
+            TextSection(R.drawable.lc_shapes, "Lucide · ISC", listOf(tr("Ikone u aplikaciji.")))  // i18n-ignore
+            TextSection(R.drawable.lc_type, "Inter · SIL Open Font License 1.1", listOf(tr("Font svih tekstova.")))  // i18n-ignore
+            TextSection(R.drawable.lc_film, "TMDB", listOf("This product uses the TMDB API but is not endorsed or certified by TMDB."))  // i18n-ignore
         }
-        "lic" -> Popup("Licence", { dlg = null }, width = 720.dp) {
-            listOf("Media Center · MIT", "Jetpack Compose · Apache 2.0", "Media3 / ExoPlayer · Apache 2.0", "Coil · Apache 2.0", "OkHttp · Apache 2.0", "ZXing · Apache 2.0",
-                "Lucide ikone · ISC", "Inter font · SIL Open Font License 1.1",
-                "FFmpeg audio dekoder (Jellyfin media3-ffmpeg-decoder) · GPL-3.0. Izvorni kod: github.com/KarlAgathon/PRETORIAN",
-                "TMDB · This product uses the TMDB API but is not endorsed or certified by TMDB.").forEach { T(it, 13.sp, C.Soft, maxLines = 3) }  // i18n-ignore
+        "priv" -> TextSheet(tr("Privatnost"), { dlg = null }, R.drawable.lc_shield_check) {
+            T(tr("Šta PRETORIAN čuva, šta šalje na internet i kome — jasno i bez sitnih slova."), 19.sp, Rot.Soft, maxLines = 3)
+            TextSection(R.drawable.lc_hard_drive, tr("Ostaje samo na ovom uređaju"), listOf(
+                tr("Playliste i prijave (korisnik, lozinka, adresa servera)."), tr("PIN, roditeljska kontrola i sakrivene kategorije."),
+                tr("Favoriti, Moja lista, Nastavi gledati i historija."), tr("Sve postavke, zapisi dijagnostike i automatske kopije (backup).")))
+            TextSection(R.drawable.lc_cloud, tr("Šta ide na internet i kome"), listOf(
+                tr("Tvoj provajder: lista kanala, filmova i serija, EPG i sam stream."),
+                tr("Opisi i slike filmova i serija: TMDB, Cinemeta, TVmaze i Wikipedia (samo naziv i godina naslova)."),
+                tr("Logotipi kanala: iptv-org; automatski prijevod opisa: Google Translate (samo tekst opisa)."),
+                tr("Titlovi: Podnapisi; OpenSubtitles.com i SubDL samo ako uneseš svoj ključ."),
+                tr("Sport: ESPN (rezultati i raspored); API-Football samo s tvojim ključem."),
+                tr("Ažuriranje: GitHub (provjera i preuzimanje nove verzije)."),
+                tr("Kad tvoj DNS ne radi: upit za adresu servera preko Cloudflare ili Google DNS-a."),
+                tr("Test brzine (Cloudflare) samo kad ga ti pokreneš u Dijagnostici.")))
+            TextSection(R.drawable.lc_eye_off, tr("Šta se nikad ne šalje"), listOf(
+                tr("Nema reklama, praćenja ni analitike."),
+                tr("Dijagnostički izvještaj napušta uređaj samo kad ga ti preuzmeš telefonom preko QR koda, u kućnoj mreži."),
+                tr("Lozinke, PIN i ključevi nikad nisu u izvještaju.")))
+            TextSection(R.drawable.lc_trash_2, tr("Kako sve obrisati"), listOf(
+                tr("Postavke › Sistem i održavanje › Pohrana i resetovanje › Obriši sve podatke aplikacije."),
+                tr("Backup kopije možeš zaključati lozinkom (Backup i vraćanje › Napredno).")))
         }
-        "priv" -> Popup("Privatnost", { dlg = null }) {
-            T("Playliste, lozinke, PIN, favoriti i gledano čuvaju se samo na ovom uređaju. Na internet idu samo zahtjevi prema tvom provideru, slike i opisi filmova (TMDB) i provjera nove verzije.", 13.sp, C.Soft, maxLines = 8)
-        }
-        "crash" -> Popup("Izvještaj o greškama", { dlg = null }, width = 760.dp) {
-            T((crash ?: tr("Nema grešaka")).take(1500), 11.sp, C.Soft, maxLines = 24)
-            T("Sa laptopa (padovi, zamrzavanja i događaji):", 12.sp, C.Muted)
-            T("adb pull " + CrashLog.ADB_DIR, 13.sp, C.Text, FontWeight.Bold, maxLines = 2)  // i18n-ignore
-            if (crash != null) OptionRow("Obriši izvještaj", R.drawable.lc_trash_2) { java.io.File(ctx.filesDir, "last_crash.txt").delete(); dlg = null }
+        "crash" -> TextSheet(tr("Izvještaj o greškama"), { dlg = null }, R.drawable.lc_file_text) {
+            T(tr(if (crash == null) "Nema grešaka" else "Zadnji pad ili zamrzavanje:"), 20.sp, Rot.Text, FontWeight.SemiBold)
+            crash?.let { T(it.take(4000), 15.sp, Rot.Soft, maxLines = 200) }
+            T(tr("Kompletan izvještaj: Postavke › Sistem i održavanje › Dijagnostika › Kreiraj kompletan izvještaj."), 16.sp, Rot.Soft, maxLines = 3)
         }
         else -> {}
     }
@@ -767,6 +784,48 @@ internal fun AboutV2(onSub: (String) -> Unit, onSection: (String) -> Unit) {
 object PlEdit { var id: String? = null }
 
 object AboutMem { var sel: String? = null }
+
+/** owner 30.11.: Help — topics on the rotor with their explanation on the right, and a search through Help AND Settings */
+private val HELP = listOf(
+    Triple(R.drawable.lc_sliders_horizontal, "Daljinski i navigacija", "▲▼ kreću kroz meni na luku, OK otvara, dugi OK otvara opcije (premjesti, sakrij, ukloni). Nazad uvijek ide jedan korak nazad i vraća te na isti red. ◀ i ▶ prelaze između lijeve i desne strane."),
+    Triple(R.drawable.lc_tv, "TV i EPG", "Grupe pa kanali na luku; prvi OK pokazuje kanal u malom prozoru, drugi OK preko cijelog ekrana. U plejeru ▲▼ otvaraju radnje (Favoriti, EPG, Catch-up, Slika, Historija, Više), CH+ i CH− mijenjaju kanal, brojevi biraju kanal."),
+    Triple(R.drawable.lc_film, "Filmovi i serije", "Kategorije na luku, desno po četiri cijela plakata. OK otvara film ili seriju, dugi OK dodaje u Moju listu. Nastavi gledati pamti gdje si stao."),
+    Triple(R.drawable.lc_captions, "Titlovi i zvuk", "U plejeru Titlovi: titlovi providera, online verzije, veličina titla i pomak (sync). Zvuk bira drugi jezik ili pomak zvuka. Zadani jezici se biraju u Postavke › Plejer."),
+    Triple(R.drawable.lc_rotate_ccw, "Catch-up", "Kanali s arhivom imaju Catch-up u traci plejera: izaberi dan i emisiju, OK je pušta od početka."),
+    Triple(R.drawable.lc_trophy, "Sport", "Utakmice uživo, predstojeće i završene; ◀ otvara kategorije. OK na utakmici s kanalom pokazuje pregled, drugi OK preko cijelog ekrana. Sportove, timove i takmičenja biraš u Postavke › Sport."),
+    Triple(R.drawable.lc_star, "Favoriti i liste", "Zvijezda u plejeru dodaje kanal u Favorite. Dugi OK na grupi ili kanalu › Promijeni raspored: ▲▼ jedno mjesto, ◀ na vrh, ▶ na dno, OK sprema."),
+    Triple(R.drawable.lc_lock, "Roditeljska kontrola i PIN", "Zadani PIN je 0000 — promijeni ga u Postavke › Roditeljska kontrola. Tamo sakrivaš kategorije za odrasle i biraš dnevno vrijeme gledanja."),
+    Triple(R.drawable.lc_archive, "Backup i ažuriranje", "Backup i vraćanje čuva postavke i liste; zamrznuta kopija se nikad ne briše sama. Ažuriranje sam provjerava novu verziju; Ažuriraj sada je instalira."),
+    Triple(R.drawable.lc_gauge2, "Dijagnostika i problemi sa streamom", "Zapis streama pokazuje zastoje i kanale koji najčešće staju. Kreiraj kompletan izvještaj pa ga skeniraj telefonom i pošalji developeru."),
+)
+
+@Composable
+internal fun HelpCenter(onDismiss: () -> Unit, openSetting: (String) -> Unit) {
+    var q by remember { mutableStateOf("") }
+    var ask by remember { mutableStateOf(false) }
+    val topics = HELP.filter { (_, t, b) -> q.isBlank() || listOf(t, b, tr(t), tr(b)).any { it.contains(q, ignoreCase = true) } }
+    val hits = if (q.length >= 2) SettingsSearchIndex.find(q) else emptyList()
+    val items = listOf(RotorItem("q", if (q.isBlank()) tr("Traži u pomoći i postavkama") else "\u201C" + q + "\u201D", R.drawable.lc_search)) +
+        topics.mapIndexed { i, (ic, t, _) -> RotorItem("t:" + HELP.indexOfFirst { it.second == t }, tr(t), ic) } +
+        hits.map { h -> RotorItem("s:" + h.id, h.title, R.drawable.lc_settings, chevron = true) }
+    RotorSheet(onDismiss) {
+        Rotor(items, HelpMem.sel ?: items.getOrNull(1)?.id ?: "q", onSelect = { HelpMem.sel = it.id }, rowsWidth = .40f, title = tr("Pomoć"),
+            onActivate = { ri -> when {
+                ri.id == "q" -> ask = true
+                ri.id.startsWith("s:") -> openSetting(ri.id.removePrefix("s:"))
+            } }) { ri ->
+            when {
+                ri.id == "q" -> RotorInfo(R.drawable.lc_search, ri.label, tr("Upiši riječ (npr. titl, PIN, catch-up): pokazuju se teme pomoći i postavke s tim imenom. OK na postavci te vodi pravo na nju."), tr("OK · Traži"))
+                ri.id.startsWith("s:") -> RotorInfo(R.drawable.lc_settings, ri.label, hits.firstOrNull { "s:" + it.id == ri.id }?.path, tr("OK · Otvori"))
+                else -> HELP.getOrNull(ri.id.removePrefix("t:").toIntOrNull() ?: -1)?.let { (ic, t, b) -> RotorInfo(ic, tr(t), tr(b)) }
+            }
+        }
+    }
+    if (ask) TextDialog(tr("Pomoć"), tr("Traži"), q, onDismiss = { ask = false }) { v -> q = v; ask = false; HelpMem.sel = null }
+}
+
+object HelpMem { var sel: String? = null }
+private const val GH_SRC = "github.com/KarlAgathon/PRETORIAN"  // i18n-ignore
 
 
 

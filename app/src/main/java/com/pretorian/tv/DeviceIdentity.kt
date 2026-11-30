@@ -128,8 +128,8 @@ object DeviceIdentity {
         return base.ifEmpty { "device" }  // i18n-ignore
     }
 
-    /** suggested name for a new box: its model ("Google TV Streamer"), else "Media Center" */
-    fun suggestion(): String = clean(android.os.Build.MODEL ?: "").ifBlank { "Media Center" }  // i18n-ignore
+    /** suggested name for a new box: its model ("Google TV Streamer"), else "PRETORIAN" */
+    fun suggestion(): String = clean(android.os.Build.MODEL ?: "").ifBlank { "PRETORIAN" }  // i18n-ignore
 }
 
 /** Device identity: the id (read-only) and the name. Used in first setup, once after an update, and in Diagnostics. */

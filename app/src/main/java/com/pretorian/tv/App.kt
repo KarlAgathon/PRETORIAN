@@ -302,6 +302,8 @@ fun PretorianApp() {
     LaunchedEffect(Unit) {
         delay(8_000)
         if (!Perf.lite) try { Sports.guide(ctx, Store.actives(ctx)) } catch (_: Exception) {}
+        // owner 30.11.: the streaming services' series are matched in the background while the box is idle
+        try { if (Tmdb.enabled()) Store.actives(ctx).firstOrNull()?.let { VodMatch.prefetchServices(it) } } catch (_: Exception) {}
         // owner 30.11.: today's matches of the chosen sports are fetched quietly once, so Sport never opens empty
         try { if (SportPrefs.sports().isNotEmpty() && System.currentTimeMillis() - SportCache.todayAt > 10 * 60_000L) { SportCache.today = Sports.day(0); SportCache.todayAt = System.currentTimeMillis() } } catch (_: Exception) {}
         if (!Lean.search) try { SearchIndex.get(ctx) } catch (_: Exception) {}

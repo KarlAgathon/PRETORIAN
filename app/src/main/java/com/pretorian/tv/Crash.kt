@@ -34,7 +34,7 @@ object CrashLog {
         val rt = Runtime.getRuntime()
         val am = c.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
         val mi = android.app.ActivityManager.MemoryInfo(); am.getMemoryInfo(mi)
-        return "Media Center ${BuildInfo.VERSION} (${BuildConfig.VERSION_CODE}) · ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE}\n" +  // i18n-ignore
+        return "PRETORIAN ${BuildInfo.VERSION} (${BuildConfig.VERSION_CODE}) · ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE}\n" +  // i18n-ignore
             "time ${DiagEvents.stamp()} · screen ${screen}\n" +  // i18n-ignore
             "app heap ${(rt.totalMemory() - rt.freeMemory()) / 1_048_576} / ${rt.maxMemory() / 1_048_576} MB · box free ${mi.availMem / 1_048_576} MB · low ${mi.lowMemory}\n"  // i18n-ignore
     }
@@ -100,7 +100,7 @@ object CrashLog {
                 }
                 if (why == "anr" || why == "native") {
                     val trace = try { e.traceInputStream?.bufferedReader()?.use { r -> val cb = CharArray(200_000); val n = r.read(cb); if (n > 0) String(cb, 0, n) else "" } } catch (_: Throwable) { null }
-                    val txt = "Media Center ${BuildInfo.VERSION} · ${android.os.Build.MODEL}\n" +  // i18n-ignore
+                    val txt = "PRETORIAN ${BuildInfo.VERSION} · ${android.os.Build.MODEL}\n" +  // i18n-ignore
                         "${if (why == "anr") "ANR (the app stopped answering)" else "Native crash"} at ${DiagEvents.stamp(e.timestamp)}\n${e.description ?: ""}\n\n" +  // i18n-ignore
                         (trace ?: "(Android did not keep a trace for this one)")  // i18n-ignore
                     val base = archive(app, why, txt)

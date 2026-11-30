@@ -7,6 +7,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.gestures.animateScrollBy
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -211,6 +215,11 @@ fun Rotor(
     var pressed by remember { mutableStateOf<String?>(null) }
     var longDone by remember { mutableStateOf(false) }
     LaunchedEffect(fr) { if (autoFocus) fr.tryFocus() }
+    // owner 30.11.: nothing on the right may be cut — a panel taller than the screen is entered with RIGHT and read with ▲▼
+    val sideScroll = remember { androidx.compose.foundation.ScrollState(0) }
+    var inSide by remember { mutableStateOf(false) }
+    val sideScope = androidx.compose.runtime.rememberCoroutineScope()
+    LaunchedEffect(index) { inSide = false; sideScroll.scrollTo(0) }
 
     var wx by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }; var wy by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     var winW by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }; var winH by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
@@ -224,6 +233,14 @@ fun Rotor(
             if (!focused) return@onPreviewKeyEvent false
             val n = e.nativeKeyEvent; val down = n.action == AKey.ACTION_DOWN
             DiagII.key(down)
+            if (inSide) {
+                when (n.keyCode) {
+                    AKey.KEYCODE_DPAD_UP, AKey.KEYCODE_DPAD_DOWN -> { if (down) sideScope.launch {
+                        sideScroll.animateScrollBy((if (n.keyCode == AKey.KEYCODE_DPAD_UP) -1 else 1) * sideScroll.viewportSize * .4f) }; return@onPreviewKeyEvent true }
+                    AKey.KEYCODE_DPAD_LEFT, AKey.KEYCODE_BACK, AKey.KEYCODE_ESCAPE -> { if (!down) inSide = false; return@onPreviewKeyEvent true }
+                    AKey.KEYCODE_DPAD_RIGHT -> return@onPreviewKeyEvent true
+                }
+            }
             when (n.keyCode) {
                 AKey.KEYCODE_DPAD_UP, AKey.KEYCODE_DPAD_DOWN -> {
                     if (down) {
@@ -245,7 +262,8 @@ fun Rotor(
                     }
                     true
                 }
-                AKey.KEYCODE_DPAD_RIGHT -> if (down) onRight?.invoke() == true else onRight != null
+                AKey.KEYCODE_DPAD_RIGHT -> if (down) (onRight?.invoke() == true || (sideScroll.maxValue > 0 && side != null).also { if (it) inSide = true })
+                    else (onRight != null || (sideScroll.maxValue > 0 && side != null))
                 AKey.KEYCODE_DPAD_LEFT -> if (down) onLeft?.invoke() == true else onLeft != null
                 else -> false
             }
@@ -335,7 +353,13 @@ fun Rotor(
         }
         title?.let { RotorKicker(it, Modifier.align(Alignment.TopEnd).padding(top = H * .07f, end = W * .045f)) }
         if (side != null) Box(Modifier.offset(selX + selW + W * .04f, 0.dp).width(W - (selX + selW + W * .04f) - W * .045f)
-            .padding(top = if (wm) (cY - H * .36f).coerceAtLeast(0.dp) else H * .14f, bottom = if (wm) (H - cY - H * .36f).coerceAtLeast(0.dp) else H * .14f).fillMaxSize()) { side(items[index]) }
+            .padding(top = if (wm) H * .02f else H * .14f, bottom = if (wm) H * .04f else H * .14f).fillMaxSize()
+            .then(if (inSide) Modifier.border(1.dp, Color.White.copy(alpha = .35f), Rnd(6.dp)).padding(start = 10.dp) else Modifier)) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalSideScroll provides sideScroll) { side(items[index]) }
+            // there is more below: a small sign, RIGHT goes in
+            if (!inSide && sideScroll.maxValue > 0 && sideScroll.value < sideScroll.maxValue)
+                T("▶ " + tr("više") + "  ▼", 13.sp, Rot.Soft, modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp))  // i18n-ignore
+        }
         hint?.let { T(it, 12.sp, Rot.Soft, modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = H * .06f, end = W * .045f), maxLines = 1) }
     }
 }
@@ -365,14 +389,22 @@ private fun RotorTrail(it: RotorItem, size: Dp, font: Float) {
 @Composable
 fun RotorInfo(icon: Int?, title: String, line: String? = null, ok: String? = null, extra: @Composable (() -> Unit)? = null) {
     // owner 30.11. (sport settings reference): the explanation is left-aligned, wraps naturally and has room
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.Start) {
+    val sc = LocalSideScroll.current ?: androidx.compose.foundation.rememberScrollState()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val minH = maxHeight
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().verticalScroll(sc).heightIn(min = minH).padding(start = 12.dp, end = 24.dp, top = 8.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.Start) {
         icon?.let { Ico(it, 40.dp, Rot.Text); Spacer(Modifier.height(14.dp)) }
         T(title, 26.sp, Rot.Text, FontWeight.SemiBold, maxLines = 2)
         line?.let { Spacer(Modifier.height(8.dp)); T(it, 16.sp, Rot.Soft, maxLines = 8) }
         extra?.let { Spacer(Modifier.height(16.dp)); it() }
         ok?.let { Spacer(Modifier.height(18.dp)); T(it, 13.sp, Rot.Soft) }
     }
+    }
 }
+
+/** the scroll of a rotor's right panel (RIGHT enters it, ▲▼ read, LEFT / Back return) */
+val LocalSideScroll = androidx.compose.runtime.compositionLocalOf<androidx.compose.foundation.ScrollState?> { null }
 
 /** separator line brightest in the middle (between rotor and the right panel) */
 @Composable

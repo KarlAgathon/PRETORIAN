@@ -1,3 +1,12 @@
+PRETORIAN 3.0.2.0 Stable – the app is called PRETORIAN again (nothing removed, no data reset)
+- PRETORIAN everywhere: the app name, the screen titles, reports and texts; the new logo on Home, in About, on the first-start screen and as the TV banner. Older backups in Download/MediaCenter are still found and restored.
+- Nothing on the right of a rotor is cut any more: the panel uses the full height and, when there is more, "▶ more" — RIGHT goes into it, ▲▼ read, LEFT or Back return.
+- Full diagnostic report: a big QR on the left, on the right only what it is and "Scan with your phone and send it to the developer, or analyse it yourself"; it closes by itself after the download.
+- What's new, Privacy, Licences and Error report: centred text windows, readable size, ▲▼ scroll to the end, OK closes. What's new shows the real release notes of every version; Privacy says exactly what stays on the device, what goes online and to whom, what is never sent and how to delete everything; Licences lists every library with what it does.
+- Help: a help centre — topics on the rotor with their explanation, and a search through Help and Settings that opens the found setting directly.
+- Series › Streaming: the arc from corner to corner, bigger service logos; the services' series are matched in the background while the box is idle, so Streaming opens at once.
+- Player › Subtitles › Subtitle offset (sync): Reset to default and SYNC on top, then the steps; OK always answers — with the stream's own subtitle on, it first switches to the best online version of the same language; every change is confirmed on screen.
+
 Media Center 3.0.1.9 Stable – the rest of the Settings directive (nothing removed, no data reset)
 - Storage and reset: six entries on the rotor — Storage overview (device space and the app's database, images, temporary data and other, measured once in the background), Clear temporary data, Clear image and poster cache, Optimize database (checkpoint, ANALYZE and VACUUM, only when nothing plays or loads, shows the freed space), Reset settings, Delete all app data.
 - About: the rotor; it opens on Device Score with the score, the device and the score's parts on the right (the score is the device's strength, not the app's speed).

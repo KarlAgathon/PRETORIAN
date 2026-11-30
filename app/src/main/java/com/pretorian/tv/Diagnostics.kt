@@ -7,6 +7,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -151,7 +156,7 @@ object DiagReport {
     fun header(ctx: Context): String {
         val b = StringBuilder()
         val tz = java.util.TimeZone.getDefault()
-        b.append("Media Center ").append(BuildConfig.VERSION_NAME).append(" (versionCode ").append(BuildConfig.VERSION_CODE).append(", ")
+        b.append("PRETORIAN ").append(BuildConfig.VERSION_NAME).append(" (versionCode ").append(BuildConfig.VERSION_CODE).append(", ")
             .append(BuildConfig.BUILD_TYPE).append(")\n")  // i18n-ignore
         b.append("Device ID: ").append(DeviceIdentity.id()).append(" (").append(DeviceIdentity.short()).append(")\n")  // i18n-ignore
         b.append("Device name: ").append(DeviceIdentity.name().ifBlank { "not set" }).append('\n')  // i18n-ignore
@@ -256,7 +261,7 @@ object DiagReport {
             o.line("recovery attempts: " + r.count { it.getOrNull(3) == "recovery" })  // i18n-ignore
         }
         try {
-            o.line("MEDIA CENTER – FULL DIAGNOSTIC REPORT · report schema " + DiagII.SCHEMA + " (event journal schema " + DiagCollect.SCHEMA + ") · report id " + java.util.UUID.randomUUID().toString().take(13))  // i18n-ignore
+            o.line("PRETORIAN – FULL DIAGNOSTIC REPORT · report schema " + DiagII.SCHEMA + " (event journal schema " + DiagCollect.SCHEMA + ") · report id " + java.util.UUID.randomUUID().toString().take(13))  // i18n-ignore
             o.line("Status labels: [measured] recorded here · [device] reported by Android · [provider] reported by the IPTV server · [cached] stored earlier · [suspected] indication, not proof · [unavailable] / [not observed] nothing recorded. Zero is a real value, never a stand-in for missing data.")  // i18n-ignore
             o.line("Legend: measured = recorded on this box · unavailable = not recorded or not supported here · nothing is estimated.")  // i18n-ignore
             o.line("Build commit " + BuildConfig.GIT_COMMIT + " · Diagnostics II schema " + DiagII.SCHEMA + " · sections 1–70 · the summary (70) comes first, the evidence follows.")  // i18n-ignore
@@ -264,7 +269,7 @@ object DiagReport {
             try { DiagReportII.summary(ctx, o) } catch (e: Full) { throw e } catch (e: Throwable) { o.line("[summary unavailable: " + e.javaClass.simpleName + "]") }  // i18n-ignore
             sec(1, "REPORT SUMMARY") {  // i18n-ignore
                 o.line("Created: " + SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US).format(Date()) + " (" + java.util.TimeZone.getDefault().id + ")")  // i18n-ignore
-                o.line("Device: " + DeviceIdentity.short() + " · " + DeviceIdentity.name().ifBlank { "name not set" } + " · Media Center " + BuildConfig.VERSION_NAME)  // i18n-ignore
+                o.line("Device: " + DeviceIdentity.short() + " · " + DeviceIdentity.name().ifBlank { "name not set" } + " · PRETORIAN " + BuildConfig.VERSION_NAME)  // i18n-ignore
                 o.line("Incidents kept: " + inc.size + " (crash " + inc.count { it.kind == "crash" || it.kind == "native" } + " · freeze " + inc.count { it.kind == "freeze" } + " · ANR " + inc.count { it.kind == "anr" } + ")")  // i18n-ignore
                 o.line("Events kept: " + DiagStore.eventCount() + " · diagnostics on the box: " + DiagStore.totalBytes() / 1024 + " KB of 50 MB")  // i18n-ignore
                 o.line("Provider protection: " + if (ChannelHealth.probeOn) "active checks on (owner opt-in)" else "passive (default)")  // i18n-ignore
@@ -608,42 +613,45 @@ fun DiagExportDialog(start: DiagReport.Kind? = null, onDismiss: () -> Unit) {
     val qr = remember(url) { url?.let { PhoneLink.qr(it) }?.asImageBitmap() }
     // directive S-13.4: after the file was really served to the phone, the green ✓ stays a moment, then Diagnostics comes back
     LaunchedEffect(done) { if (done) { kotlinx.coroutines.delay(3500); close() } }
-    Popup(if (kind == DiagReport.Kind.FULL) "Kompletan dijagnostički izvještaj" else "Izvezi izvještaj", { close() }, width = 720.dp) {
-        val k = kind
-        when {
-            k == null -> {
-                T("Izaberi šta želiš poslati:", 15.sp, C.Text, FontWeight.SemiBold)
-                OptionRow("Zadnji izvještaj o padu (TXT)", R.drawable.lc_file_text, sub = "Zadnji pad ili zamrzavanje s događajima oko njega") { kind = DiagReport.Kind.LATEST }
-                OptionRow("Kreiraj kompletan izvještaj", R.drawable.lc_file_text, sub = "Napravi kompletan dijagnostički izvještaj") { kind = DiagReport.Kind.FULL }
-                OptionRow("Obriši sve izvještaje", R.drawable.lc_trash_2, color = C.Danger) { clear = true }
-            }
-            refused -> T(why ?: tr("Izvještaj nije napravljen: njegova sigurnost se ne može potvrditi ili nema dovoljno prostora."), 15.sp, C.Danger, maxLines = 3)
-            busy || file == null -> T("Pripremam izvještaj… Back prekida.", 15.sp, C.Muted)
-            else -> {
-                Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (qr != null && !done) Image(qr, null, Modifier.size(200.dp).clip(Rnd(12.dp)).background(Color.White).padding(6.dp))
-                    Column(Modifier.width(380.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        when {
-                            done -> T("✓ Izvještaj je preuzet na telefon. Veza je zatvorena.", 15.sp, C.Green, FontWeight.SemiBold, maxLines = 3)
-                            url == null -> T("Preuzimanje preko telefona nije dostupno bez kućne mreže. Spremi izvještaj u folder.", 14.sp, C.Muted, maxLines = 3)
-                            else -> {
-                                T("✓ Izvještaj je uspješno napravljen.", 14.sp, C.Green, FontWeight.SemiBold, maxLines = 2)
-                                T("Skeniraj telefonom", 17.sp, C.Text, FontWeight.Bold)
-                                T("Preuzmi kompletan dijagnostički izvještaj (TXT). Telefon mora biti u istoj kućnoj mreži.", 13.sp, C.Soft, maxLines = 3)
-                                T(trf("Link važi do %s. Back zatvara vezu.", SimpleDateFormat("HH:mm", Locale.US).format(Date(until))), 13.sp, C.Muted, maxLines = 2)  // i18n-ignore
-                                T("Prenos u kućnoj mreži nije šifrovan (HTTP).", 12.sp, C.Muted, maxLines = 2)
-                            }
-                        }
-                        file?.let { f -> T(f.name + " · " + (if (f.length() >= 1_048_576) String.format(Locale.US, "%.1f MB", f.length() / 1_048_576.0) else "${maxOf(1, f.length() / 1024)} KB"), 12.sp, C.Soft, maxLines = 2) }  // i18n-ignore
-                        T("Nakon preuzimanja izvještaj možeš poslati e-mailom, WhatsAppom ili bilo kojom drugom aplikacijom.", 12.sp, C.Muted, maxLines = 3)
-                        T("Izvještaj sadrži tehničke podatke o uređaju i mreži, bez lozinki i ključeva.", 12.sp, C.Muted, maxLines = 3)
+    // owner 30.11.: the transfer screen centred on the whole TV — a big QR on the left, on the right only what this is and what to do
+    val k = kind
+    if (k == null) Popup("Izvezi izvještaj", { close() }, width = 720.dp) {
+        T("Izaberi šta želiš poslati:", 15.sp, C.Text, FontWeight.SemiBold)
+        OptionRow("Zadnji izvještaj o padu (TXT)", R.drawable.lc_file_text, sub = "Zadnji pad ili zamrzavanje s događajima oko njega") { kind = DiagReport.Kind.LATEST }
+        OptionRow("Kreiraj kompletan izvještaj", R.drawable.lc_file_text, sub = "Napravi kompletan dijagnostički izvještaj") { kind = DiagReport.Kind.FULL }
+        OptionRow("Obriši sve izvještaje", R.drawable.lc_trash_2, color = C.Danger) { clear = true }
+        OptionRow("Zatvori", R.drawable.lc_x) { close() }
+    } else RotorSheet({ close() }) { CompositionLocalProvider(LocalArcFrame provides null) {
+        val title = tr(if (k == DiagReport.Kind.FULL) "Kompletan dijagnostički izvještaj" else "Izvještaj o padu")
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val qrSize = (maxHeight * .52f).coerceAtMost(maxWidth * .36f)
+            Row(Modifier.align(Alignment.Center).fillMaxWidth(.84f), horizontalArrangement = Arrangement.spacedBy(48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(qrSize), contentAlignment = Alignment.Center) {
+                    when {
+                        refused || busy || file == null || url == null -> Ico(R.drawable.lc_file_text, qrSize * .4f, Rot.Soft)
+                        done -> Ico(R.drawable.lc_circle_check, qrSize * .5f, C.Green)
+                        qr != null -> Image(qr, null, Modifier.fillMaxSize().clip(Rnd(12.dp)).background(Color.White).padding(10.dp))
                     }
                 }
-                OptionRow("Spremi u folder", R.drawable.lc_download) { folder = true }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    T(title, 32.sp, Rot.Text, FontWeight.Bold, maxLines = 2)
+                    file?.let { f -> T(f.name + " · " + (if (f.length() >= 1_048_576) String.format(Locale.US, "%.1f MB", f.length() / 1_048_576.0) else "${maxOf(1, f.length() / 1024)} KB"), 15.sp, Rot.Soft, maxLines = 2) }  // i18n-ignore
+                    when {
+                        refused -> T(why ?: tr("Izvještaj nije napravljen: njegova sigurnost se ne može potvrditi ili nema dovoljno prostora."), 20.sp, C.Danger, maxLines = 4)
+                        busy || file == null -> T("Pripremam izvještaj… Back prekida.", 20.sp, Rot.Soft)
+                        done -> T("✓ Izvještaj je preuzet na telefon. Veza je zatvorena.", 22.sp, C.Green, FontWeight.SemiBold, maxLines = 3)
+                        url == null -> T("Preuzimanje preko telefona nije dostupno bez kućne mreže. Spremi izvještaj u folder.", 20.sp, Rot.Soft, maxLines = 3)
+                        else -> T("Skeniraj telefonom i proslijedi developeru ili analiziraj sam.", 24.sp, Rot.Text, FontWeight.SemiBold, maxLines = 3)
+                    }
+                    if (file != null && !done) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button("Spremi u folder", R.drawable.lc_download) { folder = true }
+                        Button("Zatvori", R.drawable.lc_x) { close() }
+                    } else if (!done) Button("Zatvori", R.drawable.lc_x) { close() }
+                    if (url != null && !done) T(trf("Link važi do %s. Back zatvara vezu.", SimpleDateFormat("HH:mm", Locale.US).format(Date(until))), 13.sp, Rot.Soft, maxLines = 1)  // i18n-ignore
+                }
             }
         }
-        OptionRow("Zatvori", R.drawable.lc_x) { close() }
-    }
+    } }
     if (clear) SetConfirm(tr("Obrisati sve izvještaje?"), tr("Padovi, zamrzavanja i događaji na ovom uređaju bit će obrisani."), tr("Obriši"), danger = true,
         onCancel = { clear = false }) { DiagStore.clearAll(); Prefs.put("diag_pending", ""); clear = false
         Toast.makeText(ctx, tr("Izvještaji obrisani"), Toast.LENGTH_SHORT).show() }

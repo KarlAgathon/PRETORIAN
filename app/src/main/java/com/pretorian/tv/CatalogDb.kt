@@ -400,7 +400,7 @@ fun ImportDialog() {
         }
         T(status, 15.sp, if (Import.finished) C.Green else C.Text, FontWeight.Bold)
         if (Import.finished) T(Import.parts.filter { it.state == 2 }.joinToString(" · ") { tr(it.label) + " " + "%,d".format(it.n).replace(',', '.') }, 14.sp, C.Soft, maxLines = 2)
-        Button(if (Import.finished) "Uđi u Media Center" else "Nastavi u pozadini", R.drawable.lc_check, primary = true, focusRequester = btn) { Import.show = false; if (Import.finished) Import.name = null }
+        Button(if (Import.finished) "Uđi u PRETORIAN" else "Nastavi u pozadini", R.drawable.lc_check, primary = true, focusRequester = btn) { Import.show = false; if (Import.finished) Import.name = null }
         }
     }
     LaunchedEffect(Unit) { delay(80); btn.tryFocus() }

@@ -84,7 +84,7 @@ object Backup {
         return out
     }
 
-    /** v2 (Media Center): PBKDF2-HMAC-SHA256 with 120 000 rounds; v1 files (SHA-1, 20 000) can still be read */
+    /** v2 (PRETORIAN): PBKDF2-HMAC-SHA256 with 120 000 rounds; v1 files (SHA-1, 20 000) can still be read */
     private const val V2_ROUNDS = 120_000
     private fun key(password: String, salt: ByteArray, v2: Boolean = true): SecretKeySpec {
         val f = SecretKeyFactory.getInstance(if (v2) "PBKDF2WithHmacSHA256" else "PBKDF2WithHmacSHA1")

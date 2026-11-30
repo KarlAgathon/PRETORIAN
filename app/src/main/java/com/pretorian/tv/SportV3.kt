@@ -355,10 +355,10 @@ fun SportSettingsRotary() {
     pick?.let { k -> SportPicker(k) { pick = null; rev++ } }
 }
 
-private const val MC_PREFIX = "MEDIA CENTER / "  // i18n-ignore
+private const val MC_PREFIX = "PRETORIAN / "  // i18n-ignore
 
 object SportCat { var cur by mutableStateOf("live"); val isMy get() = cur == "my" }  // i18n-ignore
-private const val SPORT_TITLE = "MEDIA CENTER / SPORT"  // i18n-ignore
+private const val SPORT_TITLE = "PRETORIAN / SPORT"  // i18n-ignore
 
 object SportMem { var top: String? = null; var child: String? = null }
 /** owner 30.11.: back from full screen restores the same match, its broadcasts and the channel */

@@ -222,7 +222,18 @@ fun SubsMenu(search: String, season: Int?, episode: Int?, online: Boolean, provi
     var page by remember { mutableStateOf("") }
     androidx.activity.compose.BackHandler(enabled = page.isNotEmpty()) { page = "" }
     if (page == "size") { RotorSheet({ page = "" }) { SubSizeRotor { page = "" } }; return }
-    if (page == "shift" && shift != null) { RotorSheet({ page = "" }) { SubShiftRotor(shift) { page = "" } }; return }
+    // owner 30.11.: with the stream's own subtitle on, the offset first switches to the best online version of the same language
+    val autoOnline: (() -> Unit)? = ranked.firstOrNull()?.let { res -> {
+        val id = res.provider + "|" + res.ref
+        if (busy == null) { busy = id
+            scope.launch {
+                try { val f = SmartSubs.get(ctx, res, search, 1); onOnline(id, f)
+                    Toast.makeText(ctx, tr("Online titl je uključen. Sada izaberi pomak."), Toast.LENGTH_LONG).show() }
+                catch (_: Exception) { Toast.makeText(ctx, tr("Titl se nije mogao preuzeti, probaj drugu verziju"), Toast.LENGTH_SHORT).show() }
+                busy = null
+            } }
+    } }
+    if (page == "shift" && shift != null) { RotorSheet({ page = "" }) { SubShiftRotor(shift, autoOnline) { page = "" } }; return }
     RotorSheet(onDismiss) {
         Rotor(items, items.firstOrNull { it.check == true }?.id ?: items.first().id, onSelect = { moreMsg = null }, rowsWidth = .34f,
             title = tr("Titlovi"), focusRequester = first,
@@ -345,7 +356,7 @@ fun PlayerSettings(series: Boolean, audio: String?, resize: Int, onDismiss: () -
 
 
 /** owner 30.11.: the player's subtitle timing — the shift of the active subtitle file, applied at once to the whole subtitle */
-class SubShift(val totalMs: Long, val canShift: Boolean, val apply: (Long) -> Unit, val reset: () -> Unit)
+class SubShift(val totalMs: Long, val canShift: Boolean, val apply: (Long) -> Unit, val reset: () -> Unit, val sync: () -> Unit = {})
 
 private const val SHIFT_RESET = "reset"  // i18n-ignore
 private val SHIFT_STEPS = listOf(-30, -20, -15, -10, -5, -3, -2, -1, 1, 2, 3, 5, 10, 15, 20, 30)
@@ -353,23 +364,42 @@ private val SHIFT_STEPS = listOf(-30, -20, -15, -10, -5, -3, -2, -1, 1, 2, 3, 5,
 private fun signedSec(ms: Long): String = (if (ms > 0) "+" else if (ms < 0) "−" else "") + String.format(java.util.Locale.US, "%.0f s", kotlin.math.abs(ms) / 1000.0)  // i18n-ignore
 
 @Composable
-private fun SubShiftRotor(sh: SubShift, onBack: () -> Unit) {
+private fun SubShiftRotor(sh: SubShift, autoOnline: (() -> Unit)?, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    // owner 30.11.: Reset to default on top, SYNC right under it, then the steps
     val items = buildList {
         add(RotorItem(SHIFT_RESET, tr("Vrati na zadano"), R.drawable.lc_rotate_ccw, check = if (sh.totalMs == 0L) true else null))  // i18n-ignore
+        add(RotorItem(SHIFT_SYNC, tr("Sinhronizuj (SYNC)"), R.drawable.lc_check))
         SHIFT_STEPS.forEach { st -> add(RotorItem("s:$st", (if (st > 0) "+" else "−") + kotlin.math.abs(st) + " s")) }  // i18n-ignore
     }
     Rotor(items, ShiftMem.sel ?: "s:1", onSelect = { ShiftMem.sel = it.id }, rowsWidth = .30f, title = tr("Pomak titla (sync)"), onLeft = { onBack(); true },
         onActivate = { a ->
-            if (!sh.canShift) return@Rotor
-            if (a.id == SHIFT_RESET) sh.reset() else sh.apply(a.id.removePrefix("s:").toLong() * 1000L)
+            // OK always answers: never a silent nothing
+            if (!sh.canShift) {
+                if (autoOnline != null) autoOnline()
+                else Toast.makeText(ctx, tr("Za ovaj film nema online titla. Pomak radi samo za online i preuzete titlove."), Toast.LENGTH_LONG).show()
+                return@Rotor
+            }
+            when (a.id) {
+                SHIFT_RESET -> { sh.reset(); Toast.makeText(ctx, tr("Titl je vraćen na zadano."), Toast.LENGTH_SHORT).show() }
+                SHIFT_SYNC -> { sh.sync(); Toast.makeText(ctx, tr("Titl usklađen i snimljen za ovaj film"), Toast.LENGTH_SHORT).show() }
+                else -> { val d = a.id.removePrefix("s:").toLong() * 1000L; sh.apply(d)
+                    Toast.makeText(ctx, trf("Pomak %s primijenjen", signedSec(sh.totalMs + d)), Toast.LENGTH_SHORT).show() }
+            }
         }) { a ->
         RotorInfo(R.drawable.lc_clock, a.label,
-            if (!sh.canShift) tr("Pomak radi za online i preuzete titlove. Za titl iz streama izaberi neku online verziju.")
-            else if (a.id == SHIFT_RESET) tr("Titl se vraća tačno kako je bio.")
-            else tr("Sa + titl dolazi kasnije, sa − ranije. Svaki OK se odmah primijeni na cijeli titl i doda se na pomak."),
+            when {
+                !sh.canShift && autoOnline != null -> tr("Uključen je titl iz streama. OK uključuje najbolju online verziju istog jezika, pa onda biraš pomak.")
+                !sh.canShift -> tr("Za ovaj film nema online titla. Pomak radi samo za online i preuzete titlove.")
+                a.id == SHIFT_RESET -> tr("Titl se vraća tačno kako je bio.")
+                a.id == SHIFT_SYNC -> tr("Trenutni pomak se trajno snima za ovaj film ili epizodu. Ako titl kasnije opet pobjegne, SYNC na drugom mjestu ispravlja i klizanje.")
+                else -> tr("Sa + titl dolazi kasnije, sa − ranije. Svaki OK se odmah primijeni na cijeli titl i doda se na pomak.")
+            },
             tr("OK · Primijeni")) { ChosenList(listOf(trf("Trenutni pomak: %s", signedSec(sh.totalMs)))) }
     }
 }
+
+private const val SHIFT_SYNC = "sync"  // i18n-ignore
 
 object ShiftMem { var sel: String? = null }
 

@@ -21,8 +21,8 @@ android {
         minSdk = 24
         targetSdk = 34
         // raise both numbers for every new version (needed for updates)
-        versionCode = 319
-        versionName = "3.0.1.9"
+        versionCode = 320
+        versionName = "3.0.2.0"
         // TMDB_KEY from GitHub Secrets: posters, cast, platform and coming episodes work for everyone without typing a key
         buildConfigField("String", "TMDB_KEY", "\"" + (System.getenv("TMDB_KEY") ?: "") + "\"")
         // 3.0.0.7 Diagnostics II: the exact Git commit of this build, written in at build time (no network lookup in the app)
@@ -62,8 +62,16 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true; buildConfig = true }
+    // owner 30.11.: About › What's new shows the real release notes — RELEASE_NOTES.txt is packed into the app's assets at build time
+    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/notes"))
     lint { abortOnError = false; checkReleaseBuilds = false }
 }
+
+val copyReleaseNotes = tasks.register<Copy>("copyReleaseNotes") {
+    from(rootProject.file("RELEASE_NOTES.txt"))
+    into(layout.buildDirectory.dir("generated/notes"))
+}
+tasks.named("preBuild") { dependsOn(copyReleaseNotes) }
 
 // every beta build installs over the previous beta (its own version number, not Stable's)
 androidComponents {

@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /**
- * Media Center has ONE look: Monochrome Silver (Prime Directive §4). Black / charcoal / graphite backgrounds,
+ * PRETORIAN has ONE look: Monochrome Silver (Prime Directive §4). Black / charcoal / graphite backgrounds,
  * white and silver text, a soft silver focus with dark text. Colour only where it means something
  * (LIVE, warning, success) and in the media itself (posters, video, logos).
  *

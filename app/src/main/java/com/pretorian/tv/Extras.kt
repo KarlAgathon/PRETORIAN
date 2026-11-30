@@ -36,6 +36,22 @@ object WhatsNew {
         "Lakša aplikacija" to "Manje memorije. Lite mod se bira sam prema ocjeni uređaja (vidi O uređaju).",
     )
     var show by mutableStateOf(false)
+    /** the release notes packed in the app: (version heading, its points), newest first */
+    fun notes(c: Context): List<Pair<String, List<String>>> = try {
+        val txt = c.assets.open("RELEASE_NOTES.txt").bufferedReader().use { it.readText() }  // i18n-ignore
+        val out = ArrayList<Pair<String, List<String>>>()
+        var head: String? = null; val lines = ArrayList<String>()
+        fun flush() { head?.let { out += it to lines.toList() }; lines.clear() }
+        txt.lines().forEach { l ->
+            val t = l.trim()
+            when {
+                t.isEmpty() -> {}
+                t.startsWith("- ") -> lines += t.removePrefix("- ")
+                else -> { flush(); head = t.replace("Media Center", "PRETORIAN") }  // i18n-ignore
+            }
+        }
+        flush(); out
+    } catch (_: Exception) { emptyList() }
     /** after an update (not on a brand new install, there is nothing "new" yet) */
     fun check(c: Context) {
         // never opens by itself any more: it is in About › What's new when you want it
@@ -52,15 +68,14 @@ object WhatsNew {
 @Composable
 fun WhatsNewDialog() {
     if (!WhatsNew.show) return
-    Popup("Šta je novo", onDismiss = { WhatsNew.show = false }, width = 640.dp) {
-        T(trf("Verzija %s", WhatsNew.VERSION), 13.sp, C.Muted)
-        WhatsNew.POINTS.forEach { (t, d) ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-                Box(Modifier.padding(top = 6.dp).size(7.dp).clip(CircleShape).background(C.Text))
-                Column { T(t, 15.sp, C.Text, FontWeight.Bold); T(d, 13.sp, C.Soft, maxLines = 3) }
-            }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    // owner 30.11.: the real release notes of this and the earlier versions (packed into the app at build time), never an old fixed text
+    val blocks = remember { WhatsNew.notes(ctx) }
+    TextSheet(tr("Šta je novo"), { WhatsNew.show = false }, R.drawable.lc_sparkles) {
+        if (blocks.isEmpty()) T(trf("Verzija %s", WhatsNew.VERSION), 18.sp, Rot.Soft)
+        blocks.take(12).forEachIndexed { i, (head, lines) ->
+            TextSection(if (i == 0) R.drawable.lc_sparkle else R.drawable.lc_history, head, lines)
         }
-        Button("U redu", R.drawable.lc_check, primary = true) { WhatsNew.show = false }
     }
 }
 

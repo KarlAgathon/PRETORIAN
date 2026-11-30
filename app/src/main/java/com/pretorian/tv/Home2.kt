@@ -58,7 +58,11 @@ import java.util.Locale
 /* ------------------------------------------------------------------ Home (final spec 06) */
 
 /** The element of Home that had the focus: Back from a section, a title or the player lands on it again. */
-private const val HOME_TITLE = "MEDIA CENTER"  // i18n-ignore
+/** the PRETORIAN logo (owner 30.11.2026): white wordmark, the blue play ring as the O, the thin arc */
+@Composable
+fun PretorianLogo(modifier: Modifier = Modifier) =
+    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.logo_pretorian), "PRETORIAN", modifier,  // i18n-ignore
+        contentScale = androidx.compose.ui.layout.ContentScale.Fit)
 
 object HomeMem { var key: String? = null; var rotor: String? = null }
 
@@ -159,10 +163,11 @@ fun HomeV2(nav: Nav) {
                     modifier = Modifier.fillMaxWidth(.82f), maxLines = 3)
             }
         }
-        // owner 29.11.: one status bar at the top — MEDIA CENTER on the left, time · playlist · days · bell on the right
+        // owner 29.11.: one status bar at the top — PRETORIAN on the left, time · playlist · days · bell on the right
         Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(start = 48.dp, end = 40.dp, top = 22.dp).height(36.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            RotorKicker(HOME_TITLE)
+            // owner 30.11.: the PRETORIAN logo instead of the text name
+            PretorianLogo(Modifier.height(34.dp))
             Spacer(Modifier.weight(1f))
             HomeStatus(nav, Modifier.height(36.dp))
         }
@@ -338,5 +343,5 @@ val HOME_DESC = mapOf(
     "Serije" to "Istraži omiljene serije i nove epizode.",
     "Sport" to "Prati sport uživo i nadolazeće događaje.",
     "Pretraga" to "Pronađi kanale, filmove i serije na jednom mjestu.",
-    "Postavke" to "Prilagodi Media Center sebi.",
+    "Postavke" to "Prilagodi PRETORIAN sebi.",
 )

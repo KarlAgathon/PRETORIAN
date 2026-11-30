@@ -181,7 +181,7 @@ object Dusk {
     @Suppress("UNUSED_PARAMETER") fun set(url: String?, key: String) {}
 }
 
-/** First start of Media Center on this box: safe defaults (hardware decoder, adult/LGBT/trans categories hidden behind the PIN). */
+/** First start of PRETORIAN on this box: safe defaults (hardware decoder, adult/LGBT/trans categories hidden behind the PIN). */
 fun onyxMigrate(c: Context) {
     val p = c.getSharedPreferences("pretorian", Context.MODE_PRIVATE)
     if (p.contains("mc_v")) return

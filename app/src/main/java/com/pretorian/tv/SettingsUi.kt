@@ -523,7 +523,7 @@ private fun SettingsRoot(nav: Nav, ses: SetSession, e: SetEntry) {
     ) { ri -> RotorInfo(ri.icon, ri.label, subs[ri.id], tr("OK · Otvori")) }
 }
 
-private const val SETTINGS_TITLE = "MEDIA CENTER / SETTINGS"  // i18n-ignore
+private const val SETTINGS_TITLE = "PRETORIAN / SETTINGS"  // i18n-ignore
 
 /** A category with several pages: the same rotor, one entry per page; Back returns to the category on the root rotor. */
 @Composable

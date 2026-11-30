@@ -732,7 +732,14 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         } catch (_: Exception) { Toast.makeText(ctx, tr("Ovaj titl se ne može uskladiti"), Toast.LENGTH_LONG).show() }
                     }
                 },
-                reset = { val base = subBase; if (base != null && subShiftMs != 0L) { subShiftMs = 0L; subFile = base; SubMem.set(item.url, "f:$base"); loadMedia(item, base, player.currentPosition) } }),
+                reset = { val base = subBase; if (base != null && subShiftMs != 0L) { subShiftMs = 0L; subFile = base; SubMem.set(item.url, "f:$base"); SubSync.forget(item.url); loadMedia(item, base, player.currentPosition) } },
+                sync = {
+                    val base = subBase ?: subFile
+                    if (base != null) try {
+                        val f = SubSync.sync(item.url, base, player.currentPosition, -subShiftMs)
+                        subFile = f.path; subBase = f.path; subShiftMs = 0L; SubMem.set(item.url, "f:" + f.path); loadMedia(item, f.path, player.currentPosition)
+                    } catch (_: Exception) { Toast.makeText(ctx, tr("Ovaj titl se ne može uskladiti"), Toast.LENGTH_LONG).show() }
+                }),
             onOff = { if (!s.live) { SubMem.set(item.url, "off"); SubSync.forget(item.url) }; subFile = null; subBase = null; subShiftMs = 0L; player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, true).build(); done() },
             onTrack = { t ->
                 // only one subtitle on screen: a downloaded file is taken out of the stream first, then the provider track is chosen

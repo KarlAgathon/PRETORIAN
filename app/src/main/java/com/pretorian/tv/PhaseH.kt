@@ -111,7 +111,7 @@ fun StorageResetPage() {
         onActivate = { ri -> if (!busy) when (ri.id) { "temp" -> ask = 1; "art" -> ask = 3; "db" -> ask = 4; "reset" -> ask = 0; "wipe" -> ask = 2 } }) { ri ->  // i18n-ignore
         val i = st
         when (ri.id) {
-            "over" -> RotorInfo(ri.icon, ri.label, tr("Koliko mjesta ima uređaj i koliko zauzima Media Center."), null) {
+            "over" -> RotorInfo(ri.icon, ri.label, tr("Koliko mjesta ima uređaj i koliko zauzima PRETORIAN."), null) {
                 if (i == null) T(tr("Mjerim…"), 16.sp, Rot.Soft)
                 else androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (i.total > 0) {

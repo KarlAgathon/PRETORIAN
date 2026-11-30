@@ -11,3 +11,4 @@ logo
 open
 meteo
 txt
+podnapisi translate auto

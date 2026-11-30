@@ -571,7 +571,7 @@ private fun TvList(nav: Nav) {
                     onLong = { ri -> (byId[ri.id] as? GRow.Group)?.ref?.let { g -> if (g.pid != null && g.cat.id != ALL_GROUP) { st.focusKey = ri.id; st.groupMenu = g } } },
                     onRight = { (byId[st.focusKey] as? GRow.Group)?.let { openRow(it); true } ?: false },
                     onLeft = { nav.back(); true },
-                    rowsWidth = .44f, title = "MEDIA CENTER / TV",  // i18n-ignore
+                    rowsWidth = .44f, title = "PRETORIAN / TV",  // i18n-ignore
                 ) { ri ->
                     val x = byId[ri.id]
                     val line = when (x) {
@@ -743,7 +743,7 @@ fun playChannels(nav: Nav, list: List<Channel>, index: Int) {
     nav.push(Screen.Player(list.map { PlayItem(it.name, it.url, it.logo, "${it.num}", it) }, index, live = true))
 }
 
-private const val MC_TV = "MEDIA CENTER / TV"  // i18n-ignore
+private const val MC_TV = "PRETORIAN / TV"  // i18n-ignore
 
 @Composable
 private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GRow>>, enterTick: Int = 0, onFocusCh: (Channel) -> Unit = {}, onBackToGroups: () -> Unit, onChanged: () -> Unit, focusOnStart: Boolean = false,

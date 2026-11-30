@@ -30,6 +30,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.runtime.CompositionLocalProvider
+import kotlinx.coroutines.launch
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -549,5 +554,62 @@ fun Toggle(on: Boolean, focused: Boolean = false, height: androidx.compose.ui.un
         .then(if (focused) Modifier.border(1.5.dp, Color(0x55000000), androidx.compose.foundation.shape.RoundedCornerShape(50)) else Modifier)) {
         Box(Modifier.padding(start = 3.dp + (w - knob - 6.dp) * pos).align(Alignment.CenterStart).size(knob)
             .shadow(2.dp, CircleShape).clip(CircleShape).background(Color.White))
+    }
+}
+
+
+/**
+ * owner 30.11.: every text window (What's new, Privacy, Licences, Help, logs) — centred on the screen, readable size,
+ * ▲▼ scroll smoothly to the end, OK or Back closes. Nothing is cut, nothing hangs on the arc.
+ */
+@Composable
+fun TextSheet(title: String, onDismiss: () -> Unit, icon: Int? = null, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    val sc = androidx.compose.foundation.rememberScrollState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val fr = remember { FocusRequester() }
+    RotorSheet(onDismiss) {
+        CompositionLocalProvider(LocalArcFrame provides null) {
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                val step = with(androidx.compose.ui.platform.LocalDensity.current) { (maxHeight * .35f).toPx() }
+                Column(Modifier.align(Alignment.TopCenter).fillMaxWidth(.62f).fillMaxSize()
+                    .focusRequester(fr)
+                    .onPreviewKeyEvent { e ->
+                        if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent (e.key == Key.DirectionCenter || e.key == Key.Enter)
+                        when (e.key) {
+                            Key.DirectionDown -> { scope.launch { sc.animateScrollBy(step) }; true }
+                            Key.DirectionUp -> { scope.launch { sc.animateScrollBy(-step) }; true }
+                            Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { onDismiss(); true }
+                            Key.DirectionLeft, Key.DirectionRight -> true
+                            else -> false
+                        }
+                    }.focusable()) {
+                    Spacer(Modifier.height(maxHeight * .08f))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        icon?.let { Ico(it, 40.dp, Rot.Text) }
+                        T(title, 34.sp, Rot.Text, FontWeight.Bold, maxLines = 2)
+                    }
+                    Spacer(Modifier.height(20.dp))
+                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(sc), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+                    Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        if (sc.maxValue > 0) T("▲ ▼  " + tr("listaj"), 14.sp, Rot.Soft)  // i18n-ignore
+                        val okClose = "OK · " + tr("Zatvori")  // i18n-ignore
+                        T(okClose, 14.sp, Rot.Soft)
+                    }
+                }
+            }
+        }
+    }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(80); fr.tryFocus() }
+}
+
+/** one section of a text window: icon, a bold heading and its lines */
+@Composable
+fun TextSection(icon: Int?, head: String, lines: List<String>) {
+    Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.Top) {
+        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { icon?.let { Ico(it, 30.dp, Rot.Text) } }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            T(head, 22.sp, Rot.Text, FontWeight.SemiBold, maxLines = 2)
+            lines.forEach { T(it, 18.sp, Rot.Soft, maxLines = 6) }
+        }
     }
 }
