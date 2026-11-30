@@ -1,3 +1,15 @@
+Media Center 3.0.1.5 Stable – ROTOR master directive 01–16 (nothing removed, no data reset)
+- Home: bigger text and icons on the rotor, a short description of the chosen section in the middle (no repeated icon/name/hint), a calmer darker blue.
+- TV channel list: the channel name once, on one line (fades after ~15 characters), the programme schedule under it, the current show white with its progress.
+- Player: EPG, Catch-up, Picture, History and More (with Audio, Subtitles, Sleep timer, Stream info) are the shared vertical rotor over the running picture; the bottom bar is unchanged except the favourite star — filled gold when the channel is a favourite, an empty outline when not.
+- Same-event alternatives: a mirrored rotor on the right (arc from the top-right to the bottom-right corner).
+- Posters everywhere (categories, New, My List, Streaming, Search): one row of at most four complete posters, never cropped, DOWN/UP move a whole group of four.
+- My List: OK on a movie plays it at once; long OK opens Remove from My List / Clear My List (with a question).
+- Series › Streaming: the services on the rotor on the left, the chosen service's series on the right; OK chooses, RIGHT goes into the posters, LEFT or Back returns.
+- Subtitles: one rotor — PROVIDER (the stream's own subtitles or None), ONLINE (six versions, most downloaded first), MORE; on the right the real source, release, language and downloads of the focused version.
+- Series details: Watch first, then every season, then Trailer, My List, Subtitles, Audio, Playback, Picture.
+- Settings › Language on the rotor; flatter arc so lists sit further left; long names fade instead of "…".
+
 Media Center 3.0.1.4 Stable – ROTARY 2027 prime directive (nothing removed, no data reset)
 - Every option list looks the same: a clearly visible arc from the top-left to the bottom-left corner, a dot for each option sitting on the arc, one fixed thin white frame with square corners in the middle, the chosen option bold white, the others fading by distance.
 - Menus in the player and in Settings (Subtitles, Audio, Playback, Picture, More, every settings row) use the same dots and the same white frame — no navy pill any more.
