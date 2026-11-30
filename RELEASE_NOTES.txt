@@ -2,6 +2,10 @@ PRETORIAN 3.0.2.6 Stable – nicer, more accurate Sport broadcasts (nothing remo
 - Sport: matches found in the TV guide now look right — the programme's own title in full (no made-up "teams" cut from it), the channel with its logo, the sport's icon and colour on the left (football, F1, basketball, winter sports…), a chequered strip for motor racing, and a red LIVE badge for everything running now.
 - Sport accuracy: the sport is taken from the programme itself (title and category) and only then from the channel's name; studio shows, previews, highlights, magazines, press conferences and programmes shorter than 30 minutes no longer count as broadcasts.
 - Sport › Match Center: the bottom tabs are fully translated (Overview, Statistics, Line-ups, Table, Head to head — "Overview" no longer shows as "Preview").
+- Sport, new start page: "For you" on top (your team, followed match or national team live, else the next one) with a Watch button that plays the best channel with one OK; "My teams" (next match, live score or last result of each team you follow; OK opens it); "Today" as a time line with a red line for now (◀ ▶ walk the matches, OK opens one); the categories with their counts below, plus Tables, No spoilers and Settings.
+- Match Center: the match on a line from 0 to 90' with goals and cards at their minute and a red line for now; the last five results of both teams; ESPN's chances before kick-off when it gives them; "Best channel for you" — the one that worked when last checked, in the best picture and from your region — OK plays it, hold OK lists all channels with their state.
+- Score in the corner: one match's score stays in a small box in the corner of the screen while you watch anything else (updated every minute, closes by itself 10 minutes after the end).
+- No spoilers: finished scores stay hidden everywhere in Sport until you open the match and choose Show score.
 
 PRETORIAN 3.0.2.5 Stable – fix (nothing removed, no data reset)
 - Fixed: Sport › Match Center closed the app when moving between the tabs (Overview, Statistics, Line-ups, Table, Head to head) while one was open.

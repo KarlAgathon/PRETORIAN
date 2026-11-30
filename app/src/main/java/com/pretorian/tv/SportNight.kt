@@ -70,6 +70,7 @@ object SportNav {
     var tile = 0; var page = 0; var slot = 0
     var focus: String? = null                  // match center: semantic id of the focused control
     var last: SportEvent? = null               // the open match, also when the feed no longer lists it
+    var from = 1                               // where the match was opened from: 0 landing, 1 list
 }
 
 class SportFeed(val list: List<SportEvent>, val loading: Boolean, val noSports: Boolean, val noneFor: List<String>, val at: Long)
@@ -162,7 +163,7 @@ fun SportNight(nav: Nav) {
     androidx.activity.compose.BackHandler(enabled = SportNav.level > 0 || SportNav.sheet != null) {
         when {
             SportNav.sheet != null -> SportNav.sheet = null
-            SportNav.level == 2 -> { SportNav.level = 1; SportNav.focus = null }
+            SportNav.level == 2 -> { SportNav.level = if (SportNav.from == 0) 0 else 1; SportNav.focus = null }
             else -> SportNav.level = 0
         }
     }
@@ -252,40 +253,223 @@ fun StadiumBackground(modifier: Modifier) {
 
 @Composable
 private fun SportLanding(feed: SportFeed, nav: Nav) {
-    val frs = remember { List(CATS.size + 2) { FocusRequester() } }
-    LaunchedEffect(Unit) { delay(60); frs.getOrNull(SportNav.tile)?.tryFocus() }
-    val nLive = feed.list.count { it.live || it.onAir }
-    val nSoon = feed.list.count { it.state == "pre" }
-    val nDone = feed.list.count { it.over }
-    val nMy = feed.list.count { MatchFollow.has(it.id) }
-    val next = feed.list.filter { it.state == "pre" }.minByOrNull { it.start }
-    Column(Modifier.fillMaxSize().padding(horizontal = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Spacer(Modifier.weight(.7f))
-        T(tr("Sport"), 46.sp, Color.White, FontWeight.Bold)
-        T(when {
-            feed.noSports -> tr("Nijedan sport nije izabran")
-            feed.loading && feed.list.isEmpty() -> tr("Učitavam utakmice…")
-            nLive > 0 -> trf("%s utakmica uživo", nLive) + (next?.let { " · " + trf("sljedeća %s", sportWhen(it.start)) } ?: "")
-            next != null -> tr("Trenutno nema utakmica uživo") + " · " + trf("sljedeća %s", sportWhen(next.start))
-            else -> tr("Trenutno nema utakmica")
-        }, 18.sp, SN_SOFT)
-        Spacer(Modifier.height(30.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+    // owner 30.11. ("build it your way"): one look tells what matters — the match for you, your teams, today on a time line;
+    // the categories stay one row below
+    val chipFrs = remember { List(CATS.size + 3) { FocusRequester() } }
+    val heroFr = remember { FocusRequester() }
+    @Suppress("UNUSED_VARIABLE") val r1 = MatchFollow.rev
+    @Suppress("UNUSED_VARIABLE") val r2 = SportPrefs.rev
+    val hero = remember(feed.list) { heroPick(feed.list) }
+    LaunchedEffect(Unit) { delay(60); if (SportNav.tile in chipFrs.indices && SportNav.tile > 0) chipFrs[SportNav.tile].tryFocus() else if (hero != null) heroFr.tryFocus() else chipFrs[0].tryFocus() }
+    fun open(e: SportEvent) { SportNav.tile = 0; SportNav.matchId = e.id; SportNav.last = e; SportNav.focus = null; SportNav.sheet = null; SportNav.from = 0; SportNav.level = 2 }
+    Column(Modifier.fillMaxSize().padding(horizontal = 40.dp)) {
+        when {
+            feed.noSports -> HeroMessage(tr("Nijedan sport nije izabran"), tr("Izaberi sportove u Postavke › Sport"))
+            hero == null && feed.loading -> HeroMessage(tr("Učitavam utakmice…"), null)
+            hero == null -> HeroMessage(tr("Trenutno nema utakmica"), tr("Za izabrane sportove danas i narednih dana nema utakmica"))
+            else -> HeroCard(hero, heroFr, { open(hero) }) { c -> SportNav.tile = 0; Preview.stop(); playMatch(nav, hero, c) }
+        }
+        Spacer(Modifier.height(10.dp))
+        MyTeamsRow(feed.list, ::open) { SportNav.tile = 0; SettingsNav.section = "sports"; nav.push(Screen.Settings) }  // i18n-ignore
+        Spacer(Modifier.height(10.dp))
+        DayTimeline(feed.list, Modifier.fillMaxWidth().height(108.dp), ::open)
+        Spacer(Modifier.weight(1f))
+        val nLive = feed.list.count { it.live || it.onAir }
+        val counts = mapOf("live" to nLive, "soon" to feed.list.count { it.state == "pre" }, "done" to feed.list.count { it.over }, "my" to feed.list.count { MatchFollow.has(it.id) })  // i18n-ignore
+        Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
             CATS.forEachIndexed { i, (id, label, icon) ->
-                val count = when (id) { "live" -> nLive; "soon" -> nSoon; "done" -> nDone; "my" -> nMy; else -> -1 }
-                SportTile(label, icon, if (count >= 0) count.toString() else null, frs[i], live = id == "live" && nLive > 0) {
+                SportChip(tr(label) + (counts[id]?.let { "  $it" } ?: ""), icon, id == "live" && nLive > 0, chipFrs[i]) {  // i18n-ignore
                     SportNav.tile = i
-                    if (id == "search") openSportSearch(nav)
-                    else { SportNav.cat = id; SportNav.page = 0; SportNav.slot = 0; SportNav.level = 1 }
+                    if (id == "search") openSportSearch(nav) else { SportNav.cat = id; SportNav.page = 0; SportNav.slot = 0; SportNav.level = 1 }
+                }
+            }
+            SportChip(tr("Tabele"), R.drawable.lc_list, false, chipFrs[CATS.size]) { SportNav.tile = CATS.size; Preview.stop(); nav.push(Screen.Standings) }
+            SportChip(tr(if (NoSpoil.on) "Bez spojlera ✓" else "Bez spojlera"), R.drawable.lc_eye_off, NoSpoil.on, chipFrs[CATS.size + 1]) { SportNav.tile = CATS.size + 1; NoSpoil.on = !NoSpoil.on }  // i18n-ignore
+            SportChip(tr("Postavke"), R.drawable.lc_settings, false, chipFrs[CATS.size + 2]) { SportNav.tile = CATS.size + 2; SettingsNav.section = "sports"; nav.push(Screen.Settings) }  // i18n-ignore
+        }
+    }
+}
+
+/** the match that matters most to you now: your team / followed match / national team live, else live with a channel,
+ *  else your next one, else the next big one */
+private fun heroPick(list: List<SportEvent>): SportEvent? {
+    val real = list.filter { !it.fromGuide }
+    return real.filter { it.live && SportPrefs.tier(it) <= 2 }.minByOrNull { SportPrefs.tier(it) }
+        ?: real.filter { it.live && it.channels.isNotEmpty() }.minByOrNull { SportPrefs.tier(it) }
+        ?: real.filter { it.state == "pre" && SportPrefs.tier(it) <= 2 }.minByOrNull { it.start }
+        ?: real.filter { it.live }.firstOrNull()
+        ?: real.filter { it.state == "pre" }.minWithOrNull(compareBy({ SportPrefs.tier(it) }, { it.start }))
+        ?: list.firstOrNull { it.onAir }
+}
+
+@Composable
+private fun HeroMessage(title: String, sub: String?) {
+    Column(Modifier.fillMaxWidth().height(150.dp).clip(Rnd(18.dp)).background(SN_CARD).border(1.dp, SN_LINE, Rnd(18.dp)).padding(22.dp),
+        verticalArrangement = Arrangement.Center) {
+        T(title, 24.sp, Color.White, FontWeight.SemiBold); sub?.let { T(it, 16.sp, SN_SOFT) }
+    }
+}
+
+/** "For you": the big card on top — OK opens the match, the Watch button plays the best channel at once */
+@Composable
+private fun HeroCard(e: SportEvent, fr: FocusRequester, onOpen: () -> Unit, onPlay: (Channel) -> Unit) {
+    val best = remember(e.channels, e.maybe, e.ai) { BestChannel.rank(e).firstOrNull() }
+    val why = when { SportPrefs.tier(e) == 0 -> tr("Tvoj tim"); SportPrefs.tier(e) == 1 -> tr("Pratiš ovu utakmicu"); SportPrefs.tier(e) == 2 -> tr("Reprezentacija"); else -> tr("Za tebe") }
+    Row(Modifier.fillMaxWidth().height(150.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Focusable(onClick = onOpen, focusRequester = fr, shape = Rnd(18.dp), normal = Color(0xE6182A47), focused = Color(0xF21E3356),
+            borderColor = SN_LINE, focusBorderColor = SN_FOCUS, zoom = 1f, modifier = Modifier.weight(1f).fillMaxHeight()) { f ->
+            Column(Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 14.dp), verticalArrangement = Arrangement.Center) {
+                T(why + " · " + e.league.ifBlank { e.leagueAbbr } + (e.round?.let { " · $it" } ?: ""), 14.sp, SN_SOFT, maxLines = 1)  // i18n-ignore
+                Spacer(Modifier.height(8.dp))
+                if (e.home != null && e.away != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    TeamBadge(e.home, 46.dp); T(e.home.name, 24.sp, Color.White, FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f, false))
+                    T(scoreOrTime(e), 34.sp, Color.White, FontWeight.ExtraBold)
+                    T(e.away.name, 24.sp, Color.White, FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f, false)); TeamBadge(e.away, 46.dp)
+                } else T(e.title, 24.sp, Color.White, FontWeight.Bold, maxLines = 1)
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (e.live || e.onAir) LiveBadge(13) else T(sportWhen(e.start), 15.sp, Color.White, FontWeight.SemiBold)
+                    e.clock?.ifBlank { null }?.takeIf { e.live }?.let { T(it, 15.sp, Color.White) }
+                    T(best?.let { it.name.substringAfterLast('|').trim() + " · " + tr(BestChannel.why(it, e)) } ?: tr("Nije pronađen kanal s prenosom"), 15.sp, SN_SOFT, maxLines = 1)  // i18n-ignore
+                }
+            }
+            @Suppress("UNUSED_VARIABLE") val u = f
+        }
+        if (best != null && !e.over) Focusable(onClick = { onPlay(best) }, shape = Rnd(18.dp), normal = Color(0xF2FFFFFF), focused = Color.White,
+            borderColor = SN_LINE, focusBorderColor = Color(0xFF7FB2FF), zoom = 1.03f, modifier = Modifier.width(170.dp).fillMaxHeight()) { _ ->
+            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Ico(R.drawable.lc_play, 34.dp, Color(0xFF0A1428))
+                T(tr("Gledaj"), 22.sp, Color(0xFF0A1428), FontWeight.Bold)
+                T(tr("jedan OK"), 13.sp, Color(0xFF44506A))
+            }
+        }
+    }
+}
+
+private fun scoreOrTime(e: SportEvent): String = when {
+    (e.live || e.over) && NoSpoil.hidden(e) -> "– : –"  // i18n-ignore
+    (e.live || e.over) && e.home?.score != null && e.away?.score != null -> e.home.score + " – " + e.away.score  // i18n-ignore
+    else -> SimpleDateFormat("HH:mm", appLocale()).format(Date(e.start))  // i18n-ignore
+}
+
+/** your teams (Settings › Sport › Favourites and national teams): next match or last result, OK opens it */
+@Composable
+private fun MyTeamsRow(list: List<SportEvent>, open: (SportEvent) -> Unit, onAdd: () -> Unit) {
+    val teams = remember(SportPrefs.rev) { (SportPrefs.favs() + SportPrefs.nations()).distinctBy { it.id + it.name }.take(4) }
+    T(tr("Moji timovi"), 16.sp, Color.White, FontWeight.SemiBold, modifier = Modifier.padding(bottom = 6.dp))
+    if (teams.isEmpty()) {
+        SportChip(tr("Dodaj svoje timove u Postavke › Sport"), R.drawable.lc_plus, false, null, modifier = Modifier.fillMaxWidth()) { onAdd() }
+        return
+    }
+    Row(Modifier.fillMaxWidth().height(62.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        teams.forEach { t ->
+            val k = Sports.norm(t.name)
+            fun has(e: SportEvent) = !e.fromGuide && listOfNotNull(e.home, e.away).any { (t.id.isNotBlank() && it.id == t.id) || Sports.norm(it.name) == k }
+            val live = list.firstOrNull { it.live && has(it) }
+            val next = list.filter { it.state == "pre" && has(it) }.minByOrNull { it.start }
+            val last = list.filter { it.over && has(it) }.maxByOrNull { it.start }
+            val ev = live ?: next ?: last
+            val other = ev?.let { e -> listOfNotNull(e.home, e.away).firstOrNull { !((t.id.isNotBlank() && it.id == t.id) || Sports.norm(it.name) == k) }?.name }
+            val line = when {
+                live != null -> tr("UŽIVO") + " " + scoreOrTime(live) + (other?.let { " · vs $it" } ?: "")  // i18n-ignore
+                next != null -> sportWhen(next.start) + (other?.let { " · vs $it" } ?: "")  // i18n-ignore
+                last != null -> tr("Kraj") + " " + scoreOrTime(last) + (other?.let { " · vs $it" } ?: "")  // i18n-ignore
+                else -> tr("nema zakazanih utakmica")
+            }
+            Focusable(onClick = { ev?.let(open) }, shape = Rnd(14.dp), normal = SN_CARD, focused = SN_CARD_F, borderColor = if (live != null) SN_LIVE else SN_LINE,
+                focusBorderColor = SN_FOCUS, zoom = 1f, modifier = Modifier.weight(1f).fillMaxHeight()) { _ ->
+                Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TeamBadge(Team(t.name, t.name.take(3).uppercase(), t.logo, null, null, null, t.id), 36.dp)
+                    Column(Modifier.weight(1f)) {
+                        T(t.name, 16.sp, Color.White, FontWeight.SemiBold, maxLines = 1)
+                        T(line, 13.sp, if (live != null) Color(0xFFFF8A80) else SN_SOFT, maxLines = 1)
+                    }
                 }
             }
         }
-        Spacer(Modifier.height(20.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            SportChip(tr("Tabele"), R.drawable.lc_list, false, frs[CATS.size]) { SportNav.tile = CATS.size; Preview.stop(); nav.push(Screen.Standings) }
-            SportChip(tr("Postavke"), R.drawable.lc_settings, false, frs[CATS.size + 1]) { SportNav.tile = CATS.size + 1; SettingsNav.section = "sports"; nav.push(Screen.Settings) }
+    }
+}
+
+/** today on a time line (8 hours in view, a red line for "now"); ◀ ▶ walk the matches in time order, OK opens one */
+@Composable
+private fun DayTimeline(list: List<SportEvent>, modifier: Modifier, open: (SportEvent) -> Unit) {
+    val today = remember(list) { list.filter { it.start >= Sports.dayStart(0) && it.start < Sports.dayStart(1) }.sortedBy { it.start }.take(40) }
+    T(tr("Danas") + "  ·  " + tr("◀ ▶ kroz sate"), 16.sp, Color.White, FontWeight.SemiBold, modifier = Modifier.padding(bottom = 6.dp))  // i18n-ignore
+    if (today.isEmpty()) { SportChip(tr("Danas nema utakmica za izabrane sportove"), R.drawable.lc_calendar, false, null, modifier = Modifier.fillMaxWidth()) {}; return }
+    val now = System.currentTimeMillis()
+    var sel by remember(today.size) { mutableIntStateOf(today.indexOfFirst { it.live || it.onAir }.takeIf { it >= 0 } ?: today.indexOfFirst { it.start >= now }.takeIf { it >= 0 } ?: (today.size - 1)) }
+    var fo by remember { mutableStateOf(false) }
+    val hour = 3600_000L; val span = 8 * hour
+    val ws = ((today[sel.coerceIn(0, today.size - 1)].start - 2 * hour) / hour * hour).coerceAtLeast(Sports.dayStart(0)).coerceAtMost(Sports.dayStart(1) - span)
+    val dur = { e: SportEvent -> if (e.sport == "football") 2 * hour else 90 * 60_000L }
+    // two lanes: a match goes to the first lane that is free at its start
+    val lanes = remember(today) { val ends = longArrayOf(0L, 0L); today.map { e -> val l = if (ends[0] <= e.start) 0 else if (ends[1] <= e.start) 1 else 0; ends[l] = e.start + dur(e); l } }
+    val hm = remember { SimpleDateFormat("HH:mm", appLocale()) }  // i18n-ignore
+    BoxWithConstraints(modifier.clip(Rnd(16.dp)).background(SN_CARD).border(if (fo) 2.5.dp else 1.dp, if (fo) SN_FOCUS else SN_LINE, Rnd(16.dp))
+        .onFocusChanged { fo = it.isFocused }
+        .onPreviewKeyEvent { k ->
+            if (k.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            when (k.key) {
+                Key.DirectionRight -> { if (sel < today.size - 1) { sel++; true } else true }
+                Key.DirectionLeft -> { if (sel > 0) { sel--; true } else true }
+                Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { open(today[sel]); true }
+                else -> false
+            }
+        }.focusable()) {
+        val w = maxWidth
+        fun x(t: Long) = w * ((t - ws).toFloat() / span)
+        for (h in 0..8 step 2) T(hm.format(Date(ws + h * hour)), 12.sp, SN_SOFT, modifier = Modifier.offset(x = (x(ws + h * hour) + 6.dp).coerceAtMost(w - 44.dp), y = 4.dp))
+        if (now in ws..(ws + span)) Box(Modifier.offset(x = x(now)).padding(top = 22.dp).width(3.dp).fillMaxHeight().background(SN_LIVE))
+        today.forEachIndexed { i, e ->
+            val x0 = x(e.start); val x1 = x(e.start + dur(e))
+            if (x1 < 0.dp || x0 > w) return@forEachIndexed
+            val on = i == sel && fo
+            val look = sportLook(e.sport)
+            Box(Modifier.offset(x = x0.coerceAtLeast(0.dp) + 2.dp, y = (24 + lanes[i] * 41).dp).width((x1 - x0.coerceAtLeast(0.dp) - 4.dp).coerceAtLeast(40.dp)).height(38.dp)
+                .clip(Rnd(10.dp)).background(if (e.live || e.onAir) Color(0xF2241F33) else look.third.copy(alpha = .55f))
+                .border(if (on) 2.5.dp else 1.dp, if (on) SN_FOCUS else if (e.live || e.onAir) SN_LIVE else SN_LINE, Rnd(10.dp)).padding(horizontal = 8.dp),
+                contentAlignment = Alignment.CenterStart) {
+                Column {
+                    T(when { e.live || e.onAir -> tr("UŽIVO") + (e.clock?.let { " $it" } ?: ""); e.over -> tr("Kraj"); else -> hm.format(Date(e.start)) } + " · " + e.leagueAbbr.ifBlank { e.league },  // i18n-ignore
+                        11.sp, if (e.live || e.onAir) Color(0xFFFF8A80) else SN_SOFT, maxLines = 1)
+                    T(if (e.home != null && e.away != null) e.home.name + " " + scoreOrTime(e).let { if (e.state == "pre") "–" else it } + " " + e.away.name else e.title,  // i18n-ignore
+                        13.sp, Color.White, FontWeight.SemiBold, maxLines = 1)
+                }
+            }
         }
-        Spacer(Modifier.weight(1.3f))
+    }
+}
+
+/** Sport › "No spoilers": finished (and running) scores stay hidden until you open the match and ask for it */
+object NoSpoil {
+    var on: Boolean
+        get() = rev.let { Prefs.bool(NS_KEY, false) }
+        set(v) { Prefs.put(NS_KEY, v); rev++ }
+    var rev by mutableIntStateOf(0)
+    private val shown = HashSet<String>()
+    fun hidden(e: SportEvent) = on && e.over && e.id !in shown
+    fun show(id: String) { shown += id; rev++ }
+}
+private const val NS_KEY = "sp_nospoil"  // i18n-ignore
+
+/** the channels of a match from the best for you: worked when last tried, then FHD / UHD before HD, then your region */
+object BestChannel {
+    fun rank(e: SportEvent): List<Channel> {
+        val sure = e.channels.distinctBy { it.url }
+        val maybe = (e.maybe + e.ai).distinctBy { it.url }.filter { m -> sure.none { it.url == m.url } }
+        fun q(c: Channel) = when (qualityTag(c.name)) { "UHD", "4K", "FHD" -> 0; "HD" -> 1; else -> 2 }  // i18n-ignore
+        fun h(c: Channel) = when (ChannelHealth.of(c.url)) { true -> 0; null -> 1; false -> 3 }
+        val cmp = compareBy<Channel>({ h(it) }, { q(it) }, { Sports.regionRank(it.name) })
+        return sure.sortedWith(cmp) + maybe.sortedWith(cmp)
+    }
+    fun why(c: Channel, e: SportEvent): String {
+        val sure = e.channels.any { it.url == c.url }
+        return when {
+            !sure -> "moguće · nije potvrđeno"
+            ChannelHealth.of(c.url) == true -> "radio pri zadnjoj provjeri"
+            ChannelHealth.of(c.url) == false -> "zadnji put nije radio"
+            else -> "u TV vodiču"
+        }
     }
 }
 
@@ -403,7 +587,7 @@ private fun SportBrowser(feed: SportFeed, nav: Nav) {
                                     Toast.makeText(ctx, tr(if (on) "Dodano u Moju listu" else "Uklonjeno iz Moje liste"), Toast.LENGTH_SHORT).show()
                                 }) {
                                 SportNav.slot = i; SportNav.page = page; SportNav.matchId = e.id; SportNav.last = e
-                                SportNav.focus = null; SportNav.sheet = null; SportNav.level = 2
+                                SportNav.focus = null; SportNav.sheet = null; SportNav.from = 1; SportNav.level = 2
                             }
                         }
                     }
@@ -497,6 +681,7 @@ private fun MatchStatus(e: SportEvent, big: Int) {
             LiveBadge(13)
             T(trf("od %s", SimpleDateFormat("HH:mm", appLocale()).format(Date(e.start))), 14.sp, SN_SOFT)  // i18n-ignore
         }
+        e.over && NoSpoil.hidden(e) -> { T(tr("Kraj"), 14.sp, SN_SOFT); T(tr("Rezultat skriven"), (big * .5f).toInt().coerceAtLeast(14).sp, SN_SOFT, FontWeight.SemiBold) }
         e.over -> { T(tr("Kraj"), 14.sp, SN_SOFT); score?.let { T(it, big.sp, Color.White, FontWeight.Bold) } }
         e.stale -> { T(tr("Rezultat kasni"), 13.sp, SN_SOFT); score?.let { T(it, big.sp, Color.White, FontWeight.Bold) } }
         else -> { T(sportDay(e.start), 15.sp, SN_SOFT); T(SimpleDateFormat("HH:mm", appLocale()).format(Date(e.start)), big.sp, Color.White, FontWeight.Bold) }  // i18n-ignore
@@ -538,57 +723,50 @@ private fun MatchCenter(e: SportEvent, nav: Nav) {
     val maybe = (e.maybe + e.ai).distinctBy { it.url }.filter { m -> sure.none { it.url == m.url } }.take(8)
     val mine = (sure + maybe).map { Sports.norm(it.name) }
     val external = e.tv.filter { n -> val k = Sports.norm(n); mine.none { it.contains(k) || k.contains(it) } }.distinct().take(6)
-    LaunchedEffect(e.id) { delay(80); (SportNav.focus?.let { frs[it] } ?: fr("a:watch")).tryFocus() }
+    LaunchedEffect(e.id) { delay(120); if (!(SportNav.focus?.let { frs[it] }?.tryFocus() ?: false)) fr("a:watch").tryFocus() }
     fun play(c: Channel) { SportNav.focus = "ch:" + c.url; Preview.stop(); playMatch(nav, e, c) }
     Column(Modifier.fillMaxSize().padding(horizontal = 40.dp)) {
-        MatchHero(e, Modifier.fillMaxWidth().height(186.dp))
+        MatchHero(e, Modifier.fillMaxWidth().height(168.dp))
         val sheet = SportNav.sheet
         if (sheet == null) {
-            InfoStrip(e)
-            Spacer(Modifier.height(10.dp))
-            // actions
+            val hidden = NoSpoil.hidden(e)
+            if (!e.fromGuide && (e.live || e.over) && !hidden && e.details.isNotEmpty()) MatchFlow(e, Modifier.fillMaxWidth().height(52.dp))
+            else InfoStrip(e)
+            Spacer(Modifier.height(12.dp))
+            val ranked = remember(e.channels, e.maybe, e.ai) { BestChannel.rank(e) }
+            val extra by produceState<McData.Extra?>(null, e.id) {
+                value = if (e.fromGuide) null else try { withContext(Dispatchers.IO) { McData.extra(e) } } catch (x: kotlinx.coroutines.CancellationException) { throw x } catch (_: Exception) { null }
+            }
+            Row(Modifier.fillMaxWidth().height(118.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (!e.fromGuide) FormCard(e, extra, Modifier.weight(1f).fillMaxHeight())
+                val odds = extra?.odds
+                if (odds != null && !hidden && e.state == "pre") OddsCard(e, odds, Modifier.weight(1f).fillMaxHeight())
+                else InfoCard(e, external, Modifier.weight(1f).fillMaxHeight())
+                BestCard(e, ranked, fr("a:watch"), Modifier.weight(1.25f).fillMaxHeight(), onMore = { SportNav.focus = "a:watch"; ask = "channels" }) { play(it) }
+            }
+            Spacer(Modifier.height(12.dp))
             val pre = e.state == "pre"
             val remOn = Reminders.all().any { it.id == remId(e) }
             val follow = MatchFollow.has(e.id)
             val teamOn = SportPrefs.favs().any { f -> f.id.isNotBlank() && (f.id == e.home?.id || f.id == e.away?.id) }
             val compOn = e.leagueAbbr in SportPrefs.comps()
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                McAction("a:watch", tr("Gledaj"), R.drawable.lc_play, sure.isNotEmpty() || maybe.isNotEmpty(), false, fr("a:watch")) {
-                    (sure + maybe).firstOrNull()?.let { play(it) } ?: Toast.makeText(ctx, tr("Nije pronađen kanal s prenosom"), Toast.LENGTH_SHORT).show()
-                }
-                McAction("a:remind", tr(if (remOn) "Podsjetnik ✓" else "Podsjeti"), R.drawable.lc_bell, pre, remOn, fr("a:remind")) {  // i18n-ignore
-                    if (pre) ask = "remind" else Toast.makeText(ctx, tr("Utakmica je već počela"), Toast.LENGTH_SHORT).show()
-                }
+            @Suppress("UNUSED_VARIABLE") val rc = ScoreCorner.rev
+            val cornerOn = ScoreCorner.id == e.id
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (hidden) McAction("a:reveal", tr("Prikaži rezultat"), R.drawable.lc_eye, true, false, fr("a:reveal")) { SportNav.focus = "a:reveal"; NoSpoil.show(e.id) }
+                if (pre) McAction("a:remind", tr(if (remOn) "Podsjetnik ✓" else "Podsjeti"), R.drawable.lc_bell, true, remOn, fr("a:remind")) { SportNav.focus = "a:remind"; ask = "remind" }  // i18n-ignore
                 McAction("a:my", tr(if (follow) "U mojoj listi" else "Moja lista"), if (follow) R.drawable.lc_star_filled else R.drawable.lc_star, true, follow, fr("a:my")) {
                     SportNav.focus = "a:my"; val on = MatchFollow.toggle(e.id); if (on) FollowWatch.baseline(e)
                 }
-                McAction("a:team", tr("Prati tim"), R.drawable.lc_shirt, e.home != null || e.away != null, teamOn, fr("a:team")) { SportNav.focus = "a:team"; ask = "team" }
-                McAction("a:comp", tr(if (compOn) "Pratiš takmičenje" else "Prati takmičenje"), R.drawable.lc_trophy, e.leagueAbbr.isNotBlank(), compOn, fr("a:comp")) {
+                if (!e.fromGuide) McAction("a:team", tr("Prati tim"), R.drawable.lc_shirt, e.home != null || e.away != null, teamOn, fr("a:team")) { SportNav.focus = "a:team"; ask = "team" }
+                if (!e.fromGuide && e.leagueAbbr.isNotBlank()) McAction("a:comp", tr(if (compOn) "Pratiš takmičenje" else "Prati takmičenje"), R.drawable.lc_trophy, true, compOn, fr("a:comp")) {
                     SportNav.focus = "a:comp"
                     SportPrefs.setComps(if (compOn) SportPrefs.comps() - e.leagueAbbr else SportPrefs.comps() + e.leagueAbbr)
                 }
-            }
-            Spacer(Modifier.height(12.dp))
-            T(tr("Uživo na TV"), 19.sp, Color.White, FontWeight.SemiBold)
-            Spacer(Modifier.height(6.dp))
-            if (sure.isEmpty() && maybe.isEmpty()) {
-                Box(Modifier.fillMaxWidth().height(70.dp).clip(Rnd(14.dp)).background(SN_CARD).border(1.dp, SN_LINE, Rnd(14.dp)).padding(horizontal = 18.dp),
-                    contentAlignment = Alignment.CenterStart) {
-                    Column {
-                        T(tr("Nije pronađen kanal s prenosom"), 16.sp, Color.White, FontWeight.SemiBold)
-                        T(if (external.isNotEmpty()) tr("Prenose i (nisu u tvojoj listi):") + " " + external.joinToString(", ")
-                            else tr("U tvojoj listi kanala trenutno nema potvrđenog prenosa ove utakmice."), 13.sp, SN_SOFT, maxLines = 1)
-                    }
+                if (!e.fromGuide && !e.over) McAction("a:corner", tr(if (cornerOn) "Rezultat u uglu ✓" else "Rezultat u uglu"), R.drawable.lc_tv, true, cornerOn, fr("a:corner")) {  // i18n-ignore
+                    SportNav.focus = "a:corner"; ScoreCorner.toggle(e)
+                    Toast.makeText(ctx, tr(if (ScoreCorner.id == e.id) "Rezultat ove utakmice stoji u uglu ekrana dok gledaš" else "Rezultat u uglu isključen"), Toast.LENGTH_SHORT).show()
                 }
-            } else {
-                LazyRow(Modifier.fillMaxWidth().height(84.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    itemsIndexed(sure + maybe, key = { _, c -> c.url }) { _, c ->
-                        val ok = sure.any { it.url == c.url }
-                        ChannelCard(c, if (ok) tr("U TV vodiču") else tr("Moguće · nije potvrđeno"), ok, fr("ch:" + c.url)) { play(c) }
-                    }
-                }
-                if (external.isNotEmpty()) T(tr("Prenose i (nisu u tvojoj listi):") + " " + external.joinToString(", "), 12.sp, SN_SOFT, maxLines = 1,
-                    modifier = Modifier.padding(top = 4.dp))
             }
             Spacer(Modifier.weight(1f))
         } else {
@@ -613,6 +791,9 @@ private fun MatchCenter(e: SportEvent, nav: Nav) {
         }
     }
     when (ask) {
+        "channels" -> Popup(tr("Kanali s prenosom"), { ask = null }, width = 560.dp) {
+            BestChannel.rank(e).forEach { c -> OptionRow(c.name.substringAfterLast('|').trim(), R.drawable.lc_tv, sub = tr(BestChannel.why(c, e)) + (qualityTag(c.name)?.let { " · $it" } ?: "")) { ask = null; play(c) } }  // i18n-ignore
+        }
         "remind" -> Popup(tr("Podsjeti me"), { ask = null }, width = 440.dp) {
             val on = Reminders.all().firstOrNull { it.id == remId(e) }
             listOf(0, 5, 10, 15, 30, 60).forEach { m ->
@@ -875,6 +1056,35 @@ object McData {
         return o
     }
 
+    /** form of both teams (W / D / L, oldest first) and ESPN's pre-match projection (home, draw, away in %) */
+    class Extra(val formHome: String, val formAway: String, val odds: Triple<Float, Float, Float>?)
+    fun extra(e: SportEvent): Extra? {
+        val o = summary(e) ?: return null
+        fun form(a: org.json.JSONArray?, teamId: String?, name: String?): String {
+            if (a == null) return ""
+            for (i in 0 until a.length()) {
+                val t = a.optJSONObject(i) ?: continue
+                val tid = t.optJSONObject("team")?.str("id") ?: ""
+                val tn = t.optJSONObject("team")?.str("displayName") ?: ""
+                if (!(teamId?.isNotBlank() == true && tid == teamId) && Sports.norm(tn) != Sports.norm(name ?: "-")) continue
+                val ev = t.optJSONArray("events") ?: continue
+                return (0 until ev.length()).mapNotNull { ev.optJSONObject(it)?.str("gameResult")?.firstOrNull()?.uppercaseChar() }
+                    .filter { it == 'W' || it == 'D' || it == 'L' }.reversed().joinToString("")
+            }
+            return ""
+        }
+        val fa = o.optJSONArray("lastFiveGames") ?: o.optJSONObject("boxscore")?.optJSONArray("form")
+        val fh = form(fa, e.home?.id, e.home?.name); val fw = form(fa, e.away?.id, e.away?.name)
+        val pr = o.optJSONObject("predictor")
+        val odds = pr?.let { p ->
+            val h = p.optJSONObject("homeTeam")?.str("gameProjection")?.toFloatOrNull()
+            val a = p.optJSONObject("awayTeam")?.str("gameProjection")?.toFloatOrNull()
+            val d = p.optJSONObject("homeTeam")?.str("teamChanceTie")?.toFloatOrNull() ?: if (h != null && a != null) (100f - h - a).coerceAtLeast(0f) else null
+            if (h != null && a != null && h + a > 0f) Triple(h, d ?: 0f, a) else null
+        }
+        return Extra(fh, fw, odds)
+    }
+
     suspend fun load(e: SportEvent, tab: String): Any = when (tab) {
         "over" -> overview(e)
         "stats" -> Sports.stats(e)
@@ -990,3 +1200,145 @@ private fun CheckerStrip(modifier: Modifier) {
         }
     }
 }
+
+/* ---------------------------------------------------------------------------------- match center cards (owner 30.11.) */
+
+/** the match on a line from 0 to 90' (120' in extra time): goals and cards at their minute, in the teams' colours, a red line
+ *  where a running match is now. Only events the score feed reported. */
+@Composable
+private fun MatchFlow(e: SportEvent, modifier: Modifier) {
+    val evs = e.details.filter { it.kind.startsWith("goal") || it.kind.startsWith("yellow") || it.kind.startsWith("red") }
+    fun min(s: String) = Regex("\\d+").findAll(s).map { it.value.toInt() }.toList().let { l -> if (l.isEmpty()) null else l.sum() }
+    val nowMin = if (e.live) e.clock?.let { min(it) } else null
+    val end = maxOf(90, evs.mapNotNull { min(it.minute) }.maxOrNull() ?: 0, nowMin ?: 0).let { if (it > 90) 120 else 90 }
+    BoxWithConstraints(modifier.clip(Rnd(14.dp)).background(SN_CARD).border(1.dp, SN_LINE, Rnd(14.dp))) {
+        val w = maxWidth - 24.dp
+        fun x(m: Int) = 12.dp + w * (m.toFloat() / end).coerceIn(0f, 1f)
+        Box(Modifier.offset(x = x(45)).padding(vertical = 6.dp).width(1.dp).fillMaxHeight().background(Color(0x4DFFFFFF)))
+        nowMin?.let { Box(Modifier.offset(x = x(it)).padding(vertical = 4.dp).width(3.dp).fillMaxHeight().background(SN_LIVE)) }
+        evs.forEach { d ->
+            val m = min(d.minute) ?: return@forEach
+            val home = d.side == "h"
+            val icon = when { d.kind.startsWith("goal") -> "⚽"; d.kind.startsWith("red") -> "🟥"; else -> "🟨" }  // i18n-ignore
+            val col = when { d.kind.startsWith("goal") -> Color.White; d.kind.startsWith("red") -> Color(0xFFFF6B6B); else -> Color(0xFFFFC94D) }
+            T(icon + " " + d.minute + " " + d.player.substringAfterLast(' '), 12.sp, col, FontWeight.SemiBold, maxLines = 1,  // i18n-ignore
+                modifier = Modifier.offset(x = (x(m) - 10.dp).coerceIn(4.dp, maxWidth - 120.dp), y = if (home) 5.dp else 28.dp))
+        }
+        T((e.home?.abbr ?: "") , 11.sp, SN_SOFT, modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp, top = 5.dp))
+        T((e.away?.abbr ?: ""), 11.sp, SN_SOFT, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 5.dp))
+    }
+}
+
+@Composable
+private fun CardTitle(t: String) = T(t, 13.sp, SN_SOFT, maxLines = 1)
+
+/** the last five results of both teams (ESPN), green win · grey draw · red loss */
+@Composable
+private fun FormCard(e: SportEvent, x: McData.Extra?, modifier: Modifier) {
+    Column(modifier.clip(Rnd(14.dp)).background(SN_CARD).border(1.dp, SN_LINE, Rnd(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        CardTitle(tr("Forma · zadnjih 5"))
+        if (x == null || (x.formHome.isEmpty() && x.formAway.isEmpty())) { T(tr("Forma trenutno nije dostupna."), 14.sp, SN_SOFT); return@Column }
+        listOf(e.home to x.formHome, e.away to x.formAway).forEach { (t, f) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                T(t?.abbr?.ifBlank { null } ?: t?.name?.take(3) ?: "", 15.sp, Color.White, FontWeight.Bold, modifier = Modifier.width(48.dp))
+                f.takeLast(5).forEach { r -> Box(Modifier.size(12.dp).clip(CircleShape).background(when (r) { 'W' -> Color(0xFF4CAF50); 'L' -> Color(0xFFE53935); else -> Color(0xFF9E9E9E) })) }
+            }
+        }
+    }
+}
+
+/** ESPN's projection before kick-off, when it gives one */
+@Composable
+private fun OddsCard(e: SportEvent, o: Triple<Float, Float, Float>, modifier: Modifier) {
+    Column(modifier.clip(Rnd(14.dp)).background(SN_CARD).border(1.dp, SN_LINE, Rnd(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        CardTitle(tr("Šanse (ESPN)"))
+        val (h, d, a) = o
+        Row(Modifier.fillMaxWidth().height(12.dp).clip(Rnd(6.dp))) {
+            Box(Modifier.weight(h.coerceAtLeast(.01f)).fillMaxHeight().background(e.home?.color ?: Color(0xFF4F8EF7)))
+            if (d > 0f) Box(Modifier.weight(d).fillMaxHeight().background(Color(0xFF9E9E9E)))
+            Box(Modifier.weight(a.coerceAtLeast(.01f)).fillMaxHeight().background(e.away?.color ?: Color(0xFFF7B24F)))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            val hl = (e.home?.abbr ?: "") + " " + h.toInt() + PCT; val al = (e.away?.abbr ?: "") + " " + a.toInt() + PCT
+            T(hl, 14.sp, Color.White)
+            if (d > 0f) T(trf("neriješeno %s", d.toInt()) + PCT, 14.sp, SN_SOFT)
+            T(al, 14.sp, Color.White)
+        }
+    }
+}
+
+/** where and when, and the stations that carry it elsewhere */
+@Composable
+private fun InfoCard(e: SportEvent, external: List<String>, modifier: Modifier) {
+    Column(modifier.clip(Rnd(14.dp)).background(SN_CARD).border(1.dp, SN_LINE, Rnd(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        CardTitle(tr("Informacije o utakmici"))
+        e.venue?.ifBlank { null }?.let { Row(verticalAlignment = Alignment.CenterVertically) { Ico(R.drawable.lc_map_pin, 15.dp, Color.White); Spacer(Modifier.width(6.dp)); T(it, 14.sp, Color.White) } }
+        Row(verticalAlignment = Alignment.CenterVertically) { Ico(R.drawable.lc_calendar, 15.dp, Color.White); Spacer(Modifier.width(6.dp)); T(sportWhen(e.start), 14.sp, Color.White) }
+        if (external.isNotEmpty()) T(tr("Prenose i (nisu u tvojoj listi):") + " " + external.joinToString(", "), 12.sp, SN_SOFT, maxLines = 2)
+    }
+}
+
+/** the best channel for you (worked when last tried, best picture, your region) — OK plays it; the rest one OK away */
+@Composable
+private fun BestCard(e: SportEvent, ranked: List<Channel>, fr: FocusRequester, modifier: Modifier, onMore: () -> Unit, onPlay: (Channel) -> Unit) {
+    val ctx = LocalContext.current
+    val best = ranked.firstOrNull()
+    Focusable(onClick = { if (best != null) onPlay(best) else Toast.makeText(ctx, tr("Nije pronađen kanal s prenosom"), Toast.LENGTH_SHORT).show() },
+        onMenu = if (ranked.size > 1) onMore else null, onFocus = { SportNav.focus = "a:watch" }, focusRequester = fr, shape = Rnd(14.dp),
+        normal = Color(0xE61B2B44), focused = SN_CARD_F, borderColor = SN_LINE, focusBorderColor = SN_FOCUS, zoom = 1f, modifier = modifier) { _ ->
+        Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            CardTitle(tr("Najbolji kanal za tebe"))
+            if (best == null) { T(tr("Nije pronađen kanal s prenosom"), 16.sp, Color.White, FontWeight.SemiBold, maxLines = 2); return@Column }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Ico(R.drawable.lc_play, 18.dp, Color.White)
+                T(best.name.substringAfterLast('|').trim(), 18.sp, Color.White, FontWeight.Bold, maxLines = 1)
+            }
+            T(listOfNotNull(qualityTag(best.name), tr(BestChannel.why(best, e))).joinToString(" · "), 13.sp, SN_SOFT, maxLines = 1)  // i18n-ignore
+            if (ranked.size > 1) T(trf("još %s kanala · drži OK", ranked.size - 1), 12.sp, SN_SOFT, maxLines = 1)
+        }
+    }
+}
+
+/** Sport › "Score in the corner": the score of one match stays in a small box in the corner while you watch anything else */
+object ScoreCorner {
+    var rev by mutableIntStateOf(0)
+    var id by mutableStateOf<String?>(null)
+    var ev by mutableStateOf<SportEvent?>(null)
+    fun toggle(e: SportEvent) { if (id == e.id) { id = null; ev = null } else { id = e.id; ev = e }; rev++ }
+}
+
+@Composable
+fun ScoreCornerOverlay() {
+    val id = ScoreCorner.id ?: return
+    LaunchedEffect(id) {
+        while (ScoreCorner.id == id) {
+            try {
+                if (SportCache.today == null || System.currentTimeMillis() - SportCache.todayAt > 60_000L) {
+                    SportCache.today = withContext(Dispatchers.IO) { Sports.day(0) }; SportCache.todayAt = System.currentTimeMillis()
+                }
+                SportCache.today?.firstOrNull { it.id == id }?.let { ScoreCorner.ev = it }
+            } catch (x: kotlinx.coroutines.CancellationException) { throw x } catch (_: Exception) {}
+            val e = ScoreCorner.ev
+            // a finished match stays 10 minutes, then the box closes by itself
+            if (e != null && e.over && System.currentTimeMillis() - e.observedAt > 10 * 60_000L) { ScoreCorner.id = null; ScoreCorner.ev = null; ScoreCorner.rev++; break }
+            delay(60_000)
+        }
+    }
+    val e = ScoreCorner.ev ?: return
+    if (e.home == null || e.away == null) return
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
+        Row(Modifier.padding(top = 18.dp, end = 24.dp).clip(Rnd(10.dp)).background(Color(0xE6091222)).border(1.dp, SN_LINE, Rnd(10.dp))
+            .padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (e.live) Box(Modifier.size(8.dp).clip(CircleShape).background(SN_LIVE))
+            TeamBadge(e.home, 20.dp)
+            T(e.home.abbr.ifBlank { e.home.name.take(3) } + "  " + scoreOrTime(e) + "  " + e.away.abbr.ifBlank { e.away.name.take(3) }, 15.sp, Color.White, FontWeight.Bold)  // i18n-ignore
+            TeamBadge(e.away, 20.dp)
+            (if (e.live) e.clock else if (e.over) tr("Kraj") else null)?.let { T(it, 13.sp, SN_SOFT) }
+        }
+    }
+}
+
+private const val PCT = " %"  // i18n-ignore

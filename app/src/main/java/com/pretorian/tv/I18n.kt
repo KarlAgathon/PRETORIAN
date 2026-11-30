@@ -520,6 +520,31 @@ Pregled utakmice|Overview|Übersicht|Pregled utakmice|Преглед утакм�
 Postave|Line-ups|Aufstellungen|Postave|Поставе|Състави|Echipe de start|Kadrolar|Formazioni|التشكيلات
 Tabela|Table|Tabelle|Tablica|Табела|Класиране|Clasament|Puan durumu|Classifica|الترتيب
 Međusobni|Head to head|Direkter Vergleich|Međusobni|Међусобни|Един срещу друг|Întâlniri directe|Aralarındaki maçlar|Scontri diretti|المواجهات المباشرة
+Bez spojlera ✓|No spoilers ✓|Ohne Spoiler ✓|Bez spojlera ✓|Без спојлера ✓|Без спойлери ✓|Fără spoilere ✓|Spoiler yok ✓|Senza spoiler ✓|بدون حرق ✓
+Bez spojlera|No spoilers|Ohne Spoiler|Bez spojlera|Без спојлера|Без спойлери|Fără spoilere|Spoiler yok|Senza spoiler|بدون حرق
+Tvoj tim|Your team|Dein Team|Tvoja momčad|Твој тим|Твоят отбор|Echipa ta|Takımın|La tua squadra|فريقك
+Pratiš ovu utakmicu|You follow this match|Du folgst diesem Spiel|Pratiš ovu utakmicu|Пратиш ову утакмицу|Следваш този мач|Urmărești acest meci|Bu maçı takip ediyorsun|Segui questa partita|تتابع هذه المباراة
+Za tebe|For you|Für dich|Za tebe|За тебе|За теб|Pentru tine|Senin için|Per te|لك
+jedan OK|one OK|einmal OK|jedan OK|један OK|едно OK|un OK|tek OK|un OK|ضغطة OK واحدة
+Dodaj svoje timove u Postavke › Sport|Add your teams in Settings › Sport|Füge deine Teams unter Einstellungen › Sport hinzu|Dodaj svoje momčadi u Postavke › Sport|Додај своје тимове у Подешавања › Спорт|Добави отборите си в Настройки › Спорт|Adaugă echipele tale în Setări › Sport|Takımlarını Ayarlar › Spor'dan ekle|Aggiungi le tue squadre in Impostazioni › Sport|أضف فرقك في الإعدادات › الرياضة
+◀ ▶ kroz sate|◀ ▶ through the hours|◀ ▶ durch die Stunden|◀ ▶ kroz sate|◀ ▶ кроз сате|◀ ▶ през часовете|◀ ▶ prin ore|◀ ▶ saatler arasında|◀ ▶ tra le ore|◀ ▶ عبر الساعات
+Danas nema utakmica za izabrane sportove|No matches today for the chosen sports|Heute keine Spiele für die gewählten Sportarten|Danas nema utakmica za odabrane sportove|Данас нема утакмица за изабране спортове|Днес няма мачове за избраните спортове|Azi nu sunt meciuri pentru sporturile alese|Bugün seçilen sporlar için maç yok|Oggi nessuna partita per gli sport scelti|لا مباريات اليوم للرياضات المختارة
+Rezultat skriven|Score hidden|Ergebnis verborgen|Rezultat skriven|Резултат скривен|Резултатът е скрит|Scor ascuns|Skor gizli|Risultato nascosto|النتيجة مخفية
+Prikaži rezultat|Show score|Ergebnis zeigen|Prikaži rezultat|Прикажи резултат|Покажи резултата|Arată scorul|Skoru göster|Mostra risultato|إظهار النتيجة
+Rezultat u uglu ✓|Score in the corner ✓|Ergebnis in der Ecke ✓|Rezultat u kutu ✓|Резултат у углу ✓|Резултат в ъгъла ✓|Scor în colț ✓|Köşede skor ✓|Risultato nell'angolo ✓|النتيجة في الزاوية ✓
+Rezultat u uglu|Score in the corner|Ergebnis in der Ecke|Rezultat u kutu|Резултат у углу|Резултат в ъгъла|Scor în colț|Köşede skor|Risultato nell'angolo|النتيجة في الزاوية
+Rezultat ove utakmice stoji u uglu ekrana dok gledaš|This match's score stays in the corner of the screen while you watch|Das Ergebnis dieses Spiels bleibt beim Schauen in der Bildschirmecke|Rezultat ove utakmice stoji u kutu ekrana dok gledaš|Резултат ове утакмице стоји у углу екрана док гледаш|Резултатът на този мач стои в ъгъла, докато гледаш|Scorul acestui meci rămâne în colțul ecranului cât privești|Bu maçın skoru izlerken ekranın köşesinde kalır|Il risultato di questa partita resta nell'angolo mentre guardi|تبقى نتيجة هذه المباراة في زاوية الشاشة أثناء المشاهدة
+Rezultat u uglu isključen|Score in the corner off|Ergebnis in der Ecke aus|Rezultat u kutu isključen|Резултат у углу искључен|Резултатът в ъгъла е изключен|Scor în colț oprit|Köşede skor kapalı|Risultato nell'angolo disattivato|النتيجة في الزاوية متوقفة
+Forma · zadnjih 5|Form · last 5|Form · letzte 5|Forma · zadnjih 5|Форма · последњих 5|Форма · последни 5|Formă · ultimele 5|Form · son 5|Forma · ultime 5|المستوى · آخر 5
+Forma trenutno nije dostupna.|Form is not available right now.|Form derzeit nicht verfügbar.|Forma trenutno nije dostupna.|Форма тренутно није доступна.|Формата в момента не е налична.|Forma nu este disponibilă acum.|Form şu an mevcut değil.|Forma al momento non disponibile.|المستوى غير متاح حاليًا.
+Šanse (ESPN)|Chances (ESPN)|Chancen (ESPN)|Šanse (ESPN)|Шансе (ESPN)|Шансове (ESPN)|Șanse (ESPN)|Şanslar (ESPN)|Probabilità (ESPN)|الفرص (ESPN)
+neriješeno %s|draw %s|Remis %s|neriješeno %s|нерешено %s|равен %s|egal %s|beraberlik %s|pareggio %s|تعادل %s
+Najbolji kanal za tebe|Best channel for you|Bester Sender für dich|Najbolji kanal za tebe|Најбољи канал за тебе|Най-добрият канал за теб|Cel mai bun canal pentru tine|Senin için en iyi kanal|Il canale migliore per te|أفضل قناة لك
+još %s kanala · drži OK|%s more channels · hold OK|%s weitere Sender · OK halten|još %s kanala · drži OK|још %s канала · држи OK|още %s канала · задръж OK|încă %s canale · ține OK|%s kanal daha · OK'e basılı tut|altri %s canali · tieni premuto OK|%s قنوات أخرى · اضغط مطولاً OK
+moguće · nije potvrđeno|possible · not confirmed|möglich · nicht bestätigt|moguće · nije potvrđeno|могуће · није потврђено|възможно · непотвърдено|posibil · neconfirmat|olası · doğrulanmadı|possibile · non confermato|محتمل · غير مؤكد
+radio pri zadnjoj provjeri|worked when last checked|lief bei der letzten Prüfung|radio pri zadnjoj provjeri|радио при последњој провери|работеше при последната проверка|a funcționat la ultima verificare|son kontrolde çalışıyordu|funzionava all'ultimo controllo|كانت تعمل عند آخر فحص
+zadnji put nije radio|did not work last time|lief beim letzten Mal nicht|zadnji put nije radio|последњи пут није радио|последния път не работеше|nu a funcționat ultima dată|son seferde çalışmadı|l'ultima volta non funzionava|لم تعمل في المرة الأخيرة
+u TV vodiču|in the TV guide|im TV-Guide|u TV vodiču|у ТВ водичу|в ТВ програмата|în ghidul TV|TV rehberinde|nella guida TV|في دليل البرامج
 Dodaj u favorite|Add to favourites|Zu Favoriten|Dodaj u favorite|Додај у омиљене|Добави в любими|Adaugă la favorite|Favorilere ekle|Aggiungi ai preferiti|إضافة إلى المفضلة
 Ukloni iz favorita|Remove from favourites|Aus Favoriten entfernen|Ukloni iz favorita|Уклони из омиљених|Премахни от любими|Elimină din favorite|Favorilerden çıkar|Rimuovi dai preferiti|إزالة من المفضلة
 Dodano u favorite|Added to favourites|Zu Favoriten hinzugefügt|Dodano u favorite|Додато у омиљене|Добавено в любими|Adăugat la favorite|Favorilere eklendi|Aggiunto ai preferiti|أضيف إلى المفضلة

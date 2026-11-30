@@ -13,3 +13,4 @@ meteo
 txt
 podnapisi translate auto
 star
+radio
