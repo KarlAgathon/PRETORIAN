@@ -31,6 +31,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -60,6 +62,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /* ============================================================== Movies and Series: one menu at a time */
@@ -207,7 +210,7 @@ fun DawnVod(nav: Nav, series: Boolean) {
                         })
                 }
                 is VL.Gallery -> VodGalleryLevel(p, series, top, mem, nav)
-                VL.Streaming -> StreamingGrid(mem) { stack.add(VL.Svc(it)) }
+                VL.Streaming -> StreamingTwoPane(p, mem, nav)
                 is VL.Svc -> {
                     val items by load(top.s.name) { VodMatch.match(p, true, "svc:" + top.s.name, (Tmdb.network(top.s.networks) + Tmdb.provider(top.s.providers)).distinctBy { it.id }) }
                     VodGalleryBody(top.s.name, R.drawable.lc_tv, items, mem, top.key, nav,
@@ -243,7 +246,7 @@ private fun VodGalleryLevel(p: Playlist, series: Boolean, g: VL.Gallery, mem: Ha
         }
     }
     LaunchedEffect(g.id) { if (g.id != VG_NEW && g.id != VG_MY && g.id != VG_CINEMA) (items as? Load.Ok)?.value?.forEach { VodMemory.catOf[it.id] = g.title } }
-    VodGalleryBody(g.title, g.icon, items, mem, g.key, nav, empty = when (g.id) {
+    VodGalleryBody(g.title, g.icon, items, mem, g.key, nav, my = g.id == VG_MY, empty = when (g.id) {
         VG_MY -> "Lista je prazna. U detaljima filma ili serije izaberi „Dodaj na moju listu“."
         VG_NEW -> "Ništa novo od zadnjeg ažuriranja playliste"
         VG_CINEMA -> if (!Tmdb.enabled()) "Ova lista trenutno nije dostupna" else "Nijedan film iz kina trenutno nije u tvojoj playlisti"
@@ -259,7 +262,7 @@ private fun VodGalleryLevel(p: Playlist, series: Boolean, g: VL.Gallery, mem: Ha
  */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun VodGalleryBody(title: String, icon: Int, items: Load<List<VItem>>, mem: HashMap<String, Int>, key: String, nav: Nav, empty: String) {
+private fun VodGalleryBody(title: String, icon: Int, items: Load<List<VItem>>, mem: HashMap<String, Int>, key: String, nav: Nav, empty: String, my: Boolean = false) {
     val ctx = LocalContext.current
     when (items) {
         is Load.Loading -> { Loading("Učitavam…"); return }
@@ -288,54 +291,75 @@ private fun VodGalleryBody(title: String, icon: Int, items: Load<List<VItem>>, m
     fun openOnce() { val now = System.currentTimeMillis(); if (now - lastOpen > 1500) { lastOpen = now; shown.open(nav) } }
     LaunchedEffect(toWatch) { if (toWatch > 0) { delay(30); watchFr.tryFocus() } }
     @Suppress("UNUSED_VARIABLE") val unusedHero = Triple(meta, pi, cols)
-    // ROTARY 2027 (owner 29.11., reference MOVIES_POSTERS): only the category name with its count and big posters,
-    // four in a row; the rows glide; OK on a poster opens the title (no hero, no Watch / Trailer buttons here)
-    Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 4.dp)) {
-        T(title + " (" + list.size + ")", 28.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)  // i18n-ignore
-        Spacer(Modifier.height(14.dp))
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-            val c4 = 4
-            // owner 29.11.: bigger posters, small gaps — each poster takes its whole column (2:3), the next row peeks below
-            val gap = 14.dp
-            val titleH = 30.dp
-            val byWidth = (maxWidth - gap * (c4 - 1)) / c4 * 1.5f
-            val posterH = minOf(byWidth, maxHeight * .78f - titleH).coerceAtLeast(120.dp)
-            val posterW = posterH / 1.5f
-            val g4 = androidx.compose.foundation.lazy.grid.rememberLazyGridState(initialFirstVisibleItemIndex = (start / c4) * c4)
-            LazyVerticalGrid(GridCells.Fixed(c4), state = g4, modifier = Modifier.fillMaxSize().focusRestorer(),
-                horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap),
-                contentPadding = PaddingValues(top = 10.dp, bottom = maxHeight / 2)) {
-                itemsIndexed(list, key = { _, it -> it.id + it.url }) { i, it ->
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                        PosterCell(it, Modifier.width(posterW).height(posterH + titleH), posterH, if (i == start) fr else null, onFocus = { mem[key] = i; focusIdx = i }) {
-                            mem[key] = i; mem[key + ":c"] = i; shown = it; openOnce()
-                        }
-                    }
-                }
+    @Suppress("UNUSED_VARIABLE") val unusedG = Triple(gs, watchFr, lastPosterOk) to fr
+    // ROTOR 10/11/15: the category name with its count, then ONE row of at most four complete posters (shared pager)
+    val ctl = remember(key) { PagerCtl(start) }
+    var ctxMenu by remember { mutableStateOf<VItem?>(null) }
+    var askClear by remember { mutableStateOf(false) }
+    val menuFr = remember { FocusRequester() }
+    androidx.activity.compose.BackHandler(enabled = ctxMenu != null) { ctxMenu = null; ctl.tick++ }
+    Row(Modifier.fillMaxSize()) {
+        // ROTOR 13: My List keeps a separate left area for its contextual rotor; the posters stand further right
+        if (my) Box(Modifier.fillMaxWidth(.30f).fillMaxHeight()) {
+            ctxMenu?.let { v ->
+                Rotor(listOf(RotorItem("rm", tr("Ukloni s moje liste"), R.drawable.lc_trash_2), RotorItem("clear", tr("Obriši moju listu"), R.drawable.lc_trash_2)),
+                    "rm", onSelect = {}, rowsWidth = .92f, focusRequester = menuFr,
+                    onActivate = { a ->
+                        if (a.id == "rm") {
+                            MyList.toggle(v.kind, v.id, v.name, v.image, v.url.ifBlank { null }, v.pid)
+                            ctl.idx = (list.indexOf(v)).coerceAtMost(list.size - 2).coerceAtLeast(0); ctl.page = ctl.idx / 4
+                            ctxMenu = null; ctl.tick++
+                        } else askClear = true
+                    })
             }
+        }
+        Column(Modifier.weight(1f).fillMaxHeight().padding(start = 12.dp, end = 12.dp, top = 4.dp)) {
+            T(title + " (" + list.size + ")", 28.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)  // i18n-ignore
+            Spacer(Modifier.height(14.dp))
+            PosterPager(list, ctl, Modifier.fillMaxWidth().weight(1f), entry = fr,
+                onFocusIdx = { i -> mem[key] = i; focusIdx = i },
+                onLong = if (my) { _, v -> ctxMenu = v } else null) { i, v ->
+                mem[key] = i; mem[key + ":c"] = i; shown = v
+                // ROTOR 13: in My List OK on a movie plays it at once (resume where it stopped); a series opens as before
+                if (my && !v.series && v.url.isNotBlank()) playDirect(ctx, nav, v) else openOnce()
+            }
+        }
+    }
+    LaunchedEffect(ctxMenu) { if (ctxMenu != null) { delay(60); menuFr.tryFocus() } }
+    if (askClear) Popup(tr("Obrisati moju listu?"), onDismiss = { askClear = false }) {
+        OptionRow("Odustani", R.drawable.lc_x) { askClear = false }
+        OptionRow("Obriši", R.drawable.lc_trash_2, sub = tr(if (list.firstOrNull()?.series == true) "Briše se samo lista serija." else "Briše se samo lista filmova.")) {
+            MyList.clear(list.firstOrNull()?.kind ?: "vod"); askClear = false; ctxMenu = null
         }
     }
     LaunchedEffect(Unit) { delay(60); fr.tryFocus() }
 }
 
+/** ROTOR 13: a movie from My List straight into the player, from where it stopped. */
+fun playDirect(ctx: Context, nav: Nav, v: VItem) {
+    val pr = Watch.get(ctx, v.url)?.takeIf { it.started && !it.watched }
+    VodMemory.returning = true
+    nav.push(Screen.Player(listOf(PlayItem(cleanTitle(v.name).first, v.url, v.image, null, null, v.name, startAt = pr?.pos ?: 0L)), 0, live = false))
+}
+
 /** One poster of the gallery: whole 2:3 picture (never stretched), rating badge top-left, title below.
  *  Focus: a little bigger and lifted, thin white border. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun PosterCell(it: VItem, modifier: Modifier, posterH: androidx.compose.ui.unit.Dp, fr: FocusRequester?, onFocus: () -> Unit, onClick: () -> Unit) {
+fun PosterCell(it: VItem, modifier: Modifier, posterH: androidx.compose.ui.unit.Dp, fr: FocusRequester?, onFocus: () -> Unit, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
+    // ROTOR 10/11/15: the poster never grows out of its slot — a thin square white frame only, the whole artwork (Fit)
     val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val f by src.collectIsFocusedAsState()
-    val sc by androidx.compose.animation.core.animateFloatAsState(if (f) 1.08f else 1f, androidx.compose.animation.core.tween(120), label = "ps")
-    val lift by androidx.compose.animation.core.animateDpAsState(if (f) (-6).dp else 0.dp, androidx.compose.animation.core.tween(120), label = "pl")
     LaunchedEffect(f) { if (f) onFocus() }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().height(posterH)
             .then(if (fr != null) Modifier.focusRequester(fr) else Modifier)
-            .graphicsLayer { scaleX = sc; scaleY = sc; translationY = lift.toPx(); shadowElevation = if (f) 18f else 0f; shape = Rnd(10.dp); clip = true }
-            .background(Color(0xFF1B1C1E))
-            .border(if (f) 1.5.dp else 1.dp, if (f) Color.White else Color(0x1FFFFFFF), Rnd(10.dp))
-            .clickable(interactionSource = src, indication = null, onClick = onClick)) {
+            .background(Color(0xFF0E1828))
+            .border(if (f) 2.dp else 1.dp, if (f) Color.White else Color(0x1FFFFFFF), Rnd(2.dp))
+            .padding(2.dp)
+            .combinedClickable(interactionSource = src, indication = null, onClick = onClick, onLongClick = onLong)) {
             // BUG 02C / 03B: the whole poster, centred, its own shape (no zoom); a quiet graphite plate fills any space left
-            OnyxImage(it.image, "p:" + it.id, Modifier.fillMaxSize(), maxW = 300, scale = ContentScale.Crop, crossfade = false)
+            OnyxImage(it.image, "p:" + it.id, Modifier.fillMaxSize(), maxW = 300, scale = ContentScale.Fit, crossfade = false)
             if (it.image == null) T(cleanTitle(it.name).first, 13.sp, C.Text, FontWeight.SemiBold, maxLines = 3, modifier = Modifier.align(Alignment.Center).padding(8.dp))
             val r = it.rating?.replace(',', '.')?.toDoubleOrNull()?.takeIf { v -> v > 0.0 && v <= 10.0 }
             if (r != null) Row(Modifier.align(Alignment.TopStart).padding(6.dp).clip(Rnd(6.dp)).background(Color(0xCC0B0C0D)).padding(horizontal = 6.dp, vertical = 2.dp),
@@ -347,6 +371,72 @@ fun PosterCell(it: VItem, modifier: Modifier, posterH: androidx.compose.ui.unit.
         Spacer(Modifier.height(8.dp))
         T(cleanTitle(it.name).first, 13.sp, if (f) Color.White else Silver.TextSoft, if (f) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
             modifier = Modifier.padding(horizontal = 2.dp))
+    }
+}
+
+/** ROTOR 10/11/15 — the ONE poster page component for every poster screen (categories, New, My List, Streaming, Search):
+ *  one row of at most four complete posters (Fit, never cropped); DOWN / UP move a whole group of four with a short
+ *  vertical slide and snap; the column is kept; no partial neighbouring row is ever left on screen. */
+class PagerCtl(start: Int = 0) {
+    var idx by androidx.compose.runtime.mutableIntStateOf(start)
+    var page by androidx.compose.runtime.mutableIntStateOf(start / 4)
+    var tick by androidx.compose.runtime.mutableIntStateOf(0)
+    private val frs = HashMap<Int, FocusRequester>()
+    fun fr(i: Int) = frs.getOrPut(i) { FocusRequester() }
+    fun focus() { fr(idx).tryFocus() }
+}
+
+@OptIn(androidx.compose.animation.ExperimentalAnimationApi::class)
+@Composable
+fun PosterPager(
+    list: List<VItem>, ctl: PagerCtl, modifier: Modifier = Modifier, entry: FocusRequester? = null,
+    onFocusIdx: (Int) -> Unit = {}, onUp: (() -> Boolean)? = null, onLeftEdge: (() -> Boolean)? = null,
+    onLong: ((Int, VItem) -> Unit)? = null, onOpen: (Int, VItem) -> Unit,
+) {
+    if (list.isEmpty()) return
+    val last = (list.size - 1) / 4
+    if (ctl.page > last) ctl.page = last
+    if (ctl.idx > list.lastIndex) ctl.idx = list.lastIndex
+    LaunchedEffect(ctl.tick) { if (ctl.tick > 0) { delay(30); ctl.focus() } }
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().onPreviewKeyEvent { e ->
+        if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+        val col = ctl.idx % 4
+        when (e.key) {
+            Key.DirectionDown -> { if (ctl.page < last) { ctl.page++; ctl.idx = minOf(ctl.page * 4 + col, list.lastIndex); ctl.tick++ }; true }
+            Key.DirectionUp -> if (ctl.page > 0) { ctl.page--; ctl.idx = ctl.page * 4 + col; ctl.tick++; true } else onUp?.invoke() ?: false
+            Key.DirectionLeft -> if (col == 0) onLeftEdge?.invoke() ?: false else false
+            Key.DirectionRight -> col == 3 || ctl.idx == list.lastIndex
+            else -> false
+        }
+    }) {
+        val gap = (maxWidth * .022f).coerceIn(12.dp, 28.dp)
+        val titleH = 30.dp
+        val slotW = (maxWidth - gap * 3) / 4
+        val posterH = minOf(slotW * 1.5f, maxHeight - titleH - 12.dp).coerceAtLeast(80.dp)
+        val posterW = minOf(slotW, posterH / 1.5f)
+        androidx.compose.animation.AnimatedContent(ctl.page, Modifier.fillMaxSize(), label = "pages",  // i18n-ignore
+            transitionSpec = {
+                val down = targetState > initialState
+                (androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(220)) { h -> if (down) h else -h } +
+                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220))) togetherWith
+                    (androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(220)) { h -> if (down) -h else h } +
+                    androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)))
+            }) { pg ->
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
+                for (c in 0 until 4) {
+                    val i = pg * 4 + c
+                    Box(Modifier.width(slotW).height(posterH + titleH), contentAlignment = Alignment.TopCenter) {
+                        val v = list.getOrNull(i)
+                        if (v != null) key(v.id + v.url) {
+                            val frm = ctl.fr(i).let { r -> if (entry != null && i == pg * 4) Modifier.focusRequester(entry) else Modifier }
+                            PosterCell(v, frm.width(posterW).height(posterH + titleH), posterH, ctl.fr(i),
+                                onFocus = { ctl.idx = i; onFocusIdx(i) },
+                                onLong = onLong?.let { l -> { l(i, v) } }) { ctl.idx = i; onOpen(i, v) }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -445,32 +535,54 @@ private fun ContinueGallery(series: Boolean, mem: HashMap<String, Int>, key: Str
 
 /* ------------------------------------------------------------ Series › Streaming */
 
+/** ROTOR 14: Series › Streaming — the services on the rotor on the left (logo + name), the committed service's series
+ *  on the right (shared four-poster pager). OK commits a service, RIGHT enters its posters, LEFT on the first column
+ *  or BACK returns to the services. Only one side owns the focus. */
 @Composable
-private fun StreamingGrid(mem: HashMap<String, Int>, onPick: (Service) -> Unit) {
-    val start = (mem["st"] ?: 0).coerceIn(0, SERVICES.lastIndex)
-    val fr = remember { FocusRequester() }
-    Column(Modifier.fillMaxSize().padding(horizontal = 60.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Spacer(Modifier.height(10.dp))
-        LazyVerticalGrid(GridCells.Fixed(3), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            itemsIndexed(SERVICES) { i, s ->
-                Focusable(onClick = { mem["st"] = i; onPick(s) }, onFocus = { mem["st"] = i }, focusRequester = if (i == start) fr else null,
-                    shape = Rnd(16.dp), normal = Color(0xCC161618), focused = Color(0xCC161618), focusBorderColor = Color.White, zoom = 1.03f,
-                    modifier = Modifier.fillMaxWidth().height(118.dp).border(1.dp, Color(0x33FFFFFF), Rnd(16.dp))) { f ->
-                    // the service's original logo from TMDB, the name below; no logo → only the name
-                    val logo by produceState<String?>(null, s.networks) { value = try { Tmdb.providerLogo(s.providers) ?: Tmdb.networkLogo(s.networks) } catch (_: Exception) { null } }
-                    if (logo == null) T(s.name, 26.sp, Color.White, if (f) FontWeight.Bold else FontWeight.SemiBold, modifier = Modifier.align(Alignment.Center))
-                    else Column(Modifier.fillMaxSize().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        // the logo on the tile itself (no light plate behind it)
-                        Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 18.dp, vertical = 4.dp), contentAlignment = Alignment.Center) {
-                            coil.compose.AsyncImage(model = logo, contentDescription = s.name, contentScale = androidx.compose.ui.layout.ContentScale.Fit, modifier = Modifier.fillMaxSize())
-                        }
-                        T(s.name, 14.sp, if (f) Color.White else C.Soft, if (f) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
-                    }
-                }
+private fun StreamingTwoPane(p: Playlist, mem: HashMap<String, Int>, nav: Nav) {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var sel by remember { mutableStateOf(SERVICES.getOrNull(mem["st"] ?: 0)?.name ?: SERVICES[0].name) }
+    var committed by remember { mutableStateOf(SERVICES.getOrNull(mem["stc"] ?: -1)?.name) }
+    var inContent by remember { mutableStateOf(false) }
+    val rotorFr = remember { FocusRequester() }
+    val ctl = remember { PagerCtl(0) }
+    androidx.activity.compose.BackHandler(enabled = inContent) { inContent = false; scope.launch { delay(40); rotorFr.tryFocus() } }
+    val svc = SERVICES.firstOrNull { it.name == committed }
+    val items by load(svc?.name) { svc?.let { s -> VodMatch.match(p, true, "svc:" + s.name, (Tmdb.network(s.networks) + Tmdb.provider(s.providers)).distinctBy { it.id }) } ?: emptyList() }
+    fun enter(): Boolean {
+        val ok = (items as? Load.Ok)?.value?.isNotEmpty() == true
+        if (ok) { inContent = true; scope.launch { delay(30); ctl.focus() } }
+        return ok
+    }
+    Row(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxWidth(.30f).fillMaxHeight()) {
+            Rotor(SERVICES.map { s -> RotorItem(s.name, s.name, lead = { d -> ServiceLogo(s, d) }, check = if (s.name == committed) true else null) },
+                sel, onSelect = { sel = it.id; mem["st"] = SERVICES.indexOfFirst { s -> s.name == it.id } },
+                rowsWidth = .92f, focusRequester = rotorFr,
+                onActivate = { a -> committed = a.id; mem["stc"] = SERVICES.indexOfFirst { s -> s.name == a.id }; ctl.idx = 0; ctl.page = 0 },
+                onRight = { if (sel == committed) enter() else false })
+        }
+        Column(Modifier.weight(1f).fillMaxHeight().padding(start = 24.dp, end = 12.dp, top = 4.dp)) {
+            if (svc == null) { T(tr("Izaberi servis i pritisni OK"), 18.sp, Rot.Soft); return@Column }
+            val n = (items as? Load.Ok)?.value?.size
+            T(svc.name + (n?.let { "  |  " + trf("Serije (%s)", it) } ?: ""), 28.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)  // i18n-ignore
+            Spacer(Modifier.height(14.dp))
+            when (val st = items) {
+                is Load.Loading -> T(tr("Učitavam…"), 15.sp, Rot.Soft)
+                is Load.Err -> T(tr("Nije se učitalo"), 15.sp, Rot.Soft)
+                is Load.Ok -> if (st.value.isEmpty()) T(tr(if (!Tmdb.enabled()) "Ova lista trenutno nije dostupna" else "U tvojoj playlisti nema serija ovog servisa"), 15.sp, Rot.Soft)
+                    else PosterPager(st.value, ctl, Modifier.fillMaxWidth().weight(1f),
+                        onLeftEdge = { inContent = false; scope.launch { delay(30); rotorFr.tryFocus() }; true }) { _, v -> v.open(nav) }
             }
         }
     }
-    LaunchedEffect(Unit) { delay(60); fr.tryFocus() }
+}
+
+@Composable
+private fun ServiceLogo(s: Service, d: androidx.compose.ui.unit.Dp) {
+    val logo by produceState<String?>(null, s.networks) { value = try { Tmdb.providerLogo(s.providers) ?: Tmdb.networkLogo(s.networks) } catch (_: Exception) { null } }
+    if (logo != null) coil.compose.AsyncImage(model = logo, contentDescription = s.name, contentScale = ContentScale.Fit, modifier = Modifier.size(d * 1.25f, d))
+    else Ico(R.drawable.lc_tv, d * .8f, Rot.Text)
 }
 
 /** The category the title was opened from (for the breadcrumb of the movie / series view). */

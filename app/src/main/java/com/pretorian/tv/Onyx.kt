@@ -53,6 +53,12 @@ object MyList {
         val a = all(); return (0 until a.length()).map { a.getJSONObject(it) }.filter { it.optString("k") == kind }.reversed()
     }
     fun has(kind: String, id: String): Boolean = items(kind).any { it.optString("id") == id }
+    /** ROTOR 13: empties only this kind's list (movies or series) — progress, history and favourites stay */
+    fun clear(kind: String) {
+        val a = all(); val out = JSONArray()
+        for (i in 0 until a.length()) { val o = a.getJSONObject(i); if (o.optString("k") != kind) out.put(o) }
+        Prefs.put("mylist", out.toString()); rev++
+    }
     fun toggle(kind: String, id: String, name: String, image: String?, url: String?, pid: String): Boolean {
         val a = all(); val out = JSONArray(); var removed = false
         for (i in 0 until a.length()) { val o = a.getJSONObject(i); if (o.optString("k") == kind && o.optString("id") == id) removed = true else out.put(o) }

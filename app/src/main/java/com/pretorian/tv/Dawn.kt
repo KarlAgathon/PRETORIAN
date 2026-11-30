@@ -95,7 +95,7 @@ fun DawnShell(top: Screen, nav: Nav, content: @Composable () -> Unit) {
     val menu = top == Screen.Home
     Box(Modifier.fillMaxSize().background(Silver.Background)) {
         // ROTARY 2027: Home is the shared rotor on the navy surface
-        if (menu) { RotorSurface { HomeV2(nav); OfflineNote(Modifier.align(Alignment.BottomEnd).padding(end = 34.dp, bottom = 4.dp)) }; return@Box }
+        if (menu) { RotorSurface(dark = true) { HomeV2(nav); OfflineNote(Modifier.align(Alignment.BottomEnd).padding(end = 34.dp, bottom = 4.dp)) }; return@Box }
         DawnBackground()
         // the single movie / series view fills the whole screen with its picture (spec 03 / 04)
         if (top is Screen.MovieDetail || top is Screen.SeriesDetail) { content(); return@Box }
@@ -542,19 +542,13 @@ fun DawnSearchResults(
                 }
             }
             // Movies / Series: whole 2:3 posters, four in a row
-            "vod", "series" -> androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-                val gap = 16.dp; val titleH = 30.dp
-                val pw = (maxWidth - gap * 3) / 4; val ph = minOf(pw * 1.5f, maxHeight - titleH - 8.dp).coerceAtLeast(100.dp)
-                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Fixed(4), Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) {
-                    items(rows.size) { i ->
-                        val h = rows[i] as Hit
-                        val v = when (h) { is Hit.Movie -> VItem(h.v.id, h.v.name, h.v.poster, h.v.rating, h.v.url, false, ""); is Hit.Show -> VItem(h.s.id, h.s.name, h.s.cover, h.s.rating, "", true, ""); else -> null }
-                        if (v != null) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                            PosterCell(v, Modifier.width(ph / 1.5f).height(ph + titleH), ph, if (i == 0) first else null, onFocus = {}) { onHit(h) }
-                        }
-                    }
-                }
+            // ROTOR 10: the shared four-poster pager — one complete row, DOWN / UP a whole group of four
+            "vod", "series" -> {
+                val hits = rows.mapNotNull { it as? Hit }
+                val vs = hits.mapNotNull { h -> when (h) { is Hit.Movie -> VItem(h.v.id, h.v.name, h.v.poster, h.v.rating, h.v.url, false, ""); is Hit.Show -> VItem(h.s.id, h.s.name, h.s.cover, h.s.rating, "", true, ""); else -> null } }
+                val ctl = remember(query, filt) { PagerCtl(0) }
+                PosterPager(vs, ctl, Modifier.fillMaxSize(), entry = first,
+                    onLong = { i, _ -> hits.getOrNull(i)?.let(onMenu) }) { i, _ -> hits.getOrNull(i)?.let(onHit) }
             }
             // Sport and Settings: one readable row each
             else -> CenterFocus { androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {

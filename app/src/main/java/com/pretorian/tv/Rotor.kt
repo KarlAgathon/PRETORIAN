@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -100,6 +101,8 @@ data class RotorItem(
     val badge: Boolean = false,
     /** a custom glyph (a channel logo, a poster) drawn in the glyph slot */
     val lead: (@Composable (Dp) -> Unit)? = null,
+    /** an icon keeps its own colour (ROTOR 03: the gold favourite star) */
+    val keepColor: Boolean = false,
 )
 
 /** Rotor click (Codex's sample), quiet, only while the app is in front and nothing plays full screen. Settings › Appearance can turn it off. */
@@ -128,9 +131,10 @@ object RotorSound {
 
 /** The navy background with the faint line motif, shared by every rotary screen. */
 @Composable
-fun RotorSurface(content: @Composable BoxScope.() -> Unit) {
-    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Rot.Bg1, Rot.Bg2)))) {
-        Canvas(Modifier.fillMaxSize()) {
+fun RotorSurface(dark: Boolean = false, content: @Composable BoxScope.() -> Unit) {
+    // ROTOR 01: Home keeps the blue identity but restrained and darker, no decorative lines
+    Box(Modifier.fillMaxSize().background(if (dark) Brush.linearGradient(listOf(Color(0xFF0D1830), Color(0xFF060B16))) else Brush.linearGradient(listOf(Rot.Bg1, Rot.Bg2)))) {
+        if (!dark) Canvas(Modifier.fillMaxSize()) {
             for (line in 0..7) {
                 val o = line * size.height * .016f
                 val p = Path().apply {
@@ -172,9 +176,19 @@ fun Rotor(
     onLeft: (() -> Boolean)? = null,
     /** channel lists (owner reference LISTA_KANALA): round logos and a round selector around the centred logo */
     round: Boolean = false,
+    /** ROTOR 01: Home reads from the sofa — about 25–30 % bigger text and icons */
+    scale: Float = 1f,
+    /** ROTOR 09: the right-hand mirror — arc from the top-right to the bottom-right corner, rows read towards it */
+    mirror: Boolean = false,
     side: (@Composable BoxScope.(RotorItem) -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
+    if (mirror) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
+            Rotor(items, selectedId, onSelect, onActivate, modifier, title, hint, rowsWidth, focusRequester, autoFocus, onLong, onRight, onLeft, round, scale, mirror = false, side = side)
+        }
+        return
+    }
     val ctx = androidx.compose.ui.platform.LocalContext.current
     remember { RotorSound.preload(ctx); 0 }
     var cur by remember(selectedId) { mutableStateOf(selectedId ?: items[0].id) }
@@ -225,27 +239,29 @@ fun Rotor(
         .focusable()) {
         val W = maxWidth; val H = maxHeight
         val apex = W * .09f                 // the arc's rightmost point (the selector sits on it) — owner 30.11.: a flatter belly, rows further left
-        val step = H * .118f                // distance between two rows (three rows above and below the selector)
-        val rowH = H * .085f
+        val step = H * .118f * (1f + (scale - 1f) * .6f)                // distance between two rows (three rows above and below the selector)
+        val rowH = H * .085f * scale
         val selX = apex - H * .05f
         val dotR = H * .009f
         val selW = W * rowsWidth
-        val font = (H.value * .041f).coerceIn(14f, 30f)
+        val font = (H.value * .041f * scale).coerceIn(14f, 40f)
         val glyph = (rowH * .62f)
 
         // the thin arc, corner to corner — the path is built once per size and drawn from its own cached layer
         Canvas(Modifier.fillMaxSize().graphicsLayer { }) {
             val a = apex.toPx()
-            val p = Path().apply { moveTo(0f, 0f); quadraticTo(2 * a, size.height / 2, 0f, size.height) }
+            val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+            val p = if (rtl) Path().apply { moveTo(size.width, 0f); quadraticTo(size.width - 2 * a, size.height / 2, size.width, size.height) }
+                else Path().apply { moveTo(0f, 0f); quadraticTo(2 * a, size.height / 2, 0f, size.height) }
             drawPath(p, Rot.Arc, style = Stroke(1.2.dp.toPx()))
         }
         // the fixed selector
         if (round) {
             val r = rowH * .62f
             val gx = apex + H * .012f + glyph / 2
-            Box(Modifier.absoluteOffset(gx - r, H / 2 - r).size(r * 2)
+            Box(Modifier.offset(gx - r, H / 2 - r).size(r * 2)
                 .border(1.5.dp, if (focused) Rot.SelLine else Rot.SelLine.copy(alpha = .45f), CircleShape))
-        } else Box(Modifier.absoluteOffset(selX, H / 2 - rowH / 2).size(selW, rowH)
+        } else Box(Modifier.offset(selX, H / 2 - rowH / 2).size(selW, rowH)
             .border(2.dp, if (focused) Color.White else Color.White.copy(alpha = .45f), Rnd(3.dp)))
 
         // ROTOR 17 (performance): the animated position is read ONLY in the layout / draw phase of each visible row.
@@ -266,13 +282,13 @@ fun Rotor(
             key(it.id) {
                 if (!round) {
                     val dr = dotR * (if (on) 1.35f else 1f)
-                    Box(Modifier.absoluteOffset {
+                    Box(Modifier.offset {
                             val y = yOf(i); val r = dotRPx * (if (on) 1.35f else 1f)
                             androidx.compose.ui.unit.IntOffset((axOf(y) - r).toInt(), (y - r).toInt()) }
                         .size(dr * 2).graphicsLayer { alpha = Rot.alpha(abs(i - pos.value)) }
                         .background(if (on) Color.White else Rot.Dot, CircleShape))
                 }
-                Row(Modifier.absoluteOffset {
+                Row(Modifier.offset {
                         val y = yOf(i); val ax = axOf(y)
                         val x = if (round) ax + roundGap else ax + dotRPx + gapPx
                         androidx.compose.ui.unit.IntOffset(x.coerceAtLeast(leftMin).toInt(), (y - rowHPx / 2).toInt()) }
@@ -290,7 +306,7 @@ fun Rotor(
             }
         }
         title?.let { RotorKicker(it, Modifier.align(Alignment.TopEnd).padding(top = H * .07f, end = W * .045f)) }
-        if (side != null) Box(Modifier.absoluteOffset(selX + selW + W * .04f, 0.dp).width(W - (selX + selW + W * .04f) - W * .045f)
+        if (side != null) Box(Modifier.offset(selX + selW + W * .04f, 0.dp).width(W - (selX + selW + W * .04f) - W * .045f)
             .padding(vertical = H * .14f).fillMaxSize()) { side(items[index]) }
         hint?.let { T(it, 12.sp, Rot.Soft, modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = H * .06f, end = W * .045f), maxLines = 1) }
     }
@@ -467,7 +483,7 @@ fun RotorBar(
             key(it.id) {
                 Box(Modifier.absoluteOffset(x - 22.dp, y - 22.dp).size(44.dp).graphicsLayer { alpha = Rot.alpha(steps); val sc = if (steps < .5f) 1.15f else 1f; scaleX = sc; scaleY = sc },
                     contentAlignment = Alignment.Center) {
-                    it.icon?.let { ic -> Ico(ic, 28.dp, Rot.Text) }
+                    it.icon?.let { ic -> if (it.keepColor) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(ic), null, Modifier.size(28.dp)) else Ico(ic, 28.dp, Rot.Text) }
                     if (it.badge) Box(Modifier.align(Alignment.TopEnd).size(7.dp).background(Rot.Text, CircleShape))
                 }
             }

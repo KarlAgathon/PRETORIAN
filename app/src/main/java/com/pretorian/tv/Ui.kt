@@ -321,6 +321,22 @@ fun Popup(title: String, onDismiss: () -> Unit, width: Dp = 560.dp, content: @Co
     }
 }
 
+/** A full-screen sheet that holds ONE shared vertical Rotor (arc corner to corner, fixed frame at half height) —
+ *  for menus that are a single rotor with an information panel (ROTOR 12 Subtitles). */
+@Composable
+fun RotorSheet(onDismiss: () -> Unit, content: @Composable BoxScope.() -> Unit) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val armed = remember { booleanArrayOf(false) }
+        Box(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
+                val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
+                if (!ok || armed[0]) return@onPreviewKeyEvent false
+                if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) { armed[0] = true; false } else true
+            }
+            .background(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Rot.Bg1.copy(alpha = .96f), .55f to Rot.Bg1.copy(alpha = .86f), 1f to Rot.Bg2.copy(alpha = .80f))),
+            content = content)
+    }
+}
+
 /** One choice inside a Popup or a settings page. */
 @Composable
 fun OptionRow(label: String, icon: Int? = null, sub: String? = null, value: String? = null, selected: Boolean = false,

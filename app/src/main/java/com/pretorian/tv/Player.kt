@@ -1233,6 +1233,10 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                                 }
                             }
                         }
+                        LiveUi.CATCHUP -> {
+                            val arch by load(ch?.url) { if (p != null && ch != null) cuArchive(p, ch) else emptyList() }
+                            LiveCatchupRotor(ch, p, ch?.name ?: item.title, arch, { e -> playArchive(e) }, panelFr)
+                        }
                         LiveUi.PICTURE -> Rotor(PICTURE_MODES.map { (i, label) -> RotorItem("p:$i", tr(label), check = if (resize == i) true else null) },
                             "p:$resize", onSelect = {}, rowsWidth = .36f, title = tr("Slika"), focusRequester = panelFr,
                             onActivate = { a -> val i = a.id.removePrefix("p:").toInt(); resize = i; ch?.let { Prefs.put("fmt_v2_" + it.url.hashCode(), i.toLong()) }; PreviewFmt.rev++ })
@@ -1339,10 +1343,6 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             else Column(Modifier.fillMaxSize().padding(bottom = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
                 key(lv) {
                     when (lv) {
-                        LiveUi.CATCHUP -> {
-                            val arch by load(ch?.url) { if (p != null && ch != null) cuArchive(p, ch) else emptyList() }
-                            LiveCatchupPanel(ch, p, ch?.name ?: item.title, arch, { e -> playArchive(e) }, panelFr)
-                        }
                         else -> {}
                     }
                 }

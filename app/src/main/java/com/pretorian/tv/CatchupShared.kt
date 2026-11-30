@@ -251,3 +251,36 @@ fun LiveCatchupPanel(ch: Channel?, p: Playlist?, chName: String, list: Load<List
         }
     }
 }
+
+
+/** ROTOR (owner 30.11.): Catch-up in the player is the shared vertical rotor over the picture — newest show in the frame,
+ *  the day and time on each row, details of the focused show on the right; OK plays it from its start (or where it stopped). */
+@Composable
+fun LiveCatchupRotor(ch: Channel?, p: Playlist?, chName: String, list: Load<List<EpgItem>>, onPlay: (EpgItem) -> Unit, first: FocusRequester) {
+    val ctx = LocalContext.current
+    val days0 = ch?.archive?.takeIf { it > 0 }?.coerceAtMost(14)
+    val title = tr("Catch Up") + " · " + chName + (days0?.let { " · " + trf("%s dana", it) } ?: "")
+    val hm = remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()) }
+    val items = remember(list) { if (ch == null || list !is Load.Ok) emptyList() else cuItems(p, ch, list.value, System.currentTimeMillis()) }
+    if (items.isEmpty() || ch == null) {
+        Rotor(listOf(RotorItem("x", tr(if (list is Load.Loading) "Učitavam arhivu…" else "Catch-Up nije dostupan za ovaj kanal"))), "x", {}, {}, focusRequester = first, title = title)
+        return
+    }
+    Rotor(items.mapIndexed { i, it ->
+            val pr = Catchups.url(p, ch, it.e)?.let { u -> Watch.get(ctx, u) }
+            RotorItem("c:$i", dayLabel(it.e.start) + " " + hm.format(java.util.Date(it.e.start)) + "   " + it.e.title, check = if (pr?.watched == true) true else null)  // i18n-ignore
+        }, "c:0", onSelect = {}, rowsWidth = .46f, title = title, focusRequester = first,
+        onActivate = { a -> items.getOrNull(a.id.removePrefix("c:").toInt())?.let { onPlay(it.e) } },
+    ) { a ->
+        val e = items[a.id.removePrefix("c:").toInt()].e
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+            T(e.title, 26.sp, Color.White, FontWeight.SemiBold, maxLines = 2)
+            T(dayLabel(e.start) + "  ·  " + hm.format(java.util.Date(e.start)) + " – " + hm.format(java.util.Date(e.end)), 15.sp, Rot.Soft)  // i18n-ignore
+            Box(Modifier.fillMaxWidth(.8f).height(1.dp).background(Color(0x33FFFFFF)))
+            T(e.desc?.ifBlank { null } ?: tr("Opis nije dostupan."), 15.sp, Color(0xFFDDE1E6), maxLines = 8)
+            Catchups.url(p, ch, e)?.let { u -> Watch.get(ctx, u) }?.takeIf { it.started && it.dur > 0 && !it.watched }?.let { pr ->
+                Box(Modifier.fillMaxWidth(.6f).height(3.dp).background(Color(0x33FFFFFF))) { Box(Modifier.fillMaxWidth(pr.fraction.coerceIn(.02f, 1f)).fillMaxHeight().background(Color.White)) }
+            }
+        }
+    }
+}

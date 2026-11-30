@@ -360,19 +360,19 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
         val np = next?.let { Watch.get(ctx, it.url) }
         val code = next?.let { "S%02dE%02d".format(it.season, it.num) } ?: ""  // i18n-ignore
         val playLabel = when { next == null -> tr("Gledaj"); np?.started == true -> tr("Nastavi") + " " + code; else -> tr("Gledaj") + " " + code }
-        val left = listOf(
-            RotorItem("play", playLabel, R.drawable.lc_play),
+        // ROTOR 16: Watch, then EVERY season in ascending order, then Trailer, My List, Subtitles, Audio, Playback, Picture
+        val left = listOf(RotorItem("play", playLabel, R.drawable.lc_play)) + seasons.sorted().map { n ->
+            val list = all.filter { it.season == n }
+            val seen = list.isNotEmpty() && list.all { Watch.get(ctx, it.url)?.watched == true }
+            RotorItem("s:$n", trf("Sezona %s", n), R.drawable.lc_layers, check = if (seen) true else null, value = if (list.isEmpty()) tr("uskoro") else null)
+        } + listOf(
             RotorItem("trailer", tr("Trailer"), R.drawable.ic_trailer_red),
             RotorItem("my", tr("Moja lista"), if (onList) R.drawable.lc_check else R.drawable.lc_plus, value = if (onList) "✓" else null),  // i18n-ignore
             RotorItem(MI_SUBS, tr("Titlovi"), R.drawable.lc_captions, badge = choice.subFile != null || choice.sub != null || choice.subOff, chevron = true),
             RotorItem(MI_AUDIO, tr("Audio"), R.drawable.lc_volume, badge = choice.audio != null, chevron = true),
             RotorItem(MI_PLAYBACK, tr("Reprodukcija"), R.drawable.lc_gauge2, badge = choice.speed != 1f || Sleep.until > 0, chevron = true),
             RotorItem(MI_PICTURE, tr("Slika"), R.drawable.lc_rectangle_horizontal, badge = choice.fmt > 0, chevron = true),
-        ) + seasons.map { n ->
-            val list = all.filter { it.season == n }
-            val seen = list.isNotEmpty() && list.all { Watch.get(ctx, it.url)?.watched == true }
-            RotorItem("s:$n", trf("Sezona %s", n), R.drawable.lc_layers, check = if (seen) true else null, value = if (list.isEmpty()) tr("uskoro") else null)
-        }
+        )
         val scope2 = androidx.compose.runtime.rememberCoroutineScope()
         // owner 29.11.: ONE menu at a time — first the series actions and seasons, OK on a season → only the episodes,
         // far left, with the episode's picture and description filling the rest; Back returns to the seasons and actions

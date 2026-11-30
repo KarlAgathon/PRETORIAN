@@ -263,11 +263,15 @@ fun HomeV2(nav: Nav) {
                 Chrome.inRail = false; Dawn.last = it.screen; nav.root(it.screen)
             },
             onLong = { ri -> items.first { n -> n.label == ri.id }.let { if (it.badge > 0 && it.kind != null && it.kind != "system") clear = it } },
-            title = null, rowsWidth = .26f,  // i18n-ignore
-            focusRequester = rotorFr, autoFocus = false,
+            title = null, rowsWidth = .30f,  // i18n-ignore
+            focusRequester = rotorFr, autoFocus = false, scale = 1.28f,
         ) { ri ->
-            // owner (29.11.): Home shows nothing but the rotor — the centred section, big, on the right; content only inside a section
-            RotorInfo(ri.icon, ri.label, null, tr("OK · Otvori"))
+            // ROTOR 01: no repeated icon / name / "OK · Open" — only a short description in the middle of the free area,
+            // changing with the focus, never focusable
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                T(tr(HOME_DESC[ri.id] ?: ""), 24.sp, Color(0xFFDCE3EE), align = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(.82f), maxLines = 3)
+            }
         }
         // owner 29.11.: one status bar at the top — MEDIA CENTER on the left, time · playlist · days · bell on the right
         Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(start = 48.dp, end = 40.dp, top = 22.dp).height(36.dp),
@@ -444,3 +448,14 @@ private fun HomePoster(c: HomeCard, modifier: Modifier, memKey: String, fr: Focu
         }
     }
 }
+
+
+/** ROTOR 01: one sentence per Home section (shown in the centre, informational only) */
+val HOME_DESC = mapOf(
+    "TV" to "Gledaj TV uživo, istraži programski vodič i nadoknadi propuštene emisije.",
+    "Filmovi" to "Otkrij filmove i nastavi gledati svoje omiljene.",
+    "Serije" to "Istraži omiljene serije i nove epizode.",
+    "Sport" to "Prati sport uživo i nadolazeće događaje.",
+    "Pretraga" to "Pronađi kanale, filmove i serije na jednom mjestu.",
+    "Postavke" to "Prilagodi Media Center sebi.",
+)

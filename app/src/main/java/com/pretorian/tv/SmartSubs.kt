@@ -23,6 +23,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.clip
 import kotlinx.coroutines.launch
 
 /* ============================================================== Smart subtitles: one language, versions V1 · V2 · V3 */
@@ -158,63 +162,101 @@ fun SubsPanel(item: PlayItem, tracks: List<TrackItem>, current: String?, online:
 fun SubsMenu(search: String, season: Int?, episode: Int?, online: Boolean, provider: List<String>, providerOn: (Int) -> Boolean,
              offOn: Boolean, onOff: () -> Unit, onProvider: (Int) -> Unit, onlineOn: (String) -> Boolean, onDismiss: () -> Unit,
              onShift: (() -> Unit)? = null, shiftOk: Boolean = false, onOnline: (String, java.io.File) -> Unit) {
+    // ROTOR 12 (final): ONE vertical rotor — PROVIDER (the stream's own tracks, or None), ONLINE (six real matches for the
+    // subtitle language, most downloaded first), MORE; the focused version's real data on the right, nothing invented
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     @Suppress("UNUSED_VARIABLE") val r = SmartSubs.rev
     LaunchedEffect(search) { if (online && SmartSubs.state(search, season, episode) == null) SmartSubs.prepare(search, season, episode) }
     val langs = SmartSubs.langs()
-    var lang by remember { mutableStateOf(Prefs.str("sub_menu_lang", "en").let { if (it in langs) it else if ("en" in langs) "en" else langs.first() }) }
-    var shown by remember { mutableIntStateOf(3) }
+    val lang = Prefs.str("sub_menu_lang", SmartSubs.lang()).let { if (it in langs) it else if ("en" in langs) "en" else langs.first() }
+    var shown by remember { mutableIntStateOf(6) }
     var busy by remember { mutableStateOf<String?>(null) }
-    Popup("", onDismiss, width = 460.dp) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            T("Titlovi", 16.sp, Color.White, FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(start = 6.dp))
-            // language selector: OK switches to the next of your subtitle languages
-            if (online && langs.size > 1) Focusable(onClick = {
-                lang = langs[(langs.indexOf(lang) + 1) % langs.size]; Prefs.put("sub_menu_lang", lang); shown = 3
-            }, shape = Rnd(16.dp), normal = Color(0x1AFFFFFF), focused = Dawn.pill, zoom = 1f, modifier = Modifier.height(34.dp)) { _ ->
-                Row(Modifier.align(Alignment.Center).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    T(Langs.label(lang), 13.sp, Color.White, FontWeight.SemiBold)
-                    Ico(R.drawable.lc_chevron_down, 14.dp, Color.White)
-                }
-            }
-        }
-        // FIX 7: the subtitle offset is the first row (only for a subtitle from a file or online)
-        if (onShift != null) {
-            if (shiftOk) MenuRow(tr("Pomak titla") + "  ▸") { onShift() }
-            else MenuRow(tr("Pomak titla"), sub = tr("samo za titlove iz fajla ili online")) {}
-        }
-        // subtitle size: OK steps Small → Medium → Large → Very large, at once and for every movie and series
-        @Suppress("UNUSED_VARIABLE") val sr = SubStyle.rev
-        MenuRow(tr("Veličina titla") + ": " + tr(SubStyle.SIZES[SubStyle.size()]) + "  ▸") {
-            Prefs.put("sub_size", ((SubStyle.size() + 1) % SubStyle.SIZES.size).toString()); SubStyle.rev++
-        }
-        MenuHead(tr("Provider").uppercase())
-        MenuRow(tr("Isključeno"), on = offOn) { onOff() }
-        provider.forEachIndexed { i, n -> MenuRow(n, on = providerOn(i)) { onProvider(i) } }
+    var moreMsg by remember { mutableStateOf<String?>(null) }
+    val st = if (online) SmartSubs.state(search, season, episode) else SmartSubs.State.None
+    // most downloaded first; unknown counts after known ones; ties by provider and release (stable order)
+    val ranked = ((st as? SmartSubs.State.Found)?.list ?: emptyList()).filter { it.lang == lang }
+        .distinctBy { it.provider + "|" + it.ref }
+        .sortedWith(compareBy<SubResult>({ if (it.downloads >= 0) 0 else 1 }, { -it.downloads }, { it.provider }, { it.release }))
+    val items = buildList {
+        add(RotorItem("off", tr("Isključeno"), check = if (offOn) true else null))
+        add(RotorItem("h:prov", tr("Provider").uppercase()))
+        if (provider.isEmpty()) add(RotorItem("none", tr("Nema")))
+        provider.forEachIndexed { i, n -> add(RotorItem("p:$i", n, check = if (providerOn(i)) true else null)) }
         if (online) {
-            MenuHead(tr("Online").uppercase() + " · " + Langs.label(lang))
-            when (val st = SmartSubs.state(search, season, episode)) {
-                null, SmartSubs.State.Searching -> MenuRow(tr("Tražim titlove…")) {}
-                SmartSubs.State.None -> MenuRow(tr("Nije dostupno")) {}
-                is SmartSubs.State.Found -> {
-                    val rs = st.list.filter { it.lang == lang }
-                    if (rs.isEmpty()) MenuRow(tr("Nije dostupno")) {}
-                    rs.take(shown).forEachIndexed { k, res ->
-                        val id = res.provider + "|" + res.ref
-                        MenuRow(subShort(lang) + " ver." + (k + 1), on = onlineOn(id), sub = if (busy == id) tr("Preuzimam…") else null) {  // i18n-ignore
-                            if (busy != null) return@MenuRow
-                            busy = id
-                            scope.launch {
-                                try { val f = SmartSubs.get(ctx, res, search, k + 1); onOnline(id, f) }
-                                catch (e: Exception) { Toast.makeText(ctx, tr("Titl se nije mogao preuzeti, probaj drugu verziju"), Toast.LENGTH_SHORT).show() }
-                                busy = null
-                            }
+            add(RotorItem("h:on", tr("Online").uppercase()))
+            when (st) {
+                null, SmartSubs.State.Searching -> add(RotorItem("wait", tr("Tražim titlove…")))
+                else -> if (ranked.isEmpty()) add(RotorItem("na", tr("Nije dostupno")))
+            }
+            ranked.take(shown).forEachIndexed { k, res ->
+                val id = res.provider + "|" + res.ref
+                add(RotorItem("o:$id", subShort(lang).uppercase() + " Ver." + (k + 1), check = if (onlineOn(id)) true else null,  // i18n-ignore
+                    value = if (busy == id) tr("Preuzimam…") else null))
+            }
+            if (ranked.isNotEmpty()) add(RotorItem("more", tr("Više").uppercase()))
+        }
+        if (onShift != null) add(RotorItem("shift", tr("Pomak titla"), chevron = shiftOk))
+    }
+    val first = remember { androidx.compose.ui.focus.FocusRequester() }
+    RotorSheet(onDismiss) {
+        Rotor(items, items.firstOrNull { it.check == true }?.id ?: items.first().id, onSelect = { moreMsg = null }, rowsWidth = .34f,
+            title = tr("Titlovi"), focusRequester = first,
+            onActivate = act@{ a ->
+                when {
+                    a.id == "off" -> onOff()
+                    a.id.startsWith("p:") -> onProvider(a.id.removePrefix("p:").toInt())
+                    a.id == "shift" -> if (shiftOk) onShift?.invoke()
+                    a.id == "more" -> if (ranked.size > shown) shown += 6 else moreMsg = tr("Nema više titlova")
+                    a.id.startsWith("o:") -> {
+                        val id = a.id.removePrefix("o:")
+                        val k = ranked.indexOfFirst { it.provider + "|" + it.ref == id }
+                        val res = ranked.getOrNull(k) ?: return@act
+                        if (busy != null) return@act
+                        busy = id
+                        scope.launch {
+                            try { val f = SmartSubs.get(ctx, res, search, k + 1); onOnline(id, f) }
+                            catch (e: Exception) { Toast.makeText(ctx, tr("Titl se nije mogao preuzeti, probaj drugu verziju"), Toast.LENGTH_SHORT).show() }
+                            busy = null
                         }
                     }
-                    if (rs.size > shown) MenuRow(tr("Pronađi još titlova")) { shown += 3 }
+                }
+            },
+        ) { a -> SubInfoPanel(a, ranked, provider, lang, moreMsg, onlineOn) }
+    }
+}
+
+/** ROTOR 12: the right-hand information of the focused entry — only real data; "Nije dostupno" where the source gives nothing. */
+@Composable
+private fun SubInfoPanel(a: RotorItem, ranked: List<SubResult>, provider: List<String>, lang: String, moreMsg: String?, onlineOn: (String) -> Boolean) {
+    Column(Modifier.fillMaxWidth(.92f).clip(Rnd(10.dp)).background(Color(0x66101C30)).border(1.dp, Color(0x33FFFFFF), Rnd(10.dp)).padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        @Composable fun line(k: String, v: String?) = Row(Modifier.fillMaxWidth()) {
+            T(k, 15.sp, Rot.Soft, modifier = Modifier.width(170.dp)); T(v ?: tr("Nije dostupno"), 15.sp, Color.White, FontWeight.SemiBold, maxLines = 3)
+        }
+        when {
+            a.id.startsWith("o:") -> {
+                val id = a.id.removePrefix("o:")
+                val res = ranked.firstOrNull { it.provider + "|" + it.ref == id }
+                T(a.label, 26.sp, Color.White, FontWeight.Bold)
+                if (onlineOn(id)) T(tr("Odabrano"), 13.sp, Color.White, FontWeight.SemiBold)
+                if (res != null) {
+                    line(tr("Izvor"), res.provider)
+                    line(tr("Izdanje"), res.release.ifBlank { null })
+                    line(tr("Jezik"), Langs.label(res.lang))
+                    line(tr("Preuzimanja"), if (res.downloads >= 0) String.format(java.util.Locale.GERMANY, "%,d", res.downloads) else null)  // i18n-ignore
+                    line(tr("Format"), res.release.substringAfterLast('.', "").takeIf { it.length in 2..4 && it.all { c -> c.isLetter() } }?.uppercase())
                 }
             }
+            a.id.startsWith("p:") -> {
+                T(a.label, 26.sp, Color.White, FontWeight.Bold)
+                if (a.check == true) T(tr("Odabrano"), 13.sp, Color.White, FontWeight.SemiBold)
+                line(tr("Izvor"), tr("Titl iz streama"))
+            }
+            a.id == "more" -> { T(tr("Više").uppercase(), 22.sp, Color.White, FontWeight.Bold); T(moreMsg ?: tr("OK učitava još titlova"), 15.sp, Rot.Soft) }
+            a.id == "none" -> T(tr("Stream nema svojih titlova."), 15.sp, Rot.Soft)
+            a.id == "off" -> T(tr("Titlovi su isključeni."), 15.sp, Rot.Soft)
+            else -> T(Langs.label(lang), 15.sp, Rot.Soft)
         }
     }
 }

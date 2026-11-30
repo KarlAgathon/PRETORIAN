@@ -58,7 +58,7 @@ import java.util.Locale
 /* Live TV fullscreen player (spec 07): one authoritative overlay state, six small centred actions,
  * every floating panel centred on the screen and opening upward above the actions. */
 
-val LIVE_ROTOR_PAGES = setOf("epg", "picture", "history", "more", "more_audio", "more_subs", "more_info", "more_sleep")
+val LIVE_ROTOR_PAGES = setOf("epg", "catchup", "picture", "history", "more", "more_audio", "more_subs", "more_info", "more_sleep")
 object MoreMem { var sel: String? = null }
 
 /** keeps the D-pad focus inside a full-screen player rotor (Back closes it from the player's key handler) */
@@ -152,7 +152,9 @@ fun LiveInfoOverlay(item: PlayItem, number: Int, quality: String?, epg: List<Epg
 fun LiveActionBar(fav: Boolean, catchupOk: Boolean, frs: Map<String, FocusRequester>, playing: Boolean = true, onAction: (String) -> Unit) {
     // ROTARY 2027 (owner 29.11., reference CH_OPT): the live actions are the horizontal rotor at the bottom, Pause in the middle first
     val items = listOf(RotorItem("pause", tr(if (playing) "Pauza" else "Pusti"), if (playing) R.drawable.lc_pause else R.drawable.lc_play)) + LiveUi.ACTIONS.filter { (id, _, _) -> id != LiveUi.CATCHUP || catchupOk }.map { (id, icon, label) ->
-        RotorItem(id, tr(label), icon, badge = id == "fav" && fav)
+        // ROTOR 03: the star itself shows the state — filled gold = in Favourites, empty white outline = not (no white dot)
+        if (id == "fav") RotorItem(id, tr(label), if (fav) R.drawable.lc_star_filled else R.drawable.lc_star, keepColor = fav)
+        else RotorItem(id, tr(label), icon)
     }
     Box(Modifier.reveal().fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 1f to Rot.Bg2.copy(alpha = .92f)))) {
         RotorBar(items, LiveBarMem.sel ?: "pause", onSelect = { LiveBarMem.sel = it.id }, onActivate = { onAction(it.id) },
@@ -364,25 +366,16 @@ object SameEvent {
 /** The SAME EVENT panel top right while the dock is open; only shown when there are real alternatives. */
 @Composable
 fun SameEventPanel(list: List<Channel>, playingUrl: String, onPick: (Channel) -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize().padding(top = 28.dp, end = 36.dp), contentAlignment = Alignment.TopEnd) {
-        // owner: lighter glass, wider, whole names and the quality visible
-        Column(Modifier.reveal().width((maxWidth * 0.40f).coerceIn(380.dp, 620.dp)).heightIn(max = maxHeight * 0.60f).clip(Rnd(16.dp))
-            .background(Color(0x8C0E1116)).border(1.dp, PanelLine, Rnd(16.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            T(tr("Isti događaj").uppercase(), 13.sp, Color(0xFFB8BEC6), FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp, bottom = 2.dp))
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                itemsIndexed(list, key = { _, c -> c.url }) { _, c ->
-                    val playing = c.url == playingUrl
-                    Focusable(onClick = { if (!playing) onPick(c) }, shape = Rnd(10.dp), normal = Color.Transparent, focused = Color(0x33FFFFFF),
-                        focusBorderColor = Color(0xE6FFFFFF), zoom = 1f, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { _ ->
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ChannelLogo(c.logo, c.name)
-                            T(c.name.substringAfterLast('|').trim(), 15.sp, Color.White, if (playing) FontWeight.SemiBold else FontWeight.Normal, maxLines = 2, modifier = Modifier.weight(1f))
-                            if (playing) T(tr("Gledaš").uppercase(), 10.sp, Color(0xFFDDE1E6), FontWeight.Bold)
-                            qualityTag(c.name)?.let { q -> Box(Modifier.border(1.dp, Color(0xCCFFFFFF), Rnd(5.dp)).padding(horizontal = 7.dp, vertical = 2.dp)) { T(q, 12.sp, Color.White, FontWeight.Bold) } }
-                        }
-                    }
-                }
-            }
-        }
+    // ROTOR 09: the alternatives are the mirrored rotor on the right — arc from the top-right to the bottom-right corner,
+    // fixed frame at half height, the live picture stays visible; quality only from the channel's own label (never measured here)
+    Box(Modifier.reveal().fillMaxSize()
+        .background(androidx.compose.ui.graphics.Brush.horizontalGradient(.45f to Color.Transparent, 1f to Rot.Bg1.copy(alpha = .85f)))) {
+        T(tr("Isti događaj").uppercase(), 13.sp, Color(0xFFDDE1E6), FontWeight.SemiBold, modifier = Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 40.dp))
+        Rotor(list.map { c ->
+                val q = qualityTag(c.name)
+                RotorItem(c.url, c.name.substringAfterLast('|').trim(), lead = { d -> Box(Modifier.size(d * 1.25f, d)) { ChannelLogo(c.logo, c.name) } },
+                    value = listOfNotNull(if (c.url == playingUrl) tr("Gledaš") else null, q).joinToString(" · ").ifBlank { null })
+            }, playingUrl, onSelect = {}, rowsWidth = .36f, autoFocus = false, mirror = true,
+            onActivate = { a -> if (a.id != playingUrl) list.firstOrNull { it.url == a.id }?.let(onPick) })
     }
 }
