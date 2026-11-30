@@ -225,15 +225,6 @@ object CatalogDb {
         }
     }
 
-    /** 3.0.2.2 (report 14:17): makes sure the catalogue exists WITHOUT reading it — before, every title match read all
-     *  46 000 films into memory (seconds of work and garbage on a 4-core box) only to throw them away */
-    suspend fun prepare(p: Playlist, kind: String) {
-        if (helper == null) return
-        val m = meta(p.id, kind)
-        if (m != null) { if (System.currentTimeMillis() - m.first > MAX_AGE) refreshLater(p, kind); return }
-        lock(p.id + "_" + kind).withLock { if (meta(p.id, kind) == null) download(p, kind) }
-    }
-
     fun refreshLater(p: Playlist, kind: String) {
         bg.launch {
             val key = p.id + "_" + kind
