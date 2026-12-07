@@ -224,7 +224,7 @@ private fun retryAfterMs(e: PlaybackException): Long? {
     var c: Throwable? = e.cause
     while (c != null) {
         if (c is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)
-            return c.headerFields.entries.firstOrNull { it.key?.equals("Retry-After", true) == true }?.value?.firstOrNull()?.trim()?.toLongOrNull()?.takeIf { it >= 0 }?.times(1000)  // i18n-ignore
+            return c.headerFields.entries.firstOrNull { it.key?.equals("Retry-After", true) == true }?.value?.firstOrNull()?.trim()?.toLongOrNull()?.takeIf { it >= 0 }?.coerceAtMost(600L)?.times(1000)  // i18n-ignore
         c = c.cause
     }
     return null
@@ -243,7 +243,7 @@ private fun errorText(e: PlaybackException, live: Boolean): String {
     try { StreamLog.add("error " + (code?.let { "HTTP $it" } ?: e.errorCodeName.removePrefix("ERROR_CODE_"))) } catch (_: Exception) {}  // i18n-ignore
     return when {
         causeOf<java.net.UnknownHostException>(e) && !Net.online() -> tr("Nema interneta")
-        code == 458 || code == 429 -> tr("Provajder je odbio vezu (previše konekcija odjednom) · pokušaj ponovo za koji trenutak")
+        code == 458 || code == 429 || code == 509 -> tr("Provajder je odbio vezu (previše konekcija odjednom) · pokušaj ponovo za koji trenutak")
         live -> tr("Kanal trenutno nije dostupan")
         else -> tr("Video se trenutno ne može pustiti")
     }
@@ -508,10 +508,10 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 // Retrying at once would only add to the count it is complaining about, so this never auto-retries on 458:
                 // it stops here, cools this provider account for a minute, and tells the viewer plainly.
                 // 3.0.0.8 (audit): HTTP 429 (too many requests) is treated the same way; its Retry-After is honoured (1–10 min)
-                val refusedCode = httpCode(e)?.takeIf { it == 458 || it == 429 }
+                val refusedCode = httpCode(e)?.takeIf { it == 458 || it == 429 || it == 509 }
                 if (refusedCode != null) {
                     val acct = ProbeGuard.account(items.getOrNull(index)?.channel?.url ?: items.getOrNull(index)?.url ?: "")
-                    val coolMs = if (refusedCode == 429) (retryAfterMs(e) ?: 60_000L).coerceIn(60_000L, 600_000L) else 60_000L
+                    val coolMs = if (refusedCode == 429 || refusedCode == 509) (retryAfterMs(e) ?: 60_000L).coerceIn(60_000L, 600_000L) else 60_000L
                     ProbeGuard.cool(acct, coolMs, "HTTP $refusedCode")  // i18n-ignore
                     StreamLog.add(listOf(items.getOrNull(index)?.title ?: "", " · ", "HTTP $refusedCode · provajder odbio vezu").joinToString(""))  // i18n-ignore
                     reconnect = 0; giveUp(e, refused = true); return
