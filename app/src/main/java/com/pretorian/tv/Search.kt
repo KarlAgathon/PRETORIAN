@@ -20,6 +20,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.size
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.coroutineContext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -96,9 +99,9 @@ object SearchIndex {
     private suspend fun part(ctx: android.content.Context, name: String, build: suspend (List<Playlist>) -> List<Item>): List<Item> = withContext(Dispatchers.IO) {
         val pls = Store.actives(ctx)
         val k = pls.joinToString { it.id }
-        parts[name]?.takeIf { it.first == k }?.let { return@withContext it.second }
+        synchronized(parts) { parts[name] }?.takeIf { it.first == k }?.let { return@withContext it.second }
         val out = build(pls)
-        parts[name] = k to out
+        synchronized(parts) { parts[name] = k to out }
         out
     }
 
@@ -123,7 +126,7 @@ object SearchIndex {
         ProgIndex.get(ctx).map { (ch, e) -> Item(norm(e.title), Hit.Prog(ch, e)) }
     }
     /** built again next time (Parental controls changed) */
-    fun reset() = parts.clear()
+    fun reset() = clear()
     /** prepare everything quietly (called once after start) */
     suspend fun get(ctx: android.content.Context) { channels(ctx); movies(ctx); shows(ctx) }
 
@@ -151,14 +154,14 @@ object SearchIndex {
         val t = q.trim()
         val words = norm(t).split(' ').filter { it.isNotBlank() }
         if (words.isEmpty()) return@withContext emptyList()
-        list.singleOrNull()?.db?.let { kind -> return@withContext try { withContext(Dispatchers.IO) { findDb(kind, words, max) } } catch (e: Throwable) { emptyList() } }
+        list.singleOrNull()?.db?.let { kind -> return@withContext try { withContext(Dispatchers.IO) { findDb(kind, words, max) } } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() } }
         val exact = ArrayList<Hit>(); val starts = ArrayList<Hit>(); val other = ArrayList<Hit>()
-        for (it in list) {
-            if (it.num != null && it.num == t) { exact.add(it.hit); continue }
+        for ((index, it) in list.withIndex()) {
+            if (index % 256 == 0) coroutineContext.ensureActive()
+            if (it.num != null && it.num == t) { if (exact.size < max) exact.add(it.hit); if (exact.size >= max) break; continue }
             if (words.all { w -> it.n.contains(w) }) {
                 if (it.n.startsWith(words[0])) { if (starts.size < max) starts.add(it.hit) } else if (other.size < max) other.add(it.hit)
             }
-            if (exact.size + starts.size >= max) break
         }
         (exact + starts + other).take(max)
     }
