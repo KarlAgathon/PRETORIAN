@@ -243,8 +243,11 @@ fun Rotor(
             }
             when (n.keyCode) {
                 AKey.KEYCODE_DPAD_UP, AKey.KEYCODE_DPAD_DOWN -> {
+                    val i = items.indexOfFirst { it.id == cur }.coerceAtLeast(0)
+                    // At the upper boundary let Compose search for focus outside the rotor.
+                    // Otherwise the status bar cannot be reached with the remote.
+                    if (n.keyCode == AKey.KEYCODE_DPAD_UP && i == 0) return@onPreviewKeyEvent false
                     if (down) {
-                        val i = items.indexOfFirst { it.id == cur }.coerceAtLeast(0)
                         val t = (i + if (n.keyCode == AKey.KEYCODE_DPAD_UP) -1 else 1).coerceIn(items.indices)
                         if (t != i) { cur = items[t].id; onSelect(items[t]); RotorSound.step() }
                     }
