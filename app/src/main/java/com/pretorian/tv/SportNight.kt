@@ -260,7 +260,7 @@ private fun SportLanding(feed: SportFeed, nav: Nav) {
     val heroFr = remember { FocusRequester() }
     @Suppress("UNUSED_VARIABLE") val r1 = MatchFollow.rev
     @Suppress("UNUSED_VARIABLE") val r2 = SportPrefs.rev
-    val hero = remember(feed.list) { heroPick(feed.list) }
+    val hero = remember(feed.list, r2) { heroPick(feed.list) }
     LaunchedEffect(Unit) { delay(60); if (SportNav.tile in chipFrs.indices && SportNav.tile > 0) chipFrs[SportNav.tile].tryFocus() else if (hero != null) heroFr.tryFocus() else chipFrs[0].tryFocus() }
     fun open(e: SportEvent) { SportNav.tile = 0; SportNav.matchId = e.id; SportNav.last = e; SportNav.focus = null; SportNav.sheet = null; SportNav.from = 0; SportNav.level = 2 }
     Column(Modifier.fillMaxSize().padding(horizontal = 40.dp)) {
@@ -275,8 +275,10 @@ private fun SportLanding(feed: SportFeed, nav: Nav) {
         Spacer(Modifier.height(10.dp))
         DayTimeline(feed.list, Modifier.fillMaxWidth().height(108.dp), ::open)
         Spacer(Modifier.weight(1f))
-        val nLive = feed.list.count { it.live || it.onAir }
-        val counts = mapOf("live" to nLive, "soon" to feed.list.count { it.state == "pre" }, "done" to feed.list.count { it.over }, "my" to feed.list.count { MatchFollow.has(it.id) })  // i18n-ignore
+        val counts = remember(feed.list, r1) {
+            mapOf("live" to feed.list.count { it.live || it.onAir }, "soon" to feed.list.count { it.state == "pre" }, "done" to feed.list.count { it.over }, "my" to feed.list.count { MatchFollow.has(it.id) })
+        }
+        val nLive = counts.getValue("live")  // i18n-ignore
         // 3.0.2.7: nine chips do not fit at full size — smaller, and the row moves with the focus (nothing cut off)
         Row(Modifier.fillMaxWidth().padding(bottom = 14.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CATS.forEachIndexed { i, (id, label, icon) ->
