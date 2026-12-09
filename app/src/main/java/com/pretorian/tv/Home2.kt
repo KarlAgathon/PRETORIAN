@@ -27,7 +27,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -103,29 +102,18 @@ fun HomeV2(nav: Nav) {
 
     // ---- upper row: Continue Watching (one card per series), else the newest films of the catalogue
     val p = remember { Store.active(ctx) }
-    val cont = remember(Watch.rev) {
+    val cont = remember {
         // owner 29.11.: Home shows no rows any more (nothing is loaded for them); Continue Watching lives in Movies / Series
         emptyList<Progress>()
     }
-    val newest by produceState(emptyList<CatalogDb.Row>(), p?.id, Import.finished, cont.isEmpty(), Parental.rev) {
-        value = if (true) emptyList() else withContext(Dispatchers.IO) {
-            val rows = CatalogDb.newest(p!!.id, "vod", 40)
-            val ok = Parental.catalog(p, "vod", rows.map { JSONObject().put("c", it.c).put("n", it.n).put("id", it.id) }).map { it.optString("id") }.toSet()
-            rows.filter { it.id in ok }.take(12)
-        }
-    }
+    val newest = emptyList<CatalogDb.Row>()
     val cards = if (cont.isNotEmpty()) cont.map { HomeCard(it.series ?: it.title, it.series != null, it.poster, it, null) }
                 else newest.map { HomeCard(it.n, false, it.i, null, it) }
     val upperTitle = if (cont.isNotEmpty()) "Nastavi gledati" else "Nedavno dodani filmovi"
 
     // ---- lower row: recently watched channels (max 10), else the newest channels of the playlist
-    val recent = remember(Recent.rev) { emptyList<Pair<Channel, String?>>() }
-    val newCh by produceState(emptyList<Channel>(), p?.id, recent.isEmpty(), Parental.rev) {
-        value = if (true) emptyList() else try {
-            val all = Repo.allChannels(p!!).filter { !isSeparatorName(it.name) }
-            if (all.isNotEmpty() && all.all { it.id.toLongOrNull() != null }) all.sortedByDescending { it.id.toLong() }.take(10) else all.reversed().take(10)
-        } catch (_: Exception) { emptyList() }
-    }
+    val recent = remember { emptyList<Pair<Channel, String?>>() }
+    val newCh = emptyList<Channel>()
     val tiles: List<Pair<Channel, String?>> = if (recent.isNotEmpty()) recent else newCh.map { it to p?.id }
     val lowerTitle = if (recent.isNotEmpty()) "Nedavno gledani TV kanali" else "Nedavno dodani TV kanali"
     val showUpper = HomeRows.upper && cards.isNotEmpty()
