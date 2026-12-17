@@ -1,0 +1,56 @@
+name: Key backup (one-time, private draft)
+# Owner's request 17.12.2026: one encrypted backup of the signing key and secrets of this project.
+# Runs only on a push to the branch "key-backup". The archive is AES-256 encrypted with the owner's own
+# password (secret BACKUP_ZIP_PASSWORD) and attached to a DRAFT release, which only the owner can see.
+# No secret value is printed. Existing secrets are only read, never changed.
+on:
+  push:
+    branches: [key-backup]
+permissions:
+  contents: write
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pack encrypted backup
+        env:
+          KS: ${{ secrets.LEAD_KEYSTORE_B64 }}
+          PW: ${{ secrets.LEAD_KEY_PASSWORD }}
+          TMDB: ${{ secrets.TMDB_KEY }}
+          ZIPPW: ${{ secrets.BACKUP_ZIP_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ZIPPW:-}" ]; then echo "::error::Secret BACKUP_ZIP_PASSWORD is missing - add it first"; exit 1; fi
+          if [ -z "${KS:-}" ] || [ -z "${PW:-}" ]; then echo "::error::Signing secrets are missing"; exit 1; fi
+          umask 077
+          work=$(mktemp -d); dir="$work/PRETORIAN-key-backup"; mkdir "$dir"
+          printf '%s' "$KS" | base64 -d > "$dir/lead-release.keystore"
+          printf '%s' "$KS" > "$dir/lead-release.keystore.b64"
+          printf '%s\n' "$PW" > "$dir/key-password.txt"
+          printf '%s\n' "${TMDB:-}" > "$dir/tmdb-key.txt"
+          keytool -list -v -keystore "$dir/lead-release.keystore" -storepass "$PW" -alias lead 2>/dev/null \
+            | grep -E "Alias|Owner|Valid|SHA256|SHA1" > "$dir/certificate-info.txt" || true
+          cat > "$dir/README.txt" <<TXT
+          PRETORIAN - signing key backup (made $(date -u +%Y-%m-%d) from the GitHub secrets of ${{ github.repository }})
+
+          Files
+            lead-release.keystore        the signing keystore (alias "lead")
+            lead-release.keystore.b64    the same keystore as base64 text = value of the GitHub secret LEAD_KEYSTORE_B64
+            key-password.txt  keystore and key password = value of the GitHub secret LEAD_KEY_PASSWORD
+            tmdb-key.txt      TMDB API key = value of the GitHub secret TMDB_KEY
+            certificate-info.txt  certificate fingerprints (to check it is the right key)
+
+          Restore into GitHub (Settings > Secrets and variables > Actions):
+            LEAD_KEYSTORE_B64   = contents of lead-release.keystore.b64
+            LEAD_KEY_PASSWORD   = contents of key-password.txt
+          Keep this archive offline (USB stick + password manager). Without this key no update
+          of the installed app can ever be installed over it.
+          TXT
+          sed -i 's/^          //' "$dir/README.txt"
+          (cd "$work" && 7z a -tzip -mem=AES256 -p"$ZIPPW" "PRETORIAN-key-backup.zip" "PRETORIAN-key-backup" > /dev/null)
+          gh release create "key-backup-${{ github.run_number }}" "$work/PRETORIAN-key-backup.zip" --draft \
+            --target "${{ github.sha }}" --title "Key backup (private draft - delete after download)" \
+            --notes "Encrypted backup of the signing key. Password = your secret BACKUP_ZIP_PASSWORD. Download, then delete this draft." \
+            -R "${{ github.repository }}"
+          rm -rf "$work"
