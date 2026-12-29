@@ -89,3 +89,12 @@ class NewDawnBackupTest {
         assertTrue(Backup.beforeFile(ctx).exists())
     }
 }
+
+class EpgMatchTest {
+    @org.junit.Test fun scores() {
+        org.junit.Assert.assertEquals(100, EpgMatch.score("BA: N1 HD", "N1"))
+        org.junit.Assert.assertTrue(EpgMatch.score("DE | ZDF FHD", "ZDF") > 90)
+        org.junit.Assert.assertTrue(EpgMatch.score("Arena Sport 1", "Arena Sport 2") < 70)
+        org.junit.Assert.assertEquals(0, EpgMatch.score("", "ZDF"))
+    }
+}

@@ -483,7 +483,12 @@ private fun SettingsPage(nav: Nav, ses: SetSession, e: SetEntry) {
             when (e.id) {
                 "groups" -> GroupManager(nav)
                 "epg" -> { val epl = PlEdit.id?.let { id -> Store.playlists(ctx).firstOrNull { it.id == id } }
-                    SetPage(if (epl != null) trf("EPG · %s", epl.name) else tr("EPG izvori"), "OK: meni · desno: uključi/ugasi · ▲ ▼ redoslijed") { EpgSourcesBlock(epl) } }
+                    var missing by remember { mutableStateOf(false) }
+                    val mp = epl ?: Store.active(ctx)
+                    if (missing && mp != null) NdEpgMissing(mp) { missing = false }
+                    SetPage(if (epl != null) trf("EPG · %s", epl.name) else tr("EPG izvori"), "OK: meni · desno: uključi/ugasi · ▲ ▼ redoslijed") {
+                        if (Nd.on && mp != null) SetRow("Kanali bez EPG-a", tr("prijedlozi s % sličnosti · prihvati sve preko 90 %"), "›") { missing = true }
+                        EpgSourcesBlock(epl) } }
                 "device" -> DeviceV2()
                 "pin" -> PinV2()
                 "parental" -> ParentalV2()

@@ -3079,4 +3079,12 @@ Sistem › Statistika korištenja: gledanje, promet i VPN.|Система › С
 Na ovom kanalu nije pronađena utakmica|На этом канале матч не найден
 Pratim: %s|Слежу: %s
 Praćenje isključeno|Отслеживание выключено
+Kanali bez EPG-a|Каналы без телегида
+OK prihvati prijedlog · dugi OK izaberi sam|OK принимает предложение · долгое OK выбрать самому
+Tražim kanale i vodiče…|Ищу каналы и телегиды…
+Svi kanali imaju EPG.|У всех каналов есть телегид.
+Prihvati sve preko 90 %% (%s)|Принять все выше 90 %% (%s)
+Povezano kanala: %s|Связано каналов: %s
+nema prijedloga|нет предложения
+prijedlozi s % sličnosti · prihvati sve preko 90 %|предложения с % сходства · принять все выше 90 %
 """.trimIndent()
