@@ -2985,4 +2985,21 @@ Liste, reprodukcija, izgled, roditeljska kontrola i sistem.|Списки, вос
 OK pušta kanal ovdje|OK включает канал здесь
 OK · Preko cijelog ekrana|OK · Во весь экран
 Nema EPG-a za ovaj kanal|Нет телегида для этого канала
+Kanal stao|Канал остановился
+Isti kanal iz drugog izvora: %s|Тот же канал из другого источника: %s
+Prebacujem za %s s|Переключаю через %s с
+Druge opcije|Другие варианты
+Kanal ne radi · postoji drugi izvor: %s|Канал не работает · есть другой источник: %s
+Slika stala · spajam ponovo %s/4|Изображение остановилось · переподключение %s/4
+Zaštita od zamrzavanja|Защита от зависания
+Kad stane čekaj|При остановке ждать
+Ako ne ide|Если не помогает
+isti kanal iz drugog izvora · nikad više veza odjednom|тот же канал из другого источника · никогда несколько подключений сразу
+Najbolji kvalitet prvi|Сначала лучшее качество
+prvo izvor najboljeg kvaliteta koji je zadnji radio|сначала источник лучшего качества, который работал последним
+Pokaži šta se dešava|Показывать, что происходит
+mala oznaka gore desno dok se kanal ponovo spaja|маленькая метка справа вверху, пока канал переподключается
+Sam prebaci|Переключать самому
+Samo ponudi|Только предлагать
+Samo javi|Только сообщать
 """.trimIndent()

@@ -440,9 +440,19 @@ object NetInfo {
 object Recover {
     val on get() = Prefs.bool("recover_on", true)
     /** 0 automatic, 1 = 2 s, 2 = 3 s, 3 = 5 s */
-    val choice get() = Prefs.long("recover_wait2", 0).toInt().coerceIn(0, 3)
-    val waitMs get() = when (choice) { 1 -> 2000L; 2 -> 3000L; 3 -> 5000L; else -> NetProfile.autoWait }
-    val OPTIONS = listOf("Automatski", "2 s", "3 s", "5 s")
+    val choice get() = Prefs.long("recover_wait2", 0).toInt().coerceIn(0, 4)
+    /** 0 automatic, 1 = 2 s, 2 = 3 s, 3 = 5 s, 4 = 1 s (NEW DAWN; the stored numbers of older versions keep their meaning) */
+    val waitMs get() = when (choice) { 1 -> 2000L; 2 -> 3000L; 3 -> 5000L; 4 -> 1000L; else -> NetProfile.autoWait }
+    val OPTIONS = listOf("Automatski", "2 s", "3 s", "5 s", "1 s")
+    /** the list in the order shown (Automatski, 1, 2, 3, 5 s) mapped to the stored numbers */
+    val SHOWN = listOf(0, 4, 1, 2, 3)
+    /** when the channel still does not run: 0 switch by itself (after 3 s, with Odmah / Druge opcije / Ostani), 1 only offer, 2 only tell */
+    val ifFail get() = Prefs.long("recover_fail", 0).toInt().coerceIn(0, 2)
+    val FAIL_OPTIONS = listOf("Sam prebaci", "Samo ponudi", "Samo javi")
+    /** the best quality that last worked first */
+    val bestFirst get() = Prefs.bool("recover_best", true)
+    /** the small pill top right while reconnecting */
+    val showSteps get() = Prefs.bool("recover_steps", true)
 }
 
 /** Player buffer: automatic from the box and the internet, or chosen by hand. */

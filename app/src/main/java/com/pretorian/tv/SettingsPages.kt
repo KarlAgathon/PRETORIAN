@@ -196,9 +196,14 @@ internal fun PlayerV2(openSub: (String) -> Unit) {
             SetSwitch("Čišćenje baze", "stari program i obrisane liste se brišu sami · jednom sedmično se baza sabije", Tech.dbClean, new = true) { Prefs.put("tech_dbclean", it); rev++ }
             SetSwitch("Praćenje dugog rada", "memorija i procesor svake minute · Dijagnostika › Dugi rad · troši malo resursa", Tech.monitor, new = true) { Prefs.put("tech_monitor", it); rev++ }
             SetSection("Stream i bafer")
-            SetSwitch("Automatski oporavak", "zamrznut ili prekinut stream se tiho ponovo spoji", Recover.on) { Prefs.put("recover_on", it); rev++ }
-            if (Recover.on) SetDrop("Reaguj nakon", if (Recover.choice == 0) tr("Automatski") + ": " + (NetProfile.autoWait / 1000) + " s · " + NetProfile.why() else "bez slike, vremena ili podataka",
-                Recover.OPTIONS, Recover.choice, new = true) { Prefs.put("recover_wait2", it.toLong()); rev++ }
+            SetSwitch(if (Nd.on) "Zaštita od zamrzavanja" else "Automatski oporavak", "zamrznut ili prekinut stream se tiho ponovo spoji", Recover.on) { Prefs.put("recover_on", it); rev++ }
+            if (Recover.on) SetDrop(if (Nd.on) "Kad stane čekaj" else "Reaguj nakon", if (Recover.choice == 0) tr("Automatski") + ": " + (NetProfile.autoWait / 1000) + " s · " + NetProfile.why() else "bez slike, vremena ili podataka",
+                Recover.SHOWN.map { Recover.OPTIONS[it] }, Recover.SHOWN.indexOf(Recover.choice).coerceAtLeast(0), new = true) { Prefs.put("recover_wait2", Recover.SHOWN[it].toLong()); rev++ }
+            if (Recover.on && Nd.on) {
+                SetDrop("Ako ne ide", "isti kanal iz drugog izvora · nikad više veza odjednom", Recover.FAIL_OPTIONS, Recover.ifFail, new = true) { Prefs.put("recover_fail", it.toLong()); rev++ }
+                SetSwitch("Najbolji kvalitet prvi", "prvo izvor najboljeg kvaliteta koji je zadnji radio", Recover.bestFirst, new = true) { Prefs.put("recover_best", it); rev++ }
+                SetSwitch("Pokaži šta se dešava", "mala oznaka gore desno dok se kanal ponovo spaja", Recover.showSteps, new = true) { Prefs.put("recover_steps", it); rev++ }
+            }
             SetDrop("Bafer (video unaprijed)", if (Buffer.choice == 0) tr("Automatski") + ": " + NetProfile.autoBuffer + " MB · " + NetProfile.why() else "veći = manje zastoja, više memorije",  // i18n-ignore
                 Buffer.OPTIONS, Buffer.choice, new = true, note = tr("Vrijedi od sljedećeg pokretanja kanala ili filma.")) { Prefs.put("buffer_mb", it.toLong()); rev++ }
             SetSection("Kontrole")

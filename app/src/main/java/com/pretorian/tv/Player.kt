@@ -300,7 +300,9 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     val backupTried = remember { HashSet<String>() }             // links already tried as backup for this channel
     var shiftFrom by remember { mutableLongStateOf(0L) }          // live: ◀◀ in the archive, 0 = live
     var gaveUp by remember { mutableStateOf(false) }              // 4 quiet tries did not bring the picture back
-    var frozenMsg by remember { mutableStateOf(false) }           // no backup either: say so and keep trying every 20 s
+    var frozenMsg by remember { mutableStateOf(false) }
+    /** NEW DAWN anti-freeze: the same channel from another source, offered in a card top right */
+    var ndOffer by remember { mutableStateOf<NdOffer?>(null) }           // no backup either: say so and keep trying every 20 s
     var digits by remember { mutableStateOf("") }              // channel number typed on the remote
     var digitTick by remember { mutableIntStateOf(0) }
     var prevIndex by remember { mutableIntStateOf(-1) }
@@ -489,7 +491,12 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 // a match: first another of your channels that shows the same match, then the same channel from elsewhere
                 val alt = (if (MatchWatch.on(cur.url)) MatchWatch.next(tried) else null) ?: if (!Tech.backup) null else try { StreamBackup.find(ctx, cur.channel, tried) } catch (_: Exception) { null }
                 if (!mediaRequest.current(request) || index != selectedIndex || items.getOrNull(index) != cur) return@launch
-                if (alt != null) {
+                if (alt != null && Nd.on && !MatchWatch.on(cur.url)) {
+                    // NEW DAWN (approved): a card top right — switch after 3 s (or only offer / only tell, by the setting)
+                    backupTried += alt.url
+                    if (Recover.ifFail == 2) { Toast.makeText(ctx, trf("Kanal ne radi · postoji drugi izvor: %s", alt.name), Toast.LENGTH_LONG).show(); fail() }
+                    else ndOffer = NdOffer(cur, alt, Recover.ifFail == 0)
+                } else if (alt != null) {
                     backupTried += alt.url
                     Toast.makeText(ctx, trf("Kanal ne radi · prebacujem na rezervni: %s", alt.name), Toast.LENGTH_LONG).show()
                     items = items.toMutableList().also { l -> l[index] = cur.copy(url = alt.url, channel = alt) }
@@ -983,8 +990,26 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 } else T(trf("Nema kanala %s", digits), 16.sp, C.Soft)
             }
         }
+        // NEW DAWN: a quiet pill top right while the same channel reconnects (the last picture stays on screen)
+        if (Nd.on && s.live && Recover.on && Recover.showSteps && reconnect >= 1 && error == null && ndOffer == null) {
+            Row(Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 36.dp).ndPanel(20.dp).padding(horizontal = 14.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Nd.Yellow))
+                T(trf("Slika stala · spajam ponovo %s/4", reconnect.coerceAtMost(4)), 14.sp, Nd.Text)
+            }
+        }
+        ndOffer?.let { o ->
+            fun go() {
+                ndOffer = null
+                if (items.getOrNull(index) != o.cur) return
+                items = items.toMutableList().also { l -> l[index] = o.cur.copy(url = o.alt.url, channel = o.alt) }
+                reconnect = 0; gaveUp = false; frozenMsg = false
+                loadMedia(items[index], null, 0L)
+            }
+            NdSwitchCard(o, onNow = { go() }, onMore = { ndOffer = null; lv = LiveUi.OPTIONS }, onStay = { ndOffer = null; frozenMsg = true })
+        }
         // live stream dropped: trying again by itself
-        if (Recover.on && reconnect >= 3 && error == null) {
+        if (!Nd.on && Recover.on && reconnect >= 3 && error == null) {
             Row(Modifier.align(Alignment.TopEnd).padding(24.dp).clip(Pill).background(Color(0xCC0E101A)).padding(horizontal = 14.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFFFFC53D)))

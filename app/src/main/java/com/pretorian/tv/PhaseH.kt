@@ -209,7 +209,7 @@ object PlayOpts {
     val subBehaviour get() = if (!Prefs.autoSubs) 2 else Prefs.long("sub_behav", 0).toInt().coerceIn(0, 1)
     fun setSubBehaviour(v: Int) { Prefs.autoSubs = v != 2; Prefs.put("sub_behav", if (v == 1) 1L else 0L) }
     /** only playback keys; playlists, EPG, favourites and history are not touched */
-    private val KEYS = listOf("conn_timeout", "sub_behav", "auto_subs", "audio_passthrough", "buffer_mb", "recover_on", "recover_wait2", "sub_size", "sub_font", "sub_style", "skip_s", "tech_decoder", "afr_on", "ext_player")
+    private val KEYS = listOf("conn_timeout", "sub_behav", "auto_subs", "audio_passthrough", "buffer_mb", "recover_on", "recover_wait2", "recover_fail", "recover_best", "recover_steps", "sub_size", "sub_font", "sub_style", "skip_s", "tech_decoder", "afr_on", "ext_player")
     fun reset() { KEYS.forEach { Prefs.remove(it) }; DiagEvents.add("app", "playback settings reset") }  // i18n-ignore
 }
 

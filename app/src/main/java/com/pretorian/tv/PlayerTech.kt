@@ -172,6 +172,9 @@ object MatchWatch {
     fun next(tried: Set<String>): Channel? = alts.firstOrNull { it.url !in tried }
 }
 
+/** 4K > FHD > HD > SD > nothing, from the channel's name */
+fun qualityRank(name: String): Int = when (qualityTag(name)) { "4K", "UHD" -> 4; "FHD" -> 3; "HD" -> 2; "SD" -> 1; else -> 0 }  // i18n-ignore
+
 object StreamBackup {
     private val prefix = Regex("^[\\p{L}]{2,4}\\s*[|:]\\s*")
     private val noise = Regex("\\b(fhd|uhd|hd|sd|4k|hevc|h265|h\\.265|vip|raw|backup|bkp|alt|50fps|60fps|hq|lq)\\b")
@@ -186,8 +189,12 @@ object StreamBackup {
         val ordered = pls.sortedBy { if (it.id == ch.pid) 0 else 1 }
         for (p in ordered) {
             val all = try { Repo.allChannels(p) } catch (e: Exception) { continue }
-            val hit = all.firstOrNull { it.url !in tried && it.url != ch.url && epg != null && it.epg?.lowercase() == epg && key(it.name) == k }
-                ?: all.firstOrNull { it.url !in tried && it.url != ch.url && k.length >= 3 && key(it.name) == k }
+            val same = all.filter { it.url !in tried && it.url != ch.url && key(it.name) == k && (k.length >= 3 || (epg != null && it.epg?.lowercase() == epg)) }
+            // NEW DAWN (Zaštita od zamrzavanja › Najbolji kvalitet prvi): a source that last worked first, then the best quality;
+            // only the order changes — still one source at a time, nothing is probed in parallel
+            val hit = if (Recover.bestFirst) same.sortedWith(compareBy({ if (ChannelHealth.of(it.url) == true) 0 else if (ChannelHealth.of(it.url) == false) 2 else 1 },
+                    { -qualityRank(it.name) }, { if (epg != null && it.epg?.lowercase() == epg) 0 else 1 })).firstOrNull()
+                else same.firstOrNull { epg != null && it.epg?.lowercase() == epg } ?: same.firstOrNull { k.length >= 3 }
             if (hit != null) return@withContext hit
         }
         null
