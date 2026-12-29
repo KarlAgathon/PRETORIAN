@@ -434,7 +434,7 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
             if (epItems.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 T(when (eps) { is Load.Loading -> "Učitavam epizode…"; is Load.Err -> "Epizode se nisu učitale"; else -> "Nema epizoda" }, 15.sp, C.Soft)
             } else key(cur) {
-                Rotor(epItems, jumpId, focusRequester = jumpFr, rowsWidth = .40f, autoFocus = true,
+                Rotor(epItems, jumpId, focusRequester = jumpFr, rowsWidth = .40f, autoFocus = true, modifier = NdDetailPad,
                     title = listOfNotNull(title, trf("Sezona %s", cur)).joinToString(" / "),
                     onSelect = { a -> lastFocusNum = a.id.removePrefix("e:").toIntOrNull() ?: -1 },
                     onActivate = { a -> rows.firstOrNull { "e:${it.num}" == a.id }?.e?.let { playEp(it) } },
