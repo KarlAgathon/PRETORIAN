@@ -3147,4 +3147,25 @@ Briši samo: nakon izvoza izvještaja|Очищать само: после экс
 Najnovije|Новейшее
 Adresa servera|Адрес сервера
 Nova lozinka|Новый пароль
+Sve odjednom|Всё сразу
+Sakrij sve grupe|Скрыть все группы
+Prikaži sve grupe|Показать все группы
+Sve grupe su vidljive|Все группы видны
+Označi grupe koje želiš gledati; sve ostale se sakriju odjednom.|Отметь группы, которые хочешь смотреть; все остальные скроются сразу.
+Sakrije sve grupe odjednom (pita prije). Poslije otkriješ samo one koje želiš.|Скрывает все группы сразу (спрашивает заранее). Потом показываешь только нужные.
+Vrati na vidljivo sve grupe koje su bile sakrivene.|Снова показывает все скрытые группы.
+Sakrij sve kanale|Скрыть все каналы
+Prikaži sve kanale|Показать все каналы
+Svi kanali su vidljivi|Все каналы видны
+Sakrije sve kanale ove grupe odjednom (pita prije).|Скрывает все каналы этой группы сразу (спрашивает заранее).
+Vrati na vidljivo sve kanale ove grupe.|Снова показывает все каналы этой группы.
+Ukloni iz favorita|Убрать из избранного
+Dodaj u favorite|Добавить в избранное
+Izaberi samo grupe koje gledaš|Выбери только группы, которые смотришь
+OK označi grupu. Redoslijed kojim biraš je redoslijed na vrhu liste. Sve ostale grupe se sakriju, a možeš ih kasnije vratiti sa Prikaži sve grupe.|OK отмечает группу. Порядок выбора — это порядок в начале списка. Все остальные группы скроются; позже их можно вернуть через «Показать все группы».
+izabrano|выбрано
+biće sakriveno|будет скрыто
+Novi redoslijed|Новый порядок
+Izvori programa|Источники программы
+Dodavanje i osvježavanje|Добавление и обновление
 """.trimIndent()

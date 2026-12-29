@@ -101,8 +101,9 @@ fun SetPage(title: String, sub: String? = null, content: @Composable () -> Unit)
 // NEW DAWN (approved pictures 29.12.): small grey section names above groups of rows, like "TITLOVI", "ZVUK I GLEDANJE"
 @Composable
 fun SetSection(t: String) {
-    if (Nd.on) T(tr(t).uppercase(), 12.sp, Nd.Dim, FontWeight.SemiBold, maxLines = 1,
-        modifier = Modifier.padding(start = 14.dp, top = 12.dp, bottom = 2.dp))
+    // owner 30.12.: section names are real white headings (Zaključavanje, Vrijeme…), not small grey capitals
+    if (Nd.on) T(tr(t).lowercase().replaceFirstChar { it.uppercase() }, 18.sp, Color.White, FontWeight.Bold, maxLines = 1,
+        modifier = Modifier.padding(start = 14.dp, top = 14.dp, bottom = 4.dp))
 }
 
 /** owner 30.11.: every settings row has an icon and a short explanation on the right (rows without their own line get one here) */

@@ -308,25 +308,49 @@ object NdBellPanel {
 @Composable
 fun QuickGroupPick(groups: List<Pair<String, String>>, onDismiss: () -> Unit, onDone: (List<String>) -> Unit) {
     val picked = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateListOf<String>() }
-    RotorSheet(onDismiss) {
-        Column(Modifier.fillMaxSize().padding(start = 58.dp, end = 58.dp, top = 40.dp, bottom = 24.dp)) {
-            T("Brzi izbor grupa", 30.sp, Nd.Text, FontWeight.SemiBold)
-            T("OK označi grupe redom kojim ih želiš na vrhu · ostale će biti sakrivene", 15.sp, Nd.Dim)
-            Spacer(Modifier.height(14.dp))
+    // owner 30.12.: the list on the left with icons, on the right what will happen and the chosen order with numbers
+    RotorSheet(onDismiss, bg = R.drawable.nd_bg_set_cards) {
+        Row(Modifier.fillMaxSize()) {
             val fr = androidx.compose.runtime.remember { FocusRequester() }
-            androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f).fillMaxWidth(.6f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                item {
-                    NdRow(trf("Gotovo · %s izabrano", picked.size), R.drawable.lc_check, focusRequester = fr, dim = picked.isEmpty()) {
-                        if (picked.isNotEmpty()) onDone(picked.toList()) }
+            Column(Modifier.fillMaxWidth(.46f).fillMaxHeight()) {
+                T(tr("Brzi izbor grupa"), 24.sp, Nd.Text, FontWeight.Bold)
+                Spacer(Modifier.height(10.dp))
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    item {
+                        NdRow(trf("Gotovo · %s izabrano", picked.size), R.drawable.lc_circle_check, focusRequester = fr, dim = picked.isEmpty()) {
+                            if (picked.isNotEmpty()) onDone(picked.toList()) }
+                    }
+                    items(groups.size) { i ->
+                        val (id, name) = groups[i]
+                        val n = picked.indexOf(id)
+                        NdRow(name, R.drawable.lc_folder, trailing = {
+                            if (n >= 0) Box(Modifier.size(28.dp).clip(CircleShape).background(Color(0xFF34B27B)), contentAlignment = Alignment.Center) {
+                                T((n + 1).toString(), 14.sp, Color.White, FontWeight.Bold) }
+                            else Box(Modifier.size(24.dp).border(1.5.dp, Nd.Dim, CircleShape))
+                        }) { if (n >= 0) picked.remove(id) else picked.add(id) }
+                    }
                 }
-                items(groups.size) { i ->
-                    val (id, name) = groups[i]
-                    val n = picked.indexOf(id)
-                    NdRow(name, trailing = {
-                        if (n >= 0) Box(Modifier.size(26.dp).clip(CircleShape).background(Nd.Text), contentAlignment = Alignment.Center) {
-                            T((n + 1).toString(), 13.sp, Nd.Ink, FontWeight.SemiBold) }
-                        else Box(Modifier.size(22.dp).border(1.5.dp, Nd.Dim, CircleShape))
-                    }) { if (n >= 0) picked.remove(id) else picked.add(id) }
+            }
+            Spacer(Modifier.width(36.dp))
+            Column(Modifier.weight(1f).fillMaxHeight().padding(top = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(72.dp).clip(Rnd(16.dp)).background(Color(0x26FFFFFF)), contentAlignment = Alignment.Center) { Ico(R.drawable.lc_check, 40.dp, Color.White) }
+                T(tr("Izaberi samo grupe koje gledaš"), 28.sp, Color.White, FontWeight.Bold, maxLines = 2)
+                T(tr("OK označi grupu. Redoslijed kojim biraš je redoslijed na vrhu liste. Sve ostale grupe se sakriju, a možeš ih kasnije vratiti sa Prikaži sve grupe."), 17.sp, Color(0xFFDDE1E6), maxLines = 5)
+                androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    listOf(picked.size.toString() to tr("izabrano"), (groups.size - picked.size).coerceAtLeast(0).toString() to tr("biće sakriveno")).forEach { (v, l) ->
+                        Column(Modifier.clip(Rnd(14.dp)).background(Color(0x47000000)).border(1.dp, Color.White.copy(alpha = .12f), Rnd(14.dp)).padding(horizontal = 18.dp, vertical = 10.dp)) {
+                            T(v, 28.sp, Color.White, FontWeight.Bold); T(l, 14.sp, Color(0xFFCFD5DE)) }
+                    }
+                }
+                if (picked.isNotEmpty()) {
+                    T(tr("Novi redoslijed"), 17.sp, Color.White, FontWeight.Bold)
+                    picked.take(6).forEachIndexed { i, id ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(24.dp).clip(CircleShape).background(Color(0xFF34B27B)), contentAlignment = Alignment.Center) { T((i + 1).toString(), 12.sp, Color.White, FontWeight.Bold) }
+                            Spacer(Modifier.width(10.dp)); NdCutText(groups.firstOrNull { it.first == id }?.second ?: id, 16f, Color.White, modifier = Modifier.weight(1f))
+                        }
+                    }
+                    if (picked.size > 6) T("+" + (picked.size - 6), 15.sp, Nd.Dim)  // i18n-ignore
                 }
             }
             LaunchedEffect(Unit) { fr.tryFocus() }

@@ -779,3 +779,7 @@ Atmos
 posterRow
 stream_clear2
 tog
+a:quick
+a:hide
+a:show
+one

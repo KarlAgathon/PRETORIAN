@@ -601,6 +601,7 @@ fun ResetSection(name: String, keys: List<String>, onDone: () -> Unit) {
 private fun NdEpgRows(pl: Playlist?, pls: List<Playlist>, list: List<EpgSources.Src>, updating: Boolean, setUpdating: (Boolean) -> Unit,
                       onAdd: () -> Unit, onMenu: (EpgSources.Src) -> Unit) {
     val scope = rememberCoroutineScope()
+    SetSection("Izvori programa")
     (if (pl != null) listOf(pl) else pls).filter { it.type == SourceType.XTREAM }.forEach { p ->
         SetSwitch(trf("%s · od providera", p.name), "ugrađeni program providera", EpgSources.providerOn(p.id)) {
             EpgSources.setProvider(p.id, it); Repo.clear() }
@@ -615,6 +616,7 @@ private fun NdEpgRows(pl: Playlist?, pls: List<Playlist>, list: List<EpgSources.
             valueColor = if (s.error != null) C.Danger else null,
             onLong = { EpgSources.update(s.copy(on = !s.on)); Repo.clear() }) { onMenu(s) }
     }
+    SetSection("Dodavanje i osvježavanje")
     SetRow("Dodaj EPG", "XMLTV link (.xml ili .xml.gz) ili fajl. Redoslijed: zadani EPG, pa ostali uključeni, pa providerov.", "", "›") { onAdd() }
     if (list.isNotEmpty()) SetRow("Osvježi sve EPG-ove", null, if (updating) tr("Osvježavam…") else "", "↺") {
         if (!updating) { setUpdating(true); scope.launch { list.forEach { try { EpgSources.refresh(it) } catch (_: Exception) {} }; Repo.clear(); setUpdating(false) } }

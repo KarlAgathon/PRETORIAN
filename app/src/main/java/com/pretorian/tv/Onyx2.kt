@@ -369,13 +369,24 @@ fun BulkEditor(nav: Nav) {
             1 -> {
                 if (st is Load.Loading && groups.isEmpty()) Loading("")
                 else if (groups.isEmpty()) Message("Nema grupa", "")
-                else Rotor(gRearr.apply(groups.map { g -> val h = ovr.hiddenNow(kind, g); RotorItem("g:" + g.id, g.name, stIcon(h, ovr.isLocked(kind, g.id), R.drawable.lc_folder), chevron = kind == "live") }),
-                    gRearr.id ?: BulkMem.g?.let { "g:$it" }, onSelect = { BulkMem.g = it.id.removePrefix("g:") }, modifier = gRearr.keys(),
+                else Rotor((if (Nd.on && gRearr.id == null) listOf(RotorItem("h:all", tr("Sve odjednom")),
+                        RotorItem("a:quick", tr("Brzi izbor grupa"), R.drawable.lc_check, chevron = true),
+                        RotorItem("a:hide", tr("Sakrij sve grupe"), R.drawable.lc_eye_off), RotorItem("a:show", tr("Prikaži sve grupe"), R.drawable.lc_eye),
+                        RotorItem("h:list", trf("Grupe · %s", groups.size))) else emptyList()) +
+                    gRearr.apply(groups.map { g -> val h = ovr.hiddenNow(kind, g); RotorItem("g:" + g.id, g.name, stIcon(h, ovr.isLocked(kind, g.id), R.drawable.lc_folder), chevron = kind == "live") }),
+                    gRearr.id ?: (BulkMem.g ?: groups.firstOrNull()?.id)?.let { "g:$it" }, onSelect = { if (it.id.startsWith("g:")) BulkMem.g = it.id.removePrefix("g:") }, modifier = gRearr.keys(),
                     title = trf("Grupe · %s", groups.size), rowsWidth = .44f, focusRequester = rf,
-                    onActivate = { ri -> val g = groups.firstOrNull { "g:" + it.id == ri.id } ?: return@Rotor
+                    onActivate = { ri ->
+                        when (ri.id) { "a:quick" -> { quick = true; return@Rotor }; "a:hide" -> { askAll = "g"; return@Rotor }
+                            "a:show" -> { ovr.setHidden(kind, gIds, false); done(); Nd.say(tr("Sve grupe su vidljive")); return@Rotor } }
+                        val g = groups.firstOrNull { "g:" + it.id == ri.id } ?: return@Rotor
                         if (kind == "live") { cur = g; BulkMem.c = null; level = 2 } else menuG = g },
                     onLong = { ri -> groups.firstOrNull { "g:" + it.id == ri.id }?.let { menuG = it } },
                     onLeft = { level = 0; true }) { ri ->
+                    if (ri.id.startsWith("a:")) RotorInfo(ri.icon, ri.label, tr(when (ri.id) {
+                        "a:quick" -> "Označi grupe koje želiš gledati; sve ostale se sakriju odjednom."
+                        "a:hide" -> "Sakrije sve grupe odjednom (pita prije). Poslije otkriješ samo one koje želiš."
+                        else -> "Vrati na vidljivo sve grupe koje su bile sakrivene." }), tr("OK"))
                     val i = groups.indexOfFirst { "g:" + it.id == ri.id }; val g = groups.getOrNull(i)
                     if (g != null) { val h = ovr.hiddenNow(kind, g); val lk = ovr.isLocked(kind, g.id)
                         RotorInfo(stIcon(h, lk, R.drawable.lc_folder), g.name, trf("Mjesto %s od %s", i + 1, groups.size),
@@ -387,12 +398,20 @@ fun BulkEditor(nav: Nav) {
                 if (g == null) LaunchedEffect(Unit) { level = 1 }
                 else if (chSt is Load.Loading && chans.isEmpty()) Loading("")
                 else if (chans.isEmpty()) Message("Nema kanala", "")
-                else Rotor(cRearr.apply(chans.map { c -> RotorItem("c:" + c.url, ovr.chName(c), stIcon(ovr.isChHidden(c), ovr.isChLocked(c), R.drawable.lc_tv)) }),
-                    cRearr.id ?: BulkMem.c?.let { "c:$it" }, onSelect = { BulkMem.c = it.id.removePrefix("c:") }, modifier = cRearr.keys(),
+                else Rotor((if (Nd.on && cRearr.id == null) listOf(RotorItem("h:all", tr("Sve odjednom")),
+                        RotorItem("a:hide", tr("Sakrij sve kanale"), R.drawable.lc_eye_off), RotorItem("a:show", tr("Prikaži sve kanale"), R.drawable.lc_eye),
+                        RotorItem("h:list", trf("Kanali · %s", chans.size))) else emptyList()) +
+                    cRearr.apply(chans.map { c -> RotorItem("c:" + c.url, ovr.chName(c), stIcon(ovr.isChHidden(c), ovr.isChLocked(c), R.drawable.lc_tv),
+                        value = if (Nd.on && Store.isFavorite(ctx, p.id, c)) "★" else null) }),  // i18n-ignore
+                    cRearr.id ?: (BulkMem.c ?: chans.firstOrNull()?.url)?.let { "c:$it" }, onSelect = { if (it.id.startsWith("c:")) BulkMem.c = it.id.removePrefix("c:") }, modifier = cRearr.keys(),
                     title = trf("Kanali · %s", g.name), rowsWidth = .44f, focusRequester = rf,
-                    onActivate = { ri -> chans.firstOrNull { "c:" + it.url == ri.id }?.let { menuC = it } },
+                    onActivate = { ri ->
+                        when (ri.id) { "a:hide" -> askAll = "c"
+                            "a:show" -> { chans.forEach { if (ovr.isChHidden(it)) ovr.toggleChHidden(it) }; done(); Nd.say(tr("Svi kanali su vidljivi")) }
+                            else -> chans.firstOrNull { "c:" + it.url == ri.id }?.let { menuC = it } } },
                     onLong = { ri -> chans.firstOrNull { "c:" + it.url == ri.id }?.let { menuC = it } },
                     onLeft = { level = 1; cur = null; true }) { ri ->
+                    if (ri.id.startsWith("a:")) RotorInfo(ri.icon, ri.label, tr(if (ri.id == "a:hide") "Sakrije sve kanale ove grupe odjednom (pita prije)." else "Vrati na vidljivo sve kanale ove grupe."), tr("OK"))
                     val i = chans.indexOfFirst { "c:" + it.url == ri.id }; val c = chans.getOrNull(i)
                     if (c != null) { val h = ovr.isChHidden(c); val lk = ovr.isChLocked(c)
                         RotorInfo(stIcon(h, lk, R.drawable.lc_tv), ovr.chName(c), trf("Mjesto %s od %s", i + 1, chans.size), tr("OK · Opcije")) { ChosenList(states(h, lk, false)) } }
@@ -412,7 +431,18 @@ fun BulkEditor(nav: Nav) {
             moveDlg = null; done(); refocus = id
         }, onCancel = { moveDlg = null; refocus = id })
     }
-    menuG?.let { g ->
+    if (Nd.on) menuG?.let { g ->
+        val hidden = ovr.hiddenNow(kind, g); val lk = ovr.isLocked(kind, g.id)
+        NdActionMenu(g.name, listOfNotNull(
+            NdAction(R.drawable.lc_grip_vertical, tr("Pomjeri")) { startMove("g", g.id) },
+            NdAction(R.drawable.lc_chevrons_up, tr("Na vrh")) { place("g", g.id, true) },
+            NdAction(R.drawable.lc_chevrons_down, tr("Na dno")) { place("g", g.id, false) },
+            NdAction(if (hidden) R.drawable.lc_eye else R.drawable.lc_eye_off, tr(if (hidden) "Prikaži" else "Sakrij")) { ovr.setHidden(kind, listOf(g.id), !hidden); done(); refocus = g.id },
+            NdAction(if (lk) R.drawable.lc_lock_open else R.drawable.lc_lock, tr(if (lk) "Otključaj" else "Zaključaj PIN-om")) { locked { ovr.toggleLocked(kind, g.id); done(); refocus = g.id } },
+            NdAction(R.drawable.lc_pencil, tr("Preimenuj")) { renameG = g },
+            if (g.id.startsWith("my_")) NdAction(R.drawable.lc_trash_2, tr("Obriši grupu")) { ovr.deleteGroup(g.id); if (cur?.id == g.id) cur = null; done() } else null,
+        ), focus = 0) { menuG = null; refocus = g.id }
+    } else menuG?.let { g ->
         val hidden = ovr.hiddenNow(kind, g); val lk = ovr.isLocked(kind, g.id)
         Popup(g.name, { menuG = null; refocus = g.id }) {
             OptionRow("Pomjeri", R.drawable.lc_grip_vertical) { menuG = null; startMove("g", g.id) }
@@ -427,7 +457,20 @@ fun BulkEditor(nav: Nav) {
             if (g.id.startsWith("my_")) OptionRow("Obriši grupu", R.drawable.lc_trash_2, color = C.Danger) { ovr.deleteGroup(g.id); menuG = null; if (cur?.id == g.id) cur = null; done() }
         }
     }
-    menuC?.let { c ->
+    if (Nd.on) menuC?.let { c ->
+        val hidden = ovr.isChHidden(c); val lk = ovr.isChLocked(c); val fav = Store.isFavorite(ctx, p.id, c)
+        // owner 30.12.: favourites first, then moving, then hiding/locking, then name and group; "all at once" is in the list itself
+        NdActionMenu(ovr.chName(c), listOf(
+            NdAction(R.drawable.lc_star, tr(if (fav) "Ukloni iz favorita" else "Dodaj u favorite")) { Store.toggleFavorite(ctx, p.id, c); done(); refocus = c.url },
+            NdAction(R.drawable.lc_grip_vertical, tr("Pomjeri")) { startMove("c", c.url) },
+            NdAction(R.drawable.lc_chevrons_up, tr("Na vrh")) { place("c", c.url, true) },
+            NdAction(R.drawable.lc_chevrons_down, tr("Na dno")) { place("c", c.url, false) },
+            NdAction(if (hidden) R.drawable.lc_eye else R.drawable.lc_eye_off, tr(if (hidden) "Prikaži" else "Sakrij")) { ovr.toggleChHidden(c); done(); refocus = c.url },
+            NdAction(if (lk) R.drawable.lc_lock_open else R.drawable.lc_lock, tr(if (lk) "Otključaj" else "Zaključaj PIN-om")) { locked { ovr.toggleChLocked(c); done(); refocus = c.url } },
+            NdAction(R.drawable.lc_pencil, tr("Preimenuj")) { renameC = c },
+            NdAction(R.drawable.lc_layers, tr("Premjesti u grupu")) { moveTo = c },
+        ), focus = 0) { menuC = null; refocus = c.url }
+    } else menuC?.let { c ->
         val hidden = ovr.isChHidden(c); val lk = ovr.isChLocked(c)
         Popup(ovr.chName(c), { menuC = null; refocus = c.url }) {
             OptionRow("Pomjeri", R.drawable.lc_grip_vertical) { menuC = null; startMove("c", c.url) }

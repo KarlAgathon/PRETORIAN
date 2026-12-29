@@ -627,7 +627,7 @@ fun RotaryFrame(modifier: Modifier = Modifier, title: String? = null, widthFract
         BoxWithConstraints(modifier.fillMaxSize()) {
             val W = maxWidth; val H = maxHeight
             val wf = if (info) .46f else widthFraction
-            title?.let { T(it.uppercase(), 13.sp, Nd.Dim, modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp)) }
+            // owner 30.12.: no faint corner title in NEW DAWN (the header already names the page)
             Box(Modifier.width(W * wf).fillMaxSize()) {
                 content(androidx.compose.foundation.layout.PaddingValues(top = H * .02f, bottom = H * .25f))
             }
