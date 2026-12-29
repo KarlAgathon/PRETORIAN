@@ -455,7 +455,10 @@ private fun NdRotorList(
         val listX = if (mirror) W - listW else 0.dp
         val gap = W * .07f   // owner: a clear gap between the list and the right column
         val sideX = if (mirror) 0.dp else listW + gap
-        androidx.compose.foundation.lazy.LazyColumn(Modifier.offset(listX, 0.dp).width(listW).fillMaxSize().padding(top = H * .02f), state = list,
+        // owner 29.12.: a list shorter than the screen stands in the middle between the top and the bottom edge
+        val total = rowH * items.size
+        val topPad = if (total < H * .96f) (H - total) / 2 else H * .02f
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.offset(listX, 0.dp).width(listW).fillMaxSize().padding(top = topPad), state = list,
             userScrollEnabled = false) {
             items(items.size, key = { items[it].id }) { i ->
                 val it = items[i]; val on = i == index

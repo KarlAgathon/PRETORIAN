@@ -180,7 +180,8 @@ fun OnyxMovieDetail(v: Vod, nav: Nav) {
                 if (ndAdv) main + all.filter { it.id in setOf("over", MI_AUDIO, MI_PLAYBACK, MI_PICTURE) } else main
             }
         }
-        Rotor(actions, DetailMem.movie, onSelect = { DetailMem.movie = it.id }, focusRequester = playFr, rowsWidth = .27f,
+        // owner 29.12.: in NEW DAWN the actions stand away from the TV's edge and in the middle from top to bottom
+        Rotor(actions, DetailMem.movie, onSelect = { DetailMem.movie = it.id }, focusRequester = playFr, rowsWidth = .27f, modifier = NdDetailPad,
             title = listOfNotNull(tr("Filmovi"), vodCrumb(false) ?: VodMemory.catOf[v.id]).joinToString(" / "),
             onActivate = { a ->
                 when (a.id) {
@@ -398,7 +399,7 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
         var inEps by remember { mutableStateOf(jump != null && jump.first == cur) }
         androidx.activity.compose.BackHandler(enabled = inEps) { inEps = false; scope2.launch { delay(60); playFr.tryFocus() } }
         if (!inEps) {
-            Rotor(left, DetailMem.seriesLeft ?: "s:$cur", focusRequester = playFr, rowsWidth = .36f, autoFocus = false,
+            Rotor(left, DetailMem.seriesLeft ?: "s:$cur", focusRequester = playFr, rowsWidth = .36f, autoFocus = false, modifier = NdDetailPad,
                 title = listOfNotNull(tr("Serije"), title).joinToString(" / "),
                 onSelect = { a -> DetailMem.seriesLeft = a.id; a.id.removePrefix("s:").toIntOrNull()?.takeIf { a.id.startsWith("s:") }?.let { n -> if (all.any { it.season == n }) { season = n; SeriesJump.id = "" } } },
                 onActivate = { a ->
@@ -722,3 +723,7 @@ private val GENERIC_EP = Regex("^\\s*(episode|epizoda|ep\\.?|folge|e)\\s*\\d+\\s
 
 /** NEW DAWN details: the "› Napredno" row that folds the less used actions in and out */
 internal const val ND_ADV = "nd_adv"
+
+/** NEW DAWN details: margin from the TV's edges (owner 29.12.: not pushed into the corner) */
+internal val NdDetailPad: androidx.compose.ui.Modifier get() =
+    if (Nd.on) androidx.compose.ui.Modifier.padding(start = 64.dp, end = 56.dp, top = 48.dp, bottom = 48.dp) else androidx.compose.ui.Modifier
