@@ -160,7 +160,8 @@ fun LiveActionBar(fav: Boolean, catchupOk: Boolean, frs: Map<String, FocusReques
     // ROTARY 2027 (owner 29.11., reference CH_OPT): the live actions are the horizontal rotor at the bottom, Pause in the middle first
     // NEW DAWN: Od početka only with archive (unsupported buttons are hidden), "Uživo" while behind live
     val lead = if (!Nd.on) emptyList() else listOfNotNull(
-        if (behind) RotorItem("live", tr("Uživo"), R.drawable.lc_radio) else if (catchupOk) RotorItem("start", tr("Od početka"), R.drawable.lc_rotate_ccw) else null)
+        // owner 29.12.: no "Od početka" button in the bar (it confused; the EPG keeps "OK · Gledaj od početka"), only "Uživo" while behind
+        if (behind) RotorItem("live", tr("Uživo"), R.drawable.lc_radio) else null)
     val acts = if (Nd.on) LiveUi.ND_ACTIONS.filter { it.first != LiveUi.CATCHUP || catchupOk } else LiveUi.ACTIONS
     val items = lead + listOf(RotorItem("pause", tr(if (playing) "Pauza" else "Pusti"), if (playing) R.drawable.lc_pause else R.drawable.lc_play)) + acts.map { (id, icon, label) ->
         // ROTOR 03: the star itself shows the state — filled gold = in Favourites, empty white outline = not (no white dot)
