@@ -3,6 +3,13 @@ package com.pretorian.tv
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.*
@@ -71,6 +78,7 @@ fun WhatsNewDialog() {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     // owner 30.11.: the real release notes of this and the earlier versions (packed into the app at build time), never an old fixed text
     val blocks = remember { WhatsNew.notes(ctx) }
+    if (Nd.on) { NdWhatsNew(blocks) { WhatsNew.show = false }; return }
     TextSheet(tr("Šta je novo"), { WhatsNew.show = false }, R.drawable.lc_sparkles) {
         if (blocks.isEmpty()) T(trf("Verzija %s", WhatsNew.VERSION), 18.sp, Rot.Soft)
         blocks.take(12).forEachIndexed { i, (head, lines) ->
@@ -118,5 +126,84 @@ fun CrashGuardDialog(nav: Nav) {
             CrashGuard.clear(); open = false; SettingsNav.section = "update"; nav.root(Screen.Settings)
         }
         OptionRow("Pokušaj ponovo", R.drawable.lc_x) { CrashGuard.clear(); open = false }
+    }
+}
+
+/** a fitting icon for a release-notes section by the words in its heading */
+private fun noteIcon(head: String, first: Boolean): Int {
+    val h = head.lowercase()
+    return when {
+        listOf("logo", "kanal", "channel", "tv").any { it in h } -> R.drawable.lc_tv  // i18n-ignore
+        listOf("titl", "subtit").any { it in h } -> R.drawable.lc_captions  // i18n-ignore
+        listOf("film", "serij", "series", "movie", "epizod").any { it in h } -> R.drawable.lc_film  // i18n-ignore
+        listOf("sport", "utakm", "match").any { it in h } -> R.drawable.lc_trophy  // i18n-ignore
+        listOf("ažur", "update", "stable").any { it in h } -> R.drawable.lc_cloud_download  // i18n-ignore
+        listOf("dawn", "dizajn", "design", "proporc", "izgled", "look").any { it in h } -> R.drawable.lc_palette  // i18n-ignore
+        listOf("search", "pretrag").any { it in h } -> R.drawable.lc_search  // i18n-ignore
+        listOf("diagnost", "dijagnost", "log", "stabil").any { it in h } -> R.drawable.lc_shield_check  // i18n-ignore
+        first -> R.drawable.lc_sparkles
+        else -> R.drawable.lc_history
+    }
+}
+
+/** owner 30.12.: What's new over almost the whole screen — the title and the keys on top, every version as its own card
+ *  with an icon, two cards side by side, ▲▼ scrolls, OK or Back closes */
+@Composable
+private fun NdWhatsNew(blocks: List<Pair<String, List<String>>>, onDismiss: () -> Unit) {
+    val sc = androidx.compose.foundation.rememberScrollState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val fr = remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(Unit) { fr.tryFocus() }
+    RotorSheet(onDismiss, bg = R.drawable.nd_bg_set_glass) {
+        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().focusRequester(fr)
+            .onPreviewKeyEvent { e ->
+                if (e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) return@onPreviewKeyEvent (e.key == androidx.compose.ui.input.key.Key.DirectionCenter || e.key == androidx.compose.ui.input.key.Key.Enter)
+                when (e.key) {
+                    androidx.compose.ui.input.key.Key.DirectionDown -> { scope.launch { sc.animateScrollBy(260f) }; true }
+                    androidx.compose.ui.input.key.Key.DirectionUp -> { scope.launch { sc.animateScrollBy(-260f) }; true }
+                    androidx.compose.ui.input.key.Key.DirectionCenter, androidx.compose.ui.input.key.Key.Enter, androidx.compose.ui.input.key.Key.NumPadEnter -> { onDismiss(); true }
+                    androidx.compose.ui.input.key.Key.DirectionLeft, androidx.compose.ui.input.key.Key.DirectionRight -> true
+                    else -> false
+                }
+            }.focusable().padding(horizontal = 16.dp, vertical = 6.dp)) {
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Ico(R.drawable.lc_sparkles, 34.dp, Color.White)
+                androidx.compose.foundation.layout.Spacer(Modifier.width(14.dp))
+                androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                    T(tr("Šta je novo"), 30.sp, Color.White, FontWeight.Bold)
+                    T(trf("Instalirana verzija: %s", BuildInfo.VERSION), 15.sp, Nd.Dim)
+                }
+                listOf("▲▼" to tr("listaj"), "OK" to tr("Zatvori"), "↩" to tr("Nazad")).forEach { (k, l) ->  // i18n-ignore
+                    androidx.compose.foundation.layout.Row(Modifier.padding(start = 10.dp).clip(Rnd(8.dp)).background(Color(0x33FFFFFF)).padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically) { T(k, 15.sp, Color.White, FontWeight.Bold); androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp)); T(l, 15.sp, Color.White) }
+                }
+            }
+            androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .25f)))
+            androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(sc), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
+                if (blocks.isEmpty()) T(trf("Verzija %s", WhatsNew.VERSION), 18.sp, Color.White)
+                blocks.take(12).chunked(2).forEachIndexed { r, pair ->
+                    androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
+                        pair.forEachIndexed { c, (head, lines) ->
+                            val first = r == 0 && c == 0
+                            androidx.compose.foundation.layout.Row(Modifier.weight(1f).fillMaxHeight().clip(Rnd(16.dp))
+                                .background(if (first) Color(0x40FFFFFF) else Color(0x40000000))
+                                .border(1.dp, Color.White.copy(alpha = if (first) .5f else .14f), Rnd(16.dp)).padding(18.dp)) {
+                                Box(Modifier.size(52.dp).clip(Rnd(12.dp)).background(Color(0x26FFFFFF)), contentAlignment = Alignment.Center) { Ico(noteIcon(head, first), 28.dp, Color.White) }
+                                androidx.compose.foundation.layout.Spacer(Modifier.width(16.dp))
+                                androidx.compose.foundation.layout.Column(Modifier.weight(1f), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+                                    if (first) T(tr("Najnovije"), 13.sp, Color.White, FontWeight.Bold)
+                                    T(head, 20.sp, Color.White, FontWeight.Bold, maxLines = 2)
+                                    lines.forEach { l -> androidx.compose.foundation.layout.Row { T("•", 16.sp, Color.White, FontWeight.Bold); androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp)); T(l, 16.sp, Color(0xFFDDE1E6)) } }  // i18n-ignore
+                                }
+                            }
+                        }
+                        if (pair.size == 1) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                    }
+                }
+                androidx.compose.foundation.layout.Spacer(Modifier.height(20.dp))
+            }
+        }
     }
 }

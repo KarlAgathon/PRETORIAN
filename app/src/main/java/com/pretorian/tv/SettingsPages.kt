@@ -858,7 +858,11 @@ internal fun AboutV2(onSub: (String) -> Unit, onSection: (String) -> Unit) {
         when (ri.id) {
             "ver" -> RotorInfo(null, ri.label, if (u != null) trf("Dostupna %s", u.name) else tr("✓ Najnovija verzija"), tr("OK · Otvori")) {
                 androidx.compose.foundation.layout.Column { PretorianLogo(Modifier.height(64.dp)); Spacer(Modifier.height(10.dp)); ChosenList(listOf("PRETORIAN " + BuildInfo.VERSION)) } }  // i18n-ignore
-            "new" -> RotorInfo(ri.icon, ri.label, tr("Šta je novo u ovoj verziji."), tr("OK · Otvori")) { ChosenList(listOf(trf("Verzija %s", BuildInfo.VERSION))) }
+            "new" -> RotorInfo(ri.icon, ri.label, tr("Šta je novo u ovoj verziji."), tr("OK · Otvori")) {
+                if (Nd.on) { val nb = remember { WhatsNew.notes(ctx).take(2) }
+                    androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        nb.forEach { (h, ls) -> T(h, 19.sp, Color.White, FontWeight.Bold, maxLines = 2); ls.take(3).forEach { l -> T("• $l", 16.sp, Color(0xFFDDE1E6), maxLines = 2) } }  // i18n-ignore
+                    } } else ChosenList(listOf(trf("Verzija %s", BuildInfo.VERSION))) }
             "dev" -> RotorInfo(ri.icon, ri.label, tr("procesor, RAM, ekran, mreža"), tr("OK · Otvori")) { ChosenList(listOf(android.os.Build.MODEL)) }
             "score" -> RotorInfo(ri.icon, ri.label, tr("Koliko je uređaj jak za PRETORIAN (procesor, memorija, ekran). To nije mjerenje brzine same aplikacije ni stabilnosti streama."), tr("OK · Detalji")) {
                 androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

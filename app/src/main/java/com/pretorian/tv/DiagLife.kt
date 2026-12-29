@@ -129,6 +129,7 @@ object DiagLife {
 
     // ------------------------------------------------------------------ section 69: exports
     fun export(kind: String, ms: Long, f: java.io.File?, outcome: String) = DiagCollect.guard("export") {  // i18n-ignore
+        if (outcome == "ok") try { StreamLog.exported() } catch (_: Throwable) {}  // i18n-ignore
         val sha = if (f != null && f.exists() && outcome == "ok") try {  // i18n-ignore
             val md = java.security.MessageDigest.getInstance("SHA-256"); f.inputStream().use { i -> val b = ByteArray(64 * 1024); while (true) { val n = i.read(b); if (n < 0) break; md.update(b, 0, n) } }  // i18n-ignore
             md.digest().take(8).joinToString("") { "%02x".format(it) }  // i18n-ignore

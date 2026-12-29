@@ -568,6 +568,20 @@ fun RotorInfo(icon: Int?, title: String, line: String? = null, ok: String? = nul
     // owner 30.11. (sport settings reference): the explanation is left-aligned, wraps naturally and has room
     val sc = LocalSideScroll.current ?: androidx.compose.foundation.rememberScrollState()
     // speed 3.0.2.1: no BoxWithConstraints (no sub-composition on every focus change) — the column centres itself in the panel
+    if (Nd.on) {
+        // owner 30.12.: the explanation stands on the right side of the screen, bigger, with room, never a lost small column
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth(.84f).verticalScroll(sc).padding(end = 14.dp, top = 8.dp, bottom = 28.dp)) {
+                icon?.let { Box(Modifier.size(72.dp).clip(Rnd(16.dp)).background(Color(0x26FFFFFF)), contentAlignment = Alignment.Center) { Ico(it, 40.dp, Color.White) }; Spacer(Modifier.height(18.dp)) }
+                T(title, 32.sp, Color.White, FontWeight.Bold, maxLines = 2)
+                line?.let { Spacer(Modifier.height(10.dp)); T(it, 19.sp, Color(0xFFDDE1E6), maxLines = 9) }
+                extra?.let { Spacer(Modifier.height(20.dp)); it() }
+                ok?.let { Spacer(Modifier.height(22.dp))
+                    Box(Modifier.clip(Rnd(8.dp)).background(Color(0x33FFFFFF)).padding(horizontal = 12.dp, vertical = 6.dp)) { T(it, 15.sp, Color.White, FontWeight.SemiBold) } }
+            }
+        }
+        return
+    }
     Box(Modifier.fillMaxSize()) {
     androidx.compose.foundation.layout.Column(Modifier.align(Alignment.CenterStart).fillMaxWidth().verticalScroll(sc).padding(start = 12.dp, end = 24.dp, top = 8.dp, bottom = 28.dp),
         horizontalAlignment = Alignment.Start) {

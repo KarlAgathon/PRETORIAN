@@ -3116,4 +3116,33 @@ Sat vremena: dvije epizode ili pola filma.|Час: две серии или по
 Sat i po: otprilike cijeli film.|Полтора часа: примерно целый фильм.
 do %s|до %s
 Nova verzija: %s|Новая версия: %s
+Obriši zapis streama|Очистить журнал потока
+Briše samo zapis zastoja. Kanali, liste i postavke ostaju.|Удаляет только журнал зависаний. Каналы, списки и настройки остаются.
+Obriši sada|Очистить сейчас
+Svaki put se sam vratio, prosječno za %s s.|Каждый раз возвращался сам, в среднем за %s с.
+%s od %s puta se nije vratio sam.|%s из %s раз не вернулся сам.
+Šta se desilo|Что произошло
+Slika je stala · vratila se sama za %s s|Картинка остановилась · вернулась сама за %s с
+%s. pokušaj|попытка %s
+Slika je stala · nije se vratila sama (%s pokušaja)|Картинка остановилась · не вернулась сама (%s попыток)
+▲▼ listaj · Nazad: lista kanala|▲▼ листать · Назад: список каналов
+Kad slika zastane, aplikacija sama pokušava ponovo. Ovdje vidiš koliko često i na kojim kanalima.|Когда картинка зависает, приложение само пробует снова. Здесь видно, как часто и на каких каналах.
+zastoja · %s|зависаний · %s
+vratilo se samo|вернулось само
+nije se vratilo|не вернулось
+prosječno do slike|в среднем до картинки
+U ovom periodu slika nije zastajala.|За этот период картинка не зависала.
+Kanali koji su zastajali|Каналы, которые зависали
+%s zastoja|%s зависаний
+svi se vratili|все вернулись
+%s se nije vratilo|%s не вернулись
+prosjek %s s|в среднем %s с
+zadnji %s|последний %s
+▶ Desno: uđi u listu kanala · OK na kanal: detalji|▶ Вправо: в список каналов · OK на канале: подробности
+Nikad ne briši samo|Никогда не очищать само
+Briši samo: dnevno|Очищать само: ежедневно
+Briši samo: sedmično|Очищать само: еженедельно
+Briši samo: mjesečno|Очищать само: ежемесячно
+Briši samo: nakon izvoza izvještaja|Очищать само: после экспорта отчёта
+Najnovije|Новейшее
 """.trimIndent()

@@ -278,15 +278,23 @@ fun DiagnosticsV2() {
         RotorItem("other", tr("Ostali izvozi"), R.drawable.lc_download, chevron = true),
         RotorItem("stab", tr("Stabilnost"), R.drawable.lc_shield_check, chevron = true),
         RotorItem("stream", tr("Zapis streama"), R.drawable.lc_tv, chevron = true),
+    ) + (if (Nd.on) listOf(RotorItem("slclear", tr("Obriši zapis streama"), R.drawable.lc_trash_2, value = tr(StreamLog.CLEAR[StreamLog.clearMode]))) else emptyList()) + listOf(
         RotorItem("reset", tr("Resetuj sve brojače"), R.drawable.lc_rotate_ccw),  // i18n-ignore
     )
+    val diagFr = remember { androidx.compose.ui.focus.FocusRequester() }
+    var slEnter by remember { mutableIntStateOf(0) }
     Rotor(items, DiagMem.sel ?: DIAG_FULL, onSelect = { DiagMem.sel = it.id }, rowsWidth = .40f, title = tr("Dijagnostika"),  // i18n-ignore
+        focusRequester = diagFr,
+        // owner 30.12.: RIGHT on Stream log goes straight into its overview on the right, no extra window
+        onRight = { if (Nd.on && DiagMem.sel == "stream") { slEnter++; true } else false },
         onActivate = { ri ->
             when (ri.id) {
                 "name" -> renameDevice = true
                 DIAG_FULL -> fullExport = true
                 "other" -> reportExport = true
-                "stab", "stream" -> menu = ri.id
+                "stream" -> if (Nd.on) slEnter++ else menu = ri.id
+                "slclear" -> menu = "slclear"
+                "stab" -> menu = ri.id
                 "reset" -> confirmAll = true  // i18n-ignore
             }
         }) { ri ->
@@ -310,7 +318,7 @@ fun DiagnosticsV2() {
                     DiagKv(tr("Automatski oporavak"), tr(if (Recover.on) "uključen" else "isključen"))
                 }
             }
-            "stream" -> RotorInfo(ri.icon, ri.label, tr("Zastoji slike na kanalima i filmovima i da li ih je aplikacija sama popravila (nije isto što i pad aplikacije)."), tr("OK · Prikaži sve")) {
+            "stream" -> if (Nd.on) NdStreamSide(slEnter) { scope.launch { diagFr.tryFocus() } } else RotorInfo(ri.icon, ri.label, tr("Zastoji slike na kanalima i filmovima i da li ih je aplikacija sama popravila (nije isto što i pad aplikacije)."), tr("OK · Prikaži sve")) {
                 val fz = ev.count { it.kind == "freeze" }; val ok = ev.count { it.kind == "ok" }.coerceAtMost(fz)
                 androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
@@ -334,9 +342,15 @@ fun DiagnosticsV2() {
                     }
                 }
             }
+            "slclear" -> RotorInfo(ri.icon, ri.label, tr("Briše samo zapis zastoja. Kanali, liste i postavke ostaju."), tr("OK · Otvori")) {
+                ChosenList(listOf(tr(StreamLog.CLEAR[StreamLog.clearMode]))) }
             else -> RotorInfo(ri.icon, ri.label, tr("Vraća brojače dijagnostike na nulu (pita prije)."), tr("OK · Resetuj"))
         }
     }
+    if (menu == "slclear") NdActionMenu(tr("Obriši zapis streama"),
+        listOf(NdAction(R.drawable.lc_trash_2, tr("Obriši sada")) { StreamLog.clear() }) +
+            StreamLog.CLEAR.mapIndexed { i, l -> NdAction(if (i == StreamLog.clearMode) R.drawable.lc_circle_check else R.drawable.lc_circle, tr(l)) { Prefs.put("stream_clear2", i.toLong()); StreamLog.rev++ } },
+        focus = 0) { menu = null }
     when (menu) {
         "stab" -> Popup(tr("Stabilnost"), { menu = null }) {
             OptionRow("Resetuj", R.drawable.lc_rotate_ccw, color = C.Danger) { crash?.delete(); Prefs.put("crash_times", ""); menu = null; rev++ }
@@ -345,7 +359,7 @@ fun DiagnosticsV2() {
         "stream" -> Popup(tr("Zapis streama"), { menu = null }) {
             OptionRow("Prikaži sve", R.drawable.lc_list) { menu = null; streamAll = true }
             OptionRow("Obriši zapis", R.drawable.lc_trash_2, color = C.Danger) { StreamLog.clear(); menu = null }
-            SetDrop("Briši samo", "da zapis ne puni memoriju", StreamLog.CLEAR, StreamLog.clearMode) { Prefs.put("stream_clear", it.toLong()); StreamLog.rev++ }
+            SetDrop("Briši samo", "da zapis ne puni memoriju", StreamLog.CLEAR, StreamLog.clearMode) { Prefs.put("stream_clear2", it.toLong()); StreamLog.rev++ }
         }
     }
     @Suppress("UNUSED_VARIABLE") val unused = listOf(period, speed, testing, server, serverOk, cacheMb, logAll, logExport, testingNorm, bypassErr, vpn)
@@ -490,8 +504,11 @@ object StreamLog {
     var rev by mutableIntStateOf(0)
     data class Ev(val t: Long, val kind: String, val ch: String)
     /** never, every 24 h, monthly, yearly, when the app closes (= at the next start) */
-    val CLEAR = listOf("Nikad", "Svaka 24 sata", "Mjesečno", "Godišnje", "Kad zatvorim aplikaciju")
-    val clearMode get() = Prefs.long("stream_clear", 0).toInt().coerceIn(0, 4)
+    // owner 30.12.: never, daily, weekly, monthly, after a report was exported (the old setting is carried over once)
+    val CLEAR = listOf("Nikad ne briši samo", "Briši samo: dnevno", "Briši samo: sedmično", "Briši samo: mjesečno", "Briši samo: nakon izvoza izvještaja")
+    val clearMode: Int get() = Prefs.long("stream_clear2", when (Prefs.long("stream_clear", 0).toInt()) { 1 -> 1L; 2, 3 -> 3L; else -> 0L }).toInt().coerceIn(0, 4)
+    /** a report was exported: clear when the owner chose that */
+    fun exported() { if (clearMode == 4) clear() }
     fun add(text: String) {
         val t = SimpleDateFormat("dd.MM. HH:mm:ss", Locale.US).format(Date())  // i18n-ignore
         val lines = (Prefs.str("stream_log").split('\n').filter { it.isNotBlank() } + (t + "  " + text)).takeLast(300)
@@ -509,7 +526,7 @@ object StreamLog {
     fun autoClear() {
         val since = System.currentTimeMillis() - Prefs.long("stream_cleared", System.currentTimeMillis()).also { if (Prefs.long("stream_cleared") == 0L) Prefs.put("stream_cleared", System.currentTimeMillis()) }
         val day = 86_400_000L
-        if (when (clearMode) { 1 -> since > day; 2 -> since > 30 * day; 3 -> since > 365 * day; 4 -> true; else -> false }) clear()
+        if (when (clearMode) { 1 -> since > day; 2 -> since > 7 * day; 3 -> since > 30 * day; else -> false }) clear()
     }
 }
 

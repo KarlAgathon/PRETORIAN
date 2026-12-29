@@ -145,7 +145,7 @@ fun sleepIcon(m: Int): Int = when (m) { 0 -> R.drawable.lc_timer_off; 15 -> R.dr
 /** a ring that fills with the chosen time (of 90 min) and the clock time when playback stops */
 @Composable
 private fun SleepClock(m: Int) {
-    val end = remember(m) { if (m == 0) null else java.text.SimpleDateFormat("HH:mm", java.util.Locale.GERMANY).format(java.util.Date(System.currentTimeMillis() + m * 60_000L)) }  // i18n-ignore
+    val end = androidx.compose.runtime.remember(m) { if (m == 0) null else java.text.SimpleDateFormat("HH:mm", java.util.Locale.GERMANY).format(java.util.Date(System.currentTimeMillis() + m * 60_000L)) }  // i18n-ignore
     Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
             val st = androidx.compose.ui.graphics.drawscope.Stroke(10.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
@@ -184,7 +184,7 @@ fun MenuExplain(icon: Int?, head: String, body: String, active: Boolean = false,
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { if (art != null) art() else if (icon != null) Ico(icon, 72.dp, Color.White) }
                 T(head, 28.sp, Color.White, FontWeight.Bold, maxLines = 2)
                 T(body, 17.sp, Color(0xFFDDE1E6), maxLines = 7)
-                if (active) Row(verticalAlignment = Alignment.CenterVertically) { Ico(R.drawable.lc_circle_check, 18.dp, Color.White); Spacer(Modifier.width(8.dp)); T(tr("Aktivno"), 15.sp, Color.White, FontWeight.SemiBold) }
+                if (active) Row(verticalAlignment = Alignment.CenterVertically) { Ico(R.drawable.lc_circle_check, 18.dp, Color.White); androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp)); T(tr("Aktivno"), 15.sp, Color.White, FontWeight.SemiBold) }
             }
         }
         return
