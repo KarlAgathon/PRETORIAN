@@ -71,3 +71,21 @@ class NightLockTest {
         org.junit.Assert.assertFalse(NightLock.inNight(23, 0))
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
+class NewDawnBackupTest {
+    private val ctx get() = RuntimeEnvironment.getApplication()
+    @Before fun setUp() { Prefs.init(ctx) }
+
+    @Test fun pinNeverLeavesTheBox() {
+        Lock.setPin("4321")
+        val withPass = Backup.export(ctx, "secret-pass")
+        val plain = Backup.export(ctx, null)
+        assertFalse(plain.contains("pin_hash")); assertFalse(plain.contains("pin_salt"))
+        // restore keeps this box's PIN
+        Backup.restore(ctx, withPass, "secret-pass")
+        assertNull(Lock.check("4321"))
+        assertTrue(Backup.beforeFile(ctx).exists())
+    }
+}

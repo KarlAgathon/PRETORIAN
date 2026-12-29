@@ -25,7 +25,9 @@ object Backup {
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("pretorian", Context.MODE_PRIVATE)
     /** stay on this device: sign-in, chosen external player and file manager */
-    private val DEVICE_ONLY = setOf("ext_player", "file_app", "profile_skip_ask", "backup_pass", "gh_token")
+    private val DEVICE_ONLY = setOf("ext_player", "file_app", "profile_skip_ask", "backup_pass", "gh_token",
+        // NEW DAWN (approved): the PIN never leaves the box, in no backup (a restore keeps the PIN of this box)
+        "pin_hash", "pin_salt", "pin_default")
     /** Settings › Backup › Password for copies: copies in Download / on USB are encrypted with it (empty = readable file) */
     val pass get() = Prefs.str("backup_pass")
 
@@ -121,6 +123,9 @@ object Backup {
     fun restore(ctx: Context, text: String, password: String?) = DiagII.timed("backup restore") { restoreInner(ctx, text, password) }
     private fun restoreInner(ctx: Context, text: String, password: String?) {
         Watch.flush()
+        // NEW DAWN (approved): before anything is replaced, the box keeps a copy of how it is now ("Prije vraćanja");
+        // it stays in the app's private storage (it holds the logins) and is listed first-class under Backup
+        try { beforeRestore(ctx) } catch (_: Exception) {}
         val o = JSONObject(text)
         if (o.optInt("mediacenter_backup") != 1) throw IllegalArgumentException(tr("Fajl nije backup ove aplikacije"))
         val data = if (o.has("enc")) {
@@ -209,6 +214,15 @@ object Backup {
         } catch (_: Exception) {}
     }
 
+    fun beforeFile(ctx: Context) = File(File(ctx.filesDir, "before").apply { mkdirs() }, "before-restore.json")
+    private fun beforeRestore(ctx: Context) {
+        val data = payload(ctx, null, encrypted = true)
+        val out = JSONObject().put("mediacenter_backup", 1).put("app", BuildInfo.VERSION)
+            .put("date", SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date()))
+            .put("playlists", Store.playlists(ctx).size).put("favLists", Favs.lists(ctx).size).put("data", data)
+        beforeFile(ctx).writeText(out.toString())
+    }
+
     fun autoList(ctx: Context): List<File> = File(ctx.filesDir, "backups").listFiles()?.sortedByDescending { it.lastModified() } ?: emptyList()
 
     /** USB sticks that are plugged in now (their root folder) */
@@ -261,6 +275,7 @@ object Backup {
             }
         }
         autoList(ctx).forEach { f -> out += Found("Automatski", dateOf(f.name, f.lastModified()), f.length(), { f.readText() }, { f.delete() }, auto = true) }
+        beforeFile(ctx).takeIf { it.exists() }?.let { f -> out += Found("Prije vraćanja", f.lastModified(), f.length(), { f.readText() }, { f.delete() }, auto = true) }
         val fz = frozenFile(ctx)
         // the frozen copy is always the first entry
         return (if (fz.exists()) listOf(Found("Zamrznuta kopija", dateOf(fz.name, Prefs.long("backup_frozen_at").takeIf { it > 0 } ?: fz.lastModified()), fz.length(), { fz.readText() }, { fz.delete() }, frozen = true)) else emptyList()) +

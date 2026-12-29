@@ -3029,4 +3029,5 @@ Upiši 2–3 slova · OK zaključa ili otključa|Введите 2–3 буквы
 TV grupa|ТВ-группа
 Ništa nije pronađeno.|Ничего не найдено.
 pretraga po imenu · OK zaključa ili otključa|поиск по имени · OK блокирует или разблокирует
+Prije vraćanja|До восстановления
 """.trimIndent()

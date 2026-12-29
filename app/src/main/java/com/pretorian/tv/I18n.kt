@@ -3498,6 +3498,7 @@ Upiši 2–3 slova · OK zaključa ili otključa|Type 2–3 letters · OK locks 
 TV grupa|TV group|TV-Gruppe|TV grupa|ТВ група|ТВ група|Grup TV|TV grubu|Gruppo TV|مجموعة تلفاز
 Ništa nije pronađeno.|Nothing found.|Nichts gefunden.|Ništa nije pronađeno.|Ништа није пронађено.|Нищо не е намерено.|Nu s-a găsit nimic.|Hiçbir şey bulunamadı.|Nessun risultato.|لم يتم العثور على شيء.
 pretraga po imenu · OK zaključa ili otključa|search by name · OK locks or unlocks|Suche nach Namen · OK sperrt oder entsperrt|pretraga po imenu · OK zaključa ili otključa|претрага по имену · ОК закључа или откључа|търсене по име · OK заключва или отключва|căutare după nume · OK blochează sau deblochează|ada göre ara · OK kilitler veya açar|cerca per nome · OK blocca o sblocca|بحث بالاسم · OK يقفل أو يفتح
+Prije vraćanja|Before restoring|Vor der Wiederherstellung|Prije vraćanja|Прије враћања|Преди възстановяване|Înainte de restaurare|Geri yüklemeden önce|Prima del ripristino|قبل الاستعادة
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {
