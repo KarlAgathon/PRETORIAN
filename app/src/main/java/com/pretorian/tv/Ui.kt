@@ -347,7 +347,7 @@ fun Popup(title: String, onDismiss: () -> Unit, width: Dp = 560.dp, content: @Co
 /** A full-screen sheet that holds ONE shared vertical Rotor (arc corner to corner, fixed frame at half height) —
  *  for menus that are a single rotor with an information panel (ROTOR 12 Subtitles). */
 @Composable
-fun RotorSheet(onDismiss: () -> Unit, content: @Composable BoxScope.() -> Unit) {
+fun RotorSheet(onDismiss: () -> Unit, bg: Int? = null, content: @Composable BoxScope.() -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val armed = remember { booleanArrayOf(false) }
         Box(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
@@ -359,7 +359,11 @@ fun RotorSheet(onDismiss: () -> Unit, content: @Composable BoxScope.() -> Unit) 
             .background(if (Nd.on) androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF080A10), Color(0xFF0B0E15)))
                 else androidx.compose.ui.graphics.Brush.linearGradient(listOf(Rot.Bg1, Rot.Bg2)))) {
             // NEW DAWN (owner 29.12.): menus stand away from the TV's edges and are as big as the rest of the app
-            if (Nd.on) NdSheetFrame { content() } else content()
+            // owner 29.12.: one soft dark layer over a matching photo, no second box behind the text
+            if (Nd.on) {
+                if (bg != null) { NdBackground(bg); Box(Modifier.fillMaxSize().background(Color(0x59000000))) }
+                androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides true) { NdSheetFrame { content() } }
+            } else content()
         }
     }
 }

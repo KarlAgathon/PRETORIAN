@@ -90,17 +90,17 @@ fun PlaybackMenu(
     val items = buildList {
         if (onStartOver != null) add(RotorItem("start", tr(startOverLabel), R.drawable.lc_rotate_ccw))
         add(RotorItem("h:speed", tr("Brzina").uppercase()))
-        SPEEDS.forEach { sp -> add(RotorItem("sp:$sp", speedLabel(sp), if (Nd.on) R.drawable.lc_gauge2 else null, check = if (speed == sp) true else null)) }
+        SPEEDS.forEach { sp -> add(RotorItem("sp:$sp", speedLabel(sp), if (Nd.on) speedIcon(sp) else null, check = if (speed == sp) true else null)) }
         if (series) {
             add(RotorItem("h:series", tr("Serije").uppercase()))
             add(RotorItem("auto", tr("Automatski sljedeća epizoda"), if (Nd.on) R.drawable.lc_play else null, check = auto))
-            add(RotorItem("skip", tr("Preskoči uvod"), if (Nd.on) R.drawable.lc_chevron_right else null, check = skip))
+            add(RotorItem("skip", tr("Preskoči uvod"), if (Nd.on) R.drawable.lc_rotate_cw else null, check = skip))
         }
         add(RotorItem("h:sleep", tr("Tajmer za spavanje").uppercase()))
-        SLEEP_MIN.forEach { m -> add(RotorItem("sl:$m", if (m == 0) tr("Isključen") else trf("%s min", m), if (Nd.on) (if (m == 0) R.drawable.lc_x else R.drawable.lc_moon) else null, check = if (m == 0 && Sleep.until <= 0) true else null)) }
+        SLEEP_MIN.forEach { m -> add(RotorItem("sl:$m", if (m == 0) tr("Isključen") else trf("%s min", m), if (Nd.on) (when (m) { 0 -> R.drawable.lc_x; 15 -> R.drawable.lc_clock; 30 -> R.drawable.lc_alarm_clock; else -> R.drawable.lc_moon }) else null, check = if (m == 0 && Sleep.until <= 0) true else null)) }
     }
-    RotorSheet(onDismiss) {
-        Rotor(items, "sp:$speed", onSelect = {}, rowsWidth = .38f, title = tr("Reprodukcija"),
+    RotorSheet(onDismiss, bg = R.drawable.nd_bg_set_vhs) {
+        Rotor(items, "sp:$speed", onSelect = {}, rowsWidth = if (Nd.on) .40f else .38f, title = tr("Reprodukcija"),
             onActivate = { a ->
                 when {
                     a.id == "start" -> onStartOver?.invoke()
@@ -120,7 +120,27 @@ fun PlaybackMenu(
                 else -> Triple(R.drawable.lc_moon, tr("Tajmer za spavanje"),
                     if (left > 0) trf("Reprodukcija se zaustavlja za %s min.", left) else tr("Zaustavlja reprodukciju nakon izabranog vremena."))
             }
-            MenuExplain(ic, head, body, active = a.check == true)
+            val sp = a.id.removePrefix("sp:").toFloatOrNull()
+            MenuExplain(if (sp != null && Nd.on) speedIcon(sp) else ic, head, body, active = a.check == true,
+                art = if (sp != null && Nd.on) ({ SpeedScale(sp) }) else null)
+        }
+    }
+}
+
+/** owner 29.12.: slower / normal / faster at a glance */
+fun speedIcon(sp: Float): Int = when { sp < 1f -> R.drawable.lc_chevrons_down; sp == 1f -> R.drawable.lc_play; sp >= 2f -> R.drawable.lc_gauge2; else -> R.drawable.lc_chevrons_up }
+
+/** a small scale of the five speeds with the focused one lit */
+@Composable
+private fun SpeedScale(sp: Float) {
+    androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp), verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+        SPEEDS.forEachIndexed { i, s ->
+            androidx.compose.foundation.layout.Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                androidx.compose.foundation.layout.Box(Modifier.width(34.dp).height((14 + i * 9).dp).clip(Rnd(4.dp))
+                    .background(if (s <= sp) Color.White else Color.White.copy(alpha = .18f)))
+                androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
+                T(speedLabel(s), 12.sp, if (s == sp) Color.White else Color.White.copy(alpha = .55f))
+            }
         }
     }
 }
@@ -131,7 +151,7 @@ fun MenuExplain(icon: Int?, head: String, body: String, active: Boolean = false,
     Column(Modifier.fillMaxWidth(.86f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
         if (art != null) art() else if (icon != null) Ico(icon, 56.dp, Color.White)
         T(head, rotFont(1.25f), Color.White, FontWeight.SemiBold, maxLines = 2)
-        T(body, rotFont(.78f), Color(0xFFDDE1E6), maxLines = 5)
+        T(body, rotFont(.78f), Color(0xFFDDE1E6), maxLines = 7)
         if (active) T(tr("Aktivno"), rotFont(.62f), Color.White, FontWeight.SemiBold)
     }
 }
@@ -140,7 +160,7 @@ fun MenuExplain(icon: Int?, head: String, body: String, active: Boolean = false,
  *  screen in the focused mode, its name and one or two sentences. */
 @Composable
 fun PictureMenu(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
-    RotorSheet(onDismiss) {
+    RotorSheet(onDismiss, bg = R.drawable.nd_bg_set_tablet) {
         Rotor(PICTURE_MODES.map { (i, label) -> RotorItem("p:$i", tr(label), if (Nd.on) pictureIcon(i) else null, check = if (current == i) true else null) },
             "p:$current", onSelect = {}, rowsWidth = .36f, title = tr("Slika"),
             onActivate = { a -> onPick(a.id.removePrefix("p:").toInt()) },

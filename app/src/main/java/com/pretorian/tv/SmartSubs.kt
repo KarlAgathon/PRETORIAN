@@ -246,7 +246,7 @@ fun SubsMenu(search: String, season: Int?, episode: Int?, online: Boolean, provi
             } }
     } }
     if (page == "shift" && shift != null) { RotorSheet({ page = "" }) { SubShiftRotor(shift, autoOnline) { page = "" } }; return }
-    RotorSheet(onDismiss) {
+    RotorSheet(onDismiss, bg = R.drawable.nd_bg_set_glass) {
         Rotor(items, items.firstOrNull { it.check == true }?.id ?: items.first().id, onSelect = { moreMsg = null }, rowsWidth = .34f,
             title = tr("Titlovi"), focusRequester = first,
             onActivate = act@{ a ->

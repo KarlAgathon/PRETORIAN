@@ -58,12 +58,12 @@ fun AudioPicker(url: String, current: String?, onDismiss: () -> Unit, onPick: (S
     val items = when {
         list == null -> listOf(RotorItem("x", tr("Provjeravam audio staze…")))
         failed -> listOf(RotorItem("x", tr("Staze se nisu mogle pročitati. Izaberi audio u plejeru: strelica dole › Audio.")))
-        list.size <= 1 -> listOfNotNull(list.firstOrNull()?.let { RotorItem("one", trackLabel(it, true), R.drawable.lc_volume, check = true) } ?: RotorItem("x", tr("Film ima samo jednu audio stazu")))
-        else -> listOf(RotorItem("auto", tr("Automatski"), R.drawable.lc_volume, check = if (current == null) true else null)) +
-            list.mapIndexed { i, f -> RotorItem("t:$i", trackLabel(f, true), R.drawable.lc_volume, check = if (current == trackLabel(f, true)) true else null) }
+        list.size <= 1 -> listOfNotNull(list.firstOrNull()?.let { RotorItem("one", trackLabel(it, true), audioIcon(trackLabel(it, true)), check = true) } ?: RotorItem("x", tr("Film ima samo jednu audio stazu")))
+        else -> listOf(RotorItem("auto", tr("Automatski"), R.drawable.lc_sparkles, check = if (current == null) true else null)) +
+            list.mapIndexed { i, f -> RotorItem("t:$i", trackLabel(f, true), audioIcon(trackLabel(f, true)), check = if (current == trackLabel(f, true)) true else null) }
     }
-    RotorSheet(onDismiss) {
-        Rotor(items, items.firstOrNull { it.check == true }?.id ?: items[0].id, onSelect = {}, rowsWidth = .40f, title = tr("Audio staze"),
+    RotorSheet(onDismiss, bg = R.drawable.nd_bg_set_records) {
+        Rotor(items, items.firstOrNull { it.check == true }?.id ?: items[0].id, onSelect = {}, rowsWidth = if (Nd.on) .48f else .40f, title = tr("Audio staze"),
             onActivate = { a ->
                 when {
                     a.id == "auto" -> onPick(null)
@@ -172,3 +172,7 @@ fun SubSyncDialog(name: String, onDismiss: () -> Unit, onPreview: (Long) -> Unit
     }
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(60); fr.tryFocus() }
 }
+
+
+/** owner 29.12.: surround gets the speaker, stereo/mono the headphones */
+fun audioIcon(label: String): Int = if (label.contains("5.1") || label.contains("7.1") || label.contains("Atmos", true)) R.drawable.lc_volume else R.drawable.lc_headphones  // i18n-ignore
