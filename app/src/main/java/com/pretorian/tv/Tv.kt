@@ -830,6 +830,7 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                           })
                     }
                     LaunchedEffect(rotSel) { list.firstOrNull { it.url == rotSel }?.let { lastUrl = it.url; if (!edit) onFocusCh(it) } }
+                    androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides true) {
                     Rotor(chRearr.apply(items), chRearr.id ?: rotSel, focusRequester = chRotorFr, autoFocus = false, rowsWidth = if (side != null) (if (Nd.on) .43f else .34f) else .80f, round = true,
                         modifier = chRearr.keys(),
                         title = MC_TV + " / " + g.cat.name,
@@ -865,6 +866,7 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                         onLeft = { if (!edit) onBackToGroups(); true },
                         side = side?.let { sd -> { ri -> sd(list.firstOrNull { it.url == ri.id }) } },
                     )
+                    }
                 }
                 // the options under the preview come back here explicitly: the channel in the preview, else the last row, else the first
                 val dockScope = rememberCoroutineScope()
@@ -1523,7 +1525,7 @@ fun NdTvSide(ch: Channel?) {
         val playing = PreviewSel.ch
         // owner 29.12.: a slightly smaller window, so the programme below has room for several shows
         // owner 29.12.: the window sits at the right edge, the programme stays readable below it
-        Box(Modifier.align(Alignment.End).fillMaxWidth(.86f).aspectRatio(16f / 9f).ndGlass(false, 12.dp).background(Color(0x99000000)), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).ndGlass(false, 12.dp).background(Color(0x99000000)), contentAlignment = Alignment.Center) {
             if (playing != null) PreviewBox(playing, Modifier.fillMaxSize().clip(Rnd(12.dp)))
             else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 NdIcon(R.drawable.lc_play, 44.dp, Nd.Soft)
@@ -1537,13 +1539,8 @@ fun NdTvSide(ch: Channel?) {
             }
         }
         if (ch == null) return@Column
+        // owner 29.12.: no channel name here (the list shows it) — the programme starts right under the window
         Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            T(ch.name, 22.sp, Nd.Text, FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
-            qualityTag(ch.name)?.let { Box(Modifier.border(1.dp, Nd.Line, Rnd(5.dp)).padding(horizontal = 7.dp, vertical = 1.dp)) { T(it, 12.sp, Nd.Soft) } }
-        }
-        if (playing?.url == ch.url) T("OK · Preko cijelog ekrana", 13.sp, Nd.Dim)
-        Spacer(Modifier.height(10.dp))
         val st by load(ch.url, EpgShift.rev) { Store.byId(ctx, ch.pid)?.let { Repo.epg(it, ch, 10) } ?: emptyList() }
         val now = System.currentTimeMillis()
         // owner 29.12.: now and the next two or three shows, not only one
@@ -1554,8 +1551,8 @@ fun NdTvSide(ch: Channel?) {
             val cur = e.start <= now
             Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 Row {
-                    T(hm.format(java.util.Date(e.start)), 15.sp, if (cur) Nd.Text else Nd.Dim, modifier = Modifier.width(64.dp))
-                    T(e.title, 16.sp, if (cur) Nd.Text else Nd.Soft, if (cur) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, modifier = Modifier.weight(1f))
+                    T(hm.format(java.util.Date(e.start)), 16.sp, if (cur) Nd.Text else Nd.Dim, modifier = Modifier.width(64.dp))
+                    T(e.title, 17.sp, if (cur) Nd.Text else Nd.Soft, if (cur) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, modifier = Modifier.weight(1f))
                 }
                 if (cur) Box(Modifier.padding(top = 5.dp, start = 64.dp).fillMaxWidth().height(3.dp).clip(Rnd(2.dp)).background(Color(0x33FFFFFF))) {
                     Box(Modifier.fillMaxWidth(e.progress(now)).fillMaxHeight().background(Nd.Red))

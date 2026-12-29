@@ -496,10 +496,10 @@ private fun NdRotorList(
             }
         }
         // owner 29.12.: in NEW DAWN the right text always sits on a dark glass card, never straight on the photo
-        val card = LocalNdSideCard.current || Nd.on
+        val card = LocalNdSideCard.current || (Nd.on && !LocalNdSidePlain.current)
         val inPlayer = LocalNdSideCard.current
         if (side != null) Box(Modifier.offset(sideX, 0.dp).width(W - listW - gap).fillMaxSize()
-            .padding(top = if (inPlayer) H * .14f else H * .05f, bottom = if (inPlayer) H * .14f else H * .05f)
+            .padding(top = if (inPlayer) H * .14f else if (card) H * .05f else H * .02f, bottom = if (inPlayer) H * .14f else if (card) H * .05f else H * .02f)
             .then(if (card) Modifier.clip(Rnd(16.dp)).background(Color(0x99000000)).padding(22.dp) else Modifier)
             .then(if (inSide) Modifier.border(1.dp, Color.White.copy(alpha = .35f), Rnd(6.dp)).padding(start = 10.dp) else Modifier)) {
             Box(Modifier.fillMaxSize().padding(bottom = 24.dp)) {
