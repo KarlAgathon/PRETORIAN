@@ -68,7 +68,9 @@ fun NdLiveInfo(item: PlayItem, quality: String?, epg: List<EpgItem>?, shiftFrom:
     val cur = epg?.firstOrNull { it.start <= now && it.end > now }
     val next = epg?.firstOrNull { it.start > now }
     val hm = remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()) }
-    Row(Modifier.padding(horizontal = 58.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+    // owner 29.12.: the bar sits at the very bottom on a dark band, so the white letters stay readable on bright pictures
+    Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0xB3000000), Color(0xE6000000))))
+        .padding(start = 58.dp, end = 58.dp, top = 40.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         item.channel?.let { ChannelLogo(it, 64.dp) }
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

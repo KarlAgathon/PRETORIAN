@@ -702,7 +702,7 @@ fun RotorBar(
     var focused by remember { mutableStateOf(false) }
     var pressed by remember { mutableStateOf<String?>(null) }
     var longDone by remember { mutableStateOf(false) }
-    BoxWithConstraints(modifier.fillMaxWidth().height(150.dp)
+    BoxWithConstraints(modifier.fillMaxWidth().height(if (Nd.on) 90.dp else 150.dp)
         .focusRequester(fr)
         .onFocusChanged { focused = it.isFocused }
         .onPreviewKeyEvent { e ->

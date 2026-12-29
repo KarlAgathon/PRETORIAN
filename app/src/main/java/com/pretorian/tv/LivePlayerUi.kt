@@ -167,7 +167,8 @@ fun LiveActionBar(fav: Boolean, catchupOk: Boolean, frs: Map<String, FocusReques
         else if (id == LiveUi.CATCHUP) RotorItem(id, tr(label), icon, badge = catchupOk)
         else RotorItem(id, tr(label), icon)
     }
-    Box(Modifier.reveal().fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 1f to (if (Nd.on) Color(0xE6000000) else Rot.Bg2.copy(alpha = .92f))))) {
+    Box(Modifier.reveal().fillMaxWidth().background((if (Nd.on) androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xE6000000), Color(0xF2000000)))
+        else androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 1f to Rot.Bg2.copy(alpha = .92f))))) {
         RotorBar(items, LiveBarMem.sel?.takeIf { k -> items.any { it.id == k } } ?: "pause", onSelect = { LiveBarMem.sel = it.id }, onActivate = { onAction(it.id) },
             focusRequester = frs.values.firstOrNull())
     }

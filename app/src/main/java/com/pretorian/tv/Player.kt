@@ -1466,7 +1466,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 }
             }
             if (lv == LiveUi.INFO) LiveInfoOverlay(item, index + 1, if (videoH > 0) qualityLabel(videoH) else null, liveEpg)
-            else Column(Modifier.fillMaxSize().padding(bottom = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+            else Column(Modifier.fillMaxSize().padding(bottom = if (Nd.on && lv == LiveUi.OPTIONS) 0.dp else 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
                 key(lv) {
                     when (lv) {
                         else -> {}

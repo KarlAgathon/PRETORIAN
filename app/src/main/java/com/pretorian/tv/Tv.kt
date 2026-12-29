@@ -1542,9 +1542,10 @@ fun NdTvSide(ch: Channel?) {
         }
         if (playing?.url == ch.url) T("OK · Preko cijelog ekrana", 13.sp, Nd.Dim)
         Spacer(Modifier.height(10.dp))
-        val st by load(ch.url, EpgShift.rev) { Store.byId(ctx, ch.pid)?.let { Repo.epg(it, ch, 4) } ?: emptyList() }
+        val st by load(ch.url, EpgShift.rev) { Store.byId(ctx, ch.pid)?.let { Repo.epg(it, ch, 10) } ?: emptyList() }
         val now = System.currentTimeMillis()
-        val list = (st as? Load.Ok)?.value.orEmpty().filter { it.end > now }.sortedBy { it.start }.take(3)
+        // owner 29.12.: now and the next two or three shows, not only one
+        val list = (st as? Load.Ok)?.value.orEmpty().filter { it.end > now }.sortedBy { it.start }.take(4)
         if (list.isEmpty()) { T(if (st is Load.Loading) tr("Učitavam program…") else tr("Nema EPG-a za ovaj kanal"), 15.sp, Nd.Dim); return@Column }
         val hm = remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()) }
         list.forEach { e ->
