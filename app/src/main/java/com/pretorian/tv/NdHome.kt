@@ -218,11 +218,11 @@ fun ndSettingsBg(page: String): Int? = when (page) {
     else -> when (SettingsTree.sectionOf(page)) {
         "sources" -> R.drawable.nd_bg_set_records
         "playback" -> R.drawable.nd_bg_set_vhs
-        "appearance" -> R.drawable.nd_bg_set_cards
+        "appearance" -> R.drawable.nd_bg_set_glass   // owner 29.12.: the letters and glass tiles
         "privacy" -> R.drawable.nd_bg_set_drawer
         "sportscenter" -> R.drawable.nd_bg_set_stadium
         "system" -> R.drawable.nd_bg_set_device
-        "notify" -> R.drawable.nd_bg_set_glass
+        "notify" -> R.drawable.nd_bg_set_cards
         else -> null
     }
 }

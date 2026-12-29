@@ -402,7 +402,16 @@ private fun NdRotorList(
         inSide = false; sideScroll.scrollTo(0)
         val vis = list.layoutInfo.visibleItemsInfo
         val first = vis.firstOrNull()?.index ?: 0; val last = vis.lastOrNull()?.index ?: 0
-        if (index <= first || index >= last) list.animateScrollToItem((index - 3).coerceAtLeast(0))
+        // owner 29.12.: continuous smooth scroll — ND keeps the focused row one row away from the edge, moving one row at a time
+        if (Nd.on && vis.isNotEmpty()) {
+            val rowPx = vis.first().size.toFloat()
+            when {
+                index < first -> list.animateScrollToItem(index)
+                index > last -> list.animateScrollToItem((index - (vis.size - 2)).coerceAtLeast(0))
+                index <= first && first > 0 -> list.animateScrollBy(-rowPx, androidx.compose.animation.core.tween(180))
+                index >= last - 1 && last < items.lastIndex -> list.animateScrollBy(rowPx, androidx.compose.animation.core.tween(180))
+            }
+        } else if (index <= first || index >= last) list.animateScrollToItem((index - 3).coerceAtLeast(0))
     }
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize()
         .focusRequester(fr)
@@ -486,12 +495,16 @@ private fun NdRotorList(
                 }
             }
         }
-        val card = LocalNdSideCard.current
+        // owner 29.12.: in NEW DAWN the right text always sits on a dark glass card, never straight on the photo
+        val card = LocalNdSideCard.current || Nd.on
+        val inPlayer = LocalNdSideCard.current
         if (side != null) Box(Modifier.offset(sideX, 0.dp).width(W - listW - gap).fillMaxSize()
-            .padding(top = if (card) H * .14f else H * .02f, bottom = if (card) H * .14f else H * .04f)
+            .padding(top = if (inPlayer) H * .14f else H * .05f, bottom = if (inPlayer) H * .14f else H * .05f)
             .then(if (card) Modifier.clip(Rnd(16.dp)).background(Color(0x99000000)).padding(22.dp) else Modifier)
             .then(if (inSide) Modifier.border(1.dp, Color.White.copy(alpha = .35f), Rnd(6.dp)).padding(start = 10.dp) else Modifier)) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalSideScroll provides sideScroll) { side(items[index]) }
+            Box(Modifier.fillMaxSize().padding(bottom = 24.dp)) {
+                androidx.compose.runtime.CompositionLocalProvider(LocalSideScroll provides sideScroll) { side(items[index]) }
+            }
             SideMore(sideScroll, inSide)
         }
         title?.let { T(it.uppercase(), 13.sp, Nd.Dim, modifier = Modifier.align(Alignment.TopEnd)) }
@@ -518,6 +531,8 @@ private fun RotorGlyph(it: RotorItem, size: Dp) {
 @Composable
 private fun RotorTrail(it: RotorItem, size: Dp, font: Float) {
     when {
+        // owner 29.12.: NEW DAWN — only the chosen row shows a round check, the others stay clean (no empty boxes)
+        it.check != null && Nd.on -> if (it.check) Ico(R.drawable.lc_circle_check, size * .7f, Color.White)
         it.check != null -> Box(Modifier.size(size * .62f).border(1.3.dp, Rot.Box, Rnd(4.dp)), contentAlignment = Alignment.Center) {
             if (it.check) Ico(R.drawable.lc_check, size * .5f, Rot.Text)
         }
@@ -581,7 +596,10 @@ fun RotaryFrame(modifier: Modifier = Modifier, title: String? = null, widthFract
                 content(androidx.compose.foundation.layout.PaddingValues(top = H * .02f, bottom = H * .25f))
             }
             if (info) Box(Modifier.absoluteOffset(W * (wf + .05f), 0.dp).width(W * (1f - wf - .05f)).fillMaxSize()
-                .padding(top = H * .02f, bottom = H * .06f)) { SetInfoPanel() }
+                .padding(top = H * .06f, bottom = H * .06f)
+                // owner 29.12.: the explanation stands on a dark glass card, never straight on the photo
+                .clip(Rnd(16.dp)).background(Color(0xA6000000)).border(1.dp, Color.White.copy(alpha = .10f), Rnd(16.dp))
+                .padding(horizontal = 26.dp, vertical = 22.dp)) { SetInfoPanel() }
         }
         return
     }

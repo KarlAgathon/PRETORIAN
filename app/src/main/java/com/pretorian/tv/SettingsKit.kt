@@ -117,6 +117,14 @@ object SetMeta {
         listOf("trailer") to R.drawable.lc_film, listOf("epizod", "uvod", "preskoči") to R.drawable.lc_layers,  // i18n-ignore
         listOf("kanal", "arhiv", "pauza", "premota") to R.drawable.lc_tv, listOf("obavješt", "podsjet") to R.drawable.lc_bell,  // i18n-ignore
         listOf("mreža", "vpn", "internet") to R.drawable.lc_wifi, listOf("više opcija", "napredno") to R.drawable.lc_more_horizontal,  // i18n-ignore
+        listOf("dizajn", "tema", "izgled") to R.drawable.lc_palette, listOf("brzin", "speed") to R.drawable.lc_gauge2,  // i18n-ignore
+        listOf("kvalitet", "rezolucij", "slika", "omjer", "zoom") to R.drawable.lc_monitor, listOf("verzij", "o aplikac") to R.drawable.lc_info,  // i18n-ignore
+        listOf("id uređaja", "id ") to R.drawable.lc_hash, listOf("naziv", "ime ") to R.drawable.lc_pencil, listOf("stabiln") to R.drawable.lc_shield_check,  // i18n-ignore
+        listOf("izvještaj", "izvoz", "dijagnost", "log") to R.drawable.lc_file_text, listOf("epg", "vodič", "program") to R.drawable.lc_calendar_clock,  // i18n-ignore
+        listOf("playlist", "server", "izvor") to R.drawable.lc_server, listOf("sport", "utakmic", "liga") to R.drawable.lc_trophy,  // i18n-ignore
+        listOf("film", "serij") to R.drawable.lc_film, listOf("pretrag", "traž") to R.drawable.lc_search, listOf("telefon", "qr") to R.drawable.lc_smartphone,  // i18n-ignore
+        listOf("noć", "spavanj", "tajmer") to R.drawable.lc_moon, listOf("ažurir", "update") to R.drawable.lc_cloud_download,  // i18n-ignore
+        listOf("potrošnj", "promet", "podatak") to R.drawable.lc_bar_chart, listOf("početn", "home") to R.drawable.lc_house,  // i18n-ignore
         listOf("sat") to R.drawable.lc_clock, listOf("baz", "praćenje") to R.drawable.lc_hard_drive, listOf("nastavi") to R.drawable.lc_play,  // i18n-ignore
     )
     fun icon(title: String): Int { val t = title.lowercase(); return ICONS.firstOrNull { (ks, _) -> ks.any { t.contains(it) } }?.second ?: R.drawable.lc_sliders_horizontal }
@@ -155,8 +163,12 @@ fun SetRow(title: String, sub: String? = null, value: String? = null, arrow: Str
         onClick = { SetFocus.last = id; SetFocus.pending = true; onClick() }, onMenu = onLong,
         onFocus = { SetFocus.last = id; SetInfo.show(SetMeta.icon(title), tr(title), sub?.let { tr(it) } ?: SetMeta.desc(title), listOfNotNull(value?.takeIf { it.isNotBlank() && it != "›" && it != "↺" }?.let { tr(it) })) },
         focusRequester = fr, shape = Rnd(if (Nd.on) 10.dp else 3.dp), normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color.Transparent, focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f) { f ->
-        Row(Modifier.fillMaxWidth().padding(start = ARC_ROW_START, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = if (Nd.on) 14.dp else ARC_ROW_START, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            // NEW DAWN (owner 29.12.): every settings row has its icon, and the chosen value stands on the right
+            if (Nd.on) { Ico(SetMeta.icon(title), LocalSetDims.current.icon, Color.White); Spacer(Modifier.width(14.dp)) }
             SetName(title, f, Modifier.weight(1f))
+            if (Nd.on) value?.takeIf { it.isNotBlank() && it != "›" && it != "↺" && it != "▼" }?.let { NdCutText(tr(it), 16f, Nd.Soft, modifier = Modifier.widthIn(max = 220.dp)) }
+            if (Nd.on && (arrow == "›" || arrow == "▼")) { Spacer(Modifier.width(8.dp)); Ico(R.drawable.lc_chevron_right, 16.dp, Nd.Dim) }
         }
     }
     // the value may change while the row is focused (a choice was made): the right panel follows
@@ -266,8 +278,10 @@ fun SetSlider(title: String, sub: String?, value: Int, min: Int, max: Int, step:
     Focusable(modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = rotRowH()),
         onClick = { SetFocus.last = id; SliderOpen.id = "sl:$title" }, onFocus = { SetFocus.last = id; SetInfo.show(SetMeta.icon(title), tr(title), sub?.let { tr(it) } ?: SetMeta.desc(title), listOf(fmt(cur))) }, focusRequester = fr,
         shape = Rnd(if (Nd.on) 10.dp else 3.dp), normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color.Transparent, focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f) { f ->
-        Row(Modifier.fillMaxWidth().padding(start = ARC_ROW_START, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = if (Nd.on) 14.dp else ARC_ROW_START, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (Nd.on) { Ico(SetMeta.icon(title), LocalSetDims.current.icon, Color.White); Spacer(Modifier.width(14.dp)) }
             SetName(title, f, Modifier.weight(1f))
+            if (Nd.on) T(fmt(cur), 16.sp, Nd.Soft)
         }
     }
     if (SetFocus.last == id) LaunchedEffect(cur) { SetInfo.show(SetMeta.icon(title), tr(title), sub?.let { tr(it) } ?: SetMeta.desc(title), listOf(fmt(cur))) }

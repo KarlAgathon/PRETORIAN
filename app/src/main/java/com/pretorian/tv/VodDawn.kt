@@ -468,6 +468,7 @@ fun PosterPager(
     onOpen: (Int, VItem) -> Unit,
 ) {
     if (list.isEmpty()) return
+    if (Nd.on) { NdPosterRows(list, ctl, modifier, entry, onFocusIdx, onUp, onLeftEdge, onLong, cols, onOpen); return }
     val last = (list.size - 1) / cols
     if (ctl.page > last) ctl.page = last
     if (ctl.idx > list.lastIndex) ctl.idx = list.lastIndex
@@ -507,6 +508,62 @@ fun PosterPager(
                             PosterCell(v, frm.width(posterW).height(posterH + titleH), posterH, ctl.fr(i),
                                 onFocus = { ctl.idx = i; onFocusIdx(i) },
                                 onLong = onLong?.let { l -> { l(i, v) } }) { ctl.idx = i; onOpen(i, v) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** owner 29.12.: NEW DAWN — posters scroll smoothly row by row (the next row peeks in), no page jumps */
+@Composable
+private fun NdPosterRows(
+    list: List<VItem>, ctl: PagerCtl, modifier: Modifier, entry: FocusRequester?,
+    onFocusIdx: (Int) -> Unit, onUp: (() -> Boolean)?, onLeftEdge: (() -> Boolean)?,
+    onLong: ((Int, VItem) -> Unit)?, cols: Int, onOpen: (Int, VItem) -> Unit,
+) {
+    val last = (list.size - 1) / cols
+    if (ctl.page > last) ctl.page = last
+    if (ctl.idx > list.lastIndex) ctl.idx = list.lastIndex
+    val state = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = ctl.page)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    LaunchedEffect(ctl.tick) { if (ctl.tick > 0) { delay(30); ctl.focus() } }
+    fun go(row: Int, i: Int) {
+        ctl.page = row; ctl.idx = i
+        scope.launch { state.animateScrollToItem(row); ctl.focus() }
+    }
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().onPreviewKeyEvent { e ->
+        if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+        val col = ctl.idx % cols
+        when (e.key) {
+            Key.DirectionDown -> { if (ctl.page < last) go(ctl.page + 1, minOf((ctl.page + 1) * cols + col, list.lastIndex)); true }
+            Key.DirectionUp -> if (ctl.page > 0) { go(ctl.page - 1, (ctl.page - 1) * cols + col); true } else onUp?.invoke() ?: false
+            Key.DirectionLeft -> if (col == 0) onLeftEdge?.invoke() ?: false else false
+            Key.DirectionRight -> col == cols - 1 || ctl.idx == list.lastIndex
+            else -> false
+        }
+    }) {
+        val gap = (maxWidth * .012f).coerceIn(8.dp, 16.dp)
+        val titleH = 24.dp
+        val slotW = (maxWidth - gap * (cols - 1)) / cols
+        // a row is at most ~78 % of the height, so the next row always peeks in and the move feels continuous
+        val posterH = minOf(slotW * 1.5f, maxHeight * .78f - titleH).coerceAtLeast(80.dp)
+        val posterW = minOf(slotW, posterH / 1.5f)
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), state = state, userScrollEnabled = false,
+            verticalArrangement = Arrangement.spacedBy(gap)) {
+            items(last + 1, key = { it }) { r ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    for (c in 0 until cols) {
+                        val i = r * cols + c
+                        Box(Modifier.width(slotW).height(posterH + titleH), contentAlignment = Alignment.TopCenter) {
+                            val v = list.getOrNull(i)
+                            if (v != null) key(v.id + v.url) {
+                                val frm = if (entry != null && i == ctl.page * cols) Modifier.focusRequester(entry) else Modifier
+                                PosterCell(v, frm.width(posterW).height(posterH + titleH), posterH, ctl.fr(i),
+                                    onFocus = { ctl.idx = i; if (ctl.page != r) ctl.page = r; onFocusIdx(i) },
+                                    onLong = onLong?.let { l -> { l(i, v) } }) { ctl.idx = i; onOpen(i, v) }
+                            }
                         }
                     }
                 }
