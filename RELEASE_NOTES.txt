@@ -1,3 +1,10 @@
+3.0.3.4 – NEW DAWN like the approved pictures
+
+- Settings: small section names above groups of rows.
+- Player buttons: icon above the name, spread evenly over the width; the band a little darker for bright channels.
+- TV: closer to both edges, bigger preview, programme rows down to the last channel row.
+- EPG in the player: a more compact list, the description further right.
+
 3.0.3.3 – clear channel logos
 
 - Channel logos fill their box in the channel lists (TV, player list, history), bigger and clearer.
