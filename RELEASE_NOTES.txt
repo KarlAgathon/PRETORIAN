@@ -1,3 +1,13 @@
+3.0.3.2 – NEW DAWN proportions
+
+- Same margin from every edge, one font size per screen, header text the size of the top bar.
+- TV: group names up to the arrow, channel list closer to the left, focus bar starts at the logo, bigger preview, programme never cut.
+- Player: the button bar on the very bottom on one soft band; with a menu open one foil only; DOWN from a menu goes to the buttons; Back from Timer goes to the buttons; the last row is never cut.
+- Picture: drawing at the right edge with the text under it.
+- Details: smaller rows, the description uses the whole right side.
+- Films and series lists: one font size, posters further from the list with a little more room between them.
+- Subtitles: language flags on online versions, details in clean lines without a box.
+
 3.0.3.1 – NEW DAWN layout
 
 - Choices (Design, clock format and others) open as a glass card with icons and a check on the chosen one.
