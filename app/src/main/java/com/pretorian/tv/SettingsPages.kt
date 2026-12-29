@@ -673,7 +673,77 @@ internal fun UpdateV2() {
         Updater.available?.let { nu -> if (Updater.progress !in 0..101) Updater.install(ctx, nu) }
     }
     val u = Updater.available
-    key(rev) {
+    if (Nd.on) key(rev) {
+        // owner 30.12. (like Signum): one centred column — logo, version, Stable, the check, how often, going back and
+        // what is new, in normal letters, everything scrolls; nothing squeezed to the left
+        val prev = releases.filter { it.name != BuildInfo.VERSION && (it.name.split('.').map { x -> x.toIntOrNull() ?: 0 }.let { a ->
+            val b = BuildInfo.VERSION.split('.').map { x -> x.toIntOrNull() ?: 0 }; (0 until 4).firstOrNull { i -> a.getOrElse(i) { 0 } != b.getOrElse(i) { 0 } }?.let { i -> a.getOrElse(i) { 0 } < b.getOrElse(i) { 0 } } ?: false }) }
+        val stable = releases.firstOrNull()
+        val mine = releases.firstOrNull { it.name == BuildInfo.VERSION }
+        val pr = Updater.progress
+        val first = remember { FocusRequester() }
+        LaunchedEffect(Unit) { delay(80); first.tryFocus() }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.fillMaxWidth(.58f).widthIn(max = 760.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                PretorianLogo(Modifier.height(54.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    T(BuildInfo.VERSION, 34.sp, Color.White, FontWeight.Bold)
+                    if (Updater.stableName == BuildInfo.VERSION) Row(Modifier.clip(Rnd(8.dp)).background(Color(0x33FFFFFF)).padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically) { Ico(R.drawable.lc_shield_check, 16.dp, Color.White); Spacer(Modifier.width(6.dp)); T("Stable", 15.sp, Color.White, FontWeight.SemiBold) }  // i18n-ignore
+                }
+                mine?.date?.let { T(it, 15.sp, Nd.Dim) }
+                when {
+                    checking -> T(tr("Provjeravam…"), 17.sp, Color.White)
+                    u != null -> T(trf("Nova verzija: %s", u.name), 18.sp, C.Amber, FontWeight.SemiBold)
+                    else -> T(tr("✓ Imaš najnoviju verziju"), 17.sp, C.Green, FontWeight.SemiBold)
+                }
+                if (u != null && pr !in 0..101) SetRow(if (Updater.paused) "Nastavi preuzimanje" else "Ažuriraj sada", null, u.name, focusRequester = first) { scope.launch { Updater.install(ctx, u) } }
+                SetRow(if (checking) "Provjeravam…" else "Provjeri novu verziju", null, null, focusRequester = if (u == null || pr in 0..101) first else null) {
+                    if (!checking) { checking = true; scope.launch { Prefs.put("upd_skip", ""); Updater.check(ctx); checking = false; checkedAt = System.currentTimeMillis() } }
+                }
+                if (pr in 0..100) {
+                    val mb = { b: Long -> String.format("%.1f", b / 1_048_576.0) }
+                    T(listOf(tr("Preuzimanje"), " · ", mb(Updater.doneBytes), " / ", mb(Updater.totalBytes), " MB · ", pr, " %").joinToString(""), 15.sp, Color.White)  // i18n-ignore
+                    Box(Modifier.fillMaxWidth().height(6.dp).clip(Pill).background(C.Line)) { Box(Modifier.fillMaxWidth(pr / 100f).fillMaxHeight().background(Color.White)) }
+                    SetRow("Pauza", null, null) { Updater.pause() }
+                    SetRow("Otkaži", null, null) { Updater.cancel = true }
+                } else if (pr == 101) T(tr("Instaliram… Ne klikaj ponovo, Android sam završava i aplikacija se ponovo pokrene."), 15.sp, Color.White, maxLines = 3)
+                Updater.signature?.let { ok -> T(tr(if (ok) "Potpis provjeren" else "Potpis ne odgovara – instalacija zaustavljena"), 14.sp, if (ok) C.Green else C.Danger, FontWeight.SemiBold) }
+                Updater.status?.let { T(it, 14.sp, C.Amber, maxLines = 3) }
+                SetDrop("Provjeravaj", "nove verzije", listOf("Pri pokretanju", "Svaki sat", "Dnevno", "Mjesečno"),
+                    Prefs.str("upd_every", "1").toIntOrNull() ?: 1) { Prefs.put("upd_every", it.toString()); rev++ }
+                val p0 = prev.firstOrNull()
+                SetRow("Prethodna verzija", p0?.let { it.name + " · " + it.date } ?: if (rels is Load.Loading) tr("Učitavam verzije…") else tr("Nema starijih verzija za vraćanje."),
+                    if (p0 != null) "›" else "", onLong = { p0?.let { back = it } }) { p0?.let { back = it } }
+                SetRow("Zadnja Stable", stable?.let { it.name + " · " + it.date + if (it.name == BuildInfo.VERSION) " · " + tr("instalirana") else "" } ?: "",
+                    if (stable != null && stable.name != BuildInfo.VERSION) "›" else "") { stable?.takeIf { it.name != BuildInfo.VERSION }?.let { back = it } }
+                // what is new in the installed version, in full; ▲ ▼ scrolls it
+                val notes = ((u?.let { nu -> releases.firstOrNull { it.name == nu.name } } ?: mine)?.notes ?: "").lines()
+                    .map { it.trim().removePrefix("-").removePrefix("•").trim() }.filter { it.isNotBlank() }
+                if (notes.isNotEmpty()) {
+                    T(tr("Šta je novo"), 18.sp, Color.White, FontWeight.Bold, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                    val ns = rememberScrollState()
+                    var fo by remember { mutableStateOf(false) }
+                    Box(Modifier.fillMaxWidth().heightIn(max = 300.dp).clip(Rnd(12.dp)).background(Color(0x40000000))
+                        .border(if (fo) 1.5.dp else 1.dp, Color.White.copy(alpha = if (fo) .8f else .2f), Rnd(12.dp))
+                        .onFocusChanged { fo = it.isFocused }
+                        .onPreviewKeyEvent { e ->
+                            if (e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            when (e.key) {
+                                androidx.compose.ui.input.key.Key.DirectionDown -> { if (ns.value >= ns.maxValue) false else { scope.launch { ns.animateScrollBy(140f) }; true } }
+                                androidx.compose.ui.input.key.Key.DirectionUp -> { if (ns.value <= 0) false else { scope.launch { ns.animateScrollBy(-140f) }; true } }
+                                else -> false
+                            }
+                        }.focusable().padding(16.dp)) {
+                        Column(Modifier.verticalScroll(ns), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            notes.forEach { l -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { T("•", 16.sp, Color.White, FontWeight.Bold); T(l, 16.sp, Color(0xFFDDE1E6)) } }  // i18n-ignore
+                        }
+                    }
+                }
+            }
+        }
+    } else key(rev) {
         SetPage("Ažuriranje") {
             // ---- on top: the version you have (green) and, next to it, the new one (yellow)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

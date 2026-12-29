@@ -3584,6 +3584,7 @@ Pola sata: jedna epizoda serije.|Half an hour: one episode of a series.|Eine hal
 Sat vremena: dvije epizode ili pola filma.|One hour: two episodes or half a film.|Eine Stunde: zwei Folgen oder ein halber Film.|Sat vremena: dvije epizode ili pola filma.|Сат времена: две епизоде или пола филма.|Един час: два епизода или половин филм.|O oră: două episoade sau jumătate de film.|Bir saat: iki bölüm veya yarım film.|Un'ora: due episodi o mezzo film.|ساعة: حلقتان أو نصف فيلم.
 Sat i po: otprilike cijeli film.|An hour and a half: about a whole film.|Anderthalb Stunden: etwa ein ganzer Film.|Sat i pol: otprilike cijeli film.|Сат и по: отприлике цео филм.|Час и половина: около цял филм.|O oră și jumătate: cam un film întreg.|Bir buçuk saat: yaklaşık bütün bir film.|Un'ora e mezza: circa un film intero.|ساعة ونصف: فيلم كامل تقريبًا.
 do %s|until %s|bis %s|do %s|до %s|до %s|până la %s|%s'e kadar|fino alle %s|حتى %s
+Nova verzija: %s|New version: %s|Neue Version: %s|Nova verzija: %s|Нова верзија: %s|Нова версия: %s|Versiune nouă: %s|Yeni sürüm: %s|Nuova versione: %s|إصدار جديد: %s
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {

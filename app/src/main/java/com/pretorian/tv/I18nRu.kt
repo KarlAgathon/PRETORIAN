@@ -3115,4 +3115,5 @@ Pola sata: jedna epizoda serije.|Полчаса: одна серия сериа�
 Sat vremena: dvije epizode ili pola filma.|Час: две серии или полфильма.
 Sat i po: otprilike cijeli film.|Полтора часа: примерно целый фильм.
 do %s|до %s
+Nova verzija: %s|Новая версия: %s
 """.trimIndent()
