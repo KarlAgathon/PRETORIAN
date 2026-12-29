@@ -486,8 +486,10 @@ private fun NdRotorList(
                 }
             }
         }
+        val card = LocalNdSideCard.current
         if (side != null) Box(Modifier.offset(sideX, 0.dp).width(W - listW - gap).fillMaxSize()
-            .padding(top = H * .02f, bottom = H * .04f)
+            .padding(top = if (card) H * .14f else H * .02f, bottom = if (card) H * .14f else H * .04f)
+            .then(if (card) Modifier.clip(Rnd(16.dp)).background(Color(0x99000000)).padding(22.dp) else Modifier)
             .then(if (inSide) Modifier.border(1.dp, Color.White.copy(alpha = .35f), Rnd(6.dp)).padding(start = 10.dp) else Modifier)) {
             androidx.compose.runtime.CompositionLocalProvider(LocalSideScroll provides sideScroll) { side(items[index]) }
             SideMore(sideScroll, inSide)

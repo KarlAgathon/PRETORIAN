@@ -86,6 +86,8 @@ object Nd {
 
 /** the background of the screen being drawn (each section sets its own photo) */
 val LocalNdBg = androidx.compose.runtime.compositionLocalOf { R.drawable.nd_bg_set_remote }
+/** over a playing picture: the right-hand explanation of a list stands on a see-through dark card (owner 29.12.) */
+val LocalNdSideCard = androidx.compose.runtime.compositionLocalOf { false }
 
 /** glass focus: subtle translucent fill and a thin white border; nothing when not focused */
 fun Modifier.ndGlass(focused: Boolean, r: Dp = 12.dp): Modifier =

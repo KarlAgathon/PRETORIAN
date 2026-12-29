@@ -1307,8 +1307,15 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             // rotor over the whole picture — arc corner to corner, fixed frame at half height, rows on the arc, fading by distance.
             // The bottom control bar is not touched (08): it is drawn after this, above it, unchanged.
             if (lv in LIVE_ROTOR_PAGES) key(lv) {
+                // NEW DAWN (owner 29.12.): the panel ~50 % bigger, a soft dark fade behind the list on the left (no hard edge),
+                // the description in the middle on a see-through card, and room for the button bar below
+                val ndD = androidx.compose.ui.platform.LocalDensity.current
+                val ndBig = remember(ndD) { androidx.compose.ui.unit.Density(ndD.density * (if (Nd.on) 1.45f else 1f), ndD.fontScale) }
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides ndBig, LocalNdSideCard provides Nd.on) {
                 Box(Modifier.fillMaxSize()
-                    .background(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Rot.Bg1.copy(alpha = .90f), .38f to Rot.Bg1.copy(alpha = .72f), .62f to Color.Transparent))
+                    .background(if (Nd.on) androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color(0xE6000000), .35f to Color(0xB3000000), .6f to Color(0x66000000), 1f to Color(0x33000000))
+                        else androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Rot.Bg1.copy(alpha = .90f), .38f to Rot.Bg1.copy(alpha = .72f), .62f to Color.Transparent))
+                    .then(if (Nd.on) Modifier.padding(start = 40.dp, end = 36.dp, top = 24.dp, bottom = 76.dp) else Modifier)
                     .trapFocus()) {
                     val nowT = System.currentTimeMillis()
                     val hm = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
@@ -1463,6 +1470,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         }
                         else -> {}
                     }
+                }
                 }
             }
             if (lv == LiveUi.INFO) LiveInfoOverlay(item, index + 1, if (videoH > 0) qualityLabel(videoH) else null, liveEpg)
