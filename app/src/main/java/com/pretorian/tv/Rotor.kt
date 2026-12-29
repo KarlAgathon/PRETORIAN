@@ -466,7 +466,7 @@ private fun NdRotorList(
         // NEW DAWN: the list keeps the caller's width (narrow panels in the player stay narrow); with a side panel at most half
         val listW = W * (if (side != null) rowsWidth.coerceIn(.3f, .5f) else rowsWidth.coerceIn(.3f, 1f))
         val listX = if (mirror) W - listW else 0.dp
-        val gap = W * .05f   // owner: a clear gap between the list and the right column
+        val gap = W * (if (LocalNdSidePlain.current) .03f else .05f)   // owner: a clear gap between the list and the right column
         val sideX = if (mirror) 0.dp else listW + gap
         // owner 29.12.: a list shorter than the screen stands in the middle between the top and the bottom edge
         val total = rowH * items.size

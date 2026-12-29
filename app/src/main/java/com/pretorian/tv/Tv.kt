@@ -577,7 +577,7 @@ private fun TvList(nav: Nav) {
                     onLong = { ri -> (byId[ri.id] as? GRow.Group)?.ref?.let { g -> if (g.pid != null && g.cat.id != ALL_GROUP) { st.focusKey = ri.id; st.groupMenu = g } } },
                     onRight = { (byId[st.focusKey] as? GRow.Group)?.let { openRow(it); true } ?: false },
                     onLeft = { nav.back(); true },
-                    rowsWidth = if (Nd.on) .48f else .44f, title = "PRETORIAN / TV",  // i18n-ignore
+                    rowsWidth = if (Nd.on) .48f else .44f, title = if (Nd.on) null else "PRETORIAN / TV",  // i18n-ignore
                 ) { ri ->
                     val x = byId[ri.id]
                     val line = when (x) {
@@ -833,7 +833,7 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                     androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides true) {
                     Rotor(chRearr.apply(items), chRearr.id ?: rotSel, focusRequester = chRotorFr, autoFocus = false, rowsWidth = if (side != null) (if (Nd.on) .43f else .34f) else .80f, round = true,
                         modifier = chRearr.keys(),
-                        title = MC_TV + " / " + g.cat.name,
+                        title = if (Nd.on) null else MC_TV + " / " + g.cat.name,   // owner 29.12.: the header already says it
                         onSelect = { ri -> rotSel = ri.id },
                         onActivate = { ri ->
                             if (ri.id == CLEAR_ROW) { clearAllAsk = true; return@Rotor }
