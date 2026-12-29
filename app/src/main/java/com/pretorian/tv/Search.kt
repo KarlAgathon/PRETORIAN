@@ -87,7 +87,32 @@ object ProgIndex {
     }
 }
 
-private fun norm(s: String) = Sports.norm(s)
+private fun norm(s: String) = Sports.norm(SearchFold.latin(s))
+
+/** NEW DAWN search (approved): Cyrillic typed or named is found as Latin, and one wrong letter is forgiven */
+object SearchFold {
+    private val CYR: Map<Char, String> = ("а=a б=b в=v г=g д=d ђ=dj е=e ж=z з=z и=i ј=j к=k л=l љ=lj м=m н=n њ=nj о=o п=p р=r с=s т=t " +  // i18n-ignore
+        "ћ=c у=u ф=f х=h ц=c ч=c џ=dz ш=s й=j ы=y э=e ю=ju я=ja ё=e щ=sc ъ= ь=").split(' ').associate { it[0] to it.substring(2) }  // i18n-ignore
+    fun latin(s: String): String {
+        if (s.none { it in '\u0400'..'\u04FF' }) return s
+        val b = StringBuilder()
+        for (c in s) { val l = c.lowercaseChar(); val r = CYR[l]; if (r == null) b.append(c) else b.append(r) }
+        return b.toString()
+    }
+    /** true when [w] equals some word of [text] with at most one letter changed, added or missing (words of 4+ letters) */
+    fun near(text: String, w: String): Boolean {
+        if (w.length < 4) return false
+        return text.split(' ').any { t -> kotlin.math.abs(t.length - w.length) <= 1 && dist1(t, w) }
+    }
+    private fun dist1(a: String, b: String): Boolean {
+        if (a == b) return true
+        if (a.length == b.length) return a.indices.count { a[it] != b[it] } <= 1
+        val (s, l) = if (a.length < b.length) a to b else b to a
+        var i = 0; var j = 0; var skip = false
+        while (i < s.length && j < l.length) { if (s[i] == l[j]) { i++; j++ } else { if (skip) return false; skip = true; j++ } }
+        return true
+    }
+}
 
 /** Everything you can search, split in parts that load one after another: channels, movies, series, programmes. */
 object SearchIndex {
@@ -163,7 +188,15 @@ object SearchIndex {
                 if (it.n.startsWith(words[0])) { if (starts.size < max) starts.add(it.hit) } else if (other.size < max) other.add(it.hit)
             }
         }
-        (exact + starts + other).take(max)
+        val all = (exact + starts + other).take(max)
+        if (all.isNotEmpty()) return@withContext all
+        // nothing found: allow one typing mistake per word ("Simpsons" ↔ "Simsons")
+        val near = ArrayList<Hit>()
+        for ((index, it) in list.withIndex()) {
+            if (index % 256 == 0) coroutineContext.ensureActive()
+            if (words.all { w -> it.n.contains(w) || SearchFold.near(it.n, w) }) { near.add(it.hit); if (near.size >= max) break }
+        }
+        near
     }
 }
 

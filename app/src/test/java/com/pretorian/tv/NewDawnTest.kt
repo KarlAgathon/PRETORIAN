@@ -53,3 +53,13 @@ class NewDawnPlainTest {
         org.junit.Assert.assertEquals("EX-YU FILMSKI.", ndGroupLabel("Ex-Yu filmski kanali HD"))
     }
 }
+
+class SearchFoldTest {
+    @org.junit.Test fun cyrillicAndTypos() {
+        org.junit.Assert.assertEquals("hbo", SearchFold.latin("ХБО").lowercase())
+        org.junit.Assert.assertTrue(SearchFold.near("the simpsons", "simsons"))
+        org.junit.Assert.assertTrue(SearchFold.near("the simpsons", "simpsonz"))
+        org.junit.Assert.assertFalse(SearchFold.near("the simpsons", "sim"))
+        org.junit.Assert.assertFalse(SearchFold.near("the simpsons", "samsung"))
+    }
+}

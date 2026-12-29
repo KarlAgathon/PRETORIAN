@@ -3010,4 +3010,6 @@ Titlovi uključeni|Субтитры включены
 Titlovi isključeni|Субтитры выключены
 Izaberi vrstu playliste. Podatke možeš upisati i s telefona.|Выберите тип плейлиста. Данные можно ввести и с телефона.
 MAC adresa (00:1A:79:…)|MAC-адрес (00:1A:79:…)
+Na Početnoj: %s|На главной: %s
+TV i Postavke su uvijek na Početnoj|ТВ и Настройки всегда на главной
 """.trimIndent()

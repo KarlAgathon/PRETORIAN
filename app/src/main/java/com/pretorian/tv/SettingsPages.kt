@@ -402,8 +402,15 @@ internal fun GeneralV2() {
         SetPage("Opće", "Sve je isključeno dok ga ne uključiš.") {
             // spec 02 §12: the two Home rows can be hidden and brought back here (hiding never deletes anything)
             SetSection("Početni ekran")
+            if (Nd.on) {
+                // NEW DAWN Home (approved): Filmovi, Serije, Sport and Pretraga can be hidden; TV and Postavke always stay
+                listOf("movies" to "Filmovi", "series" to "Serije", "sport" to "Sport", "search" to "Pretraga").forEach { (k, t) ->
+                    SetSwitch(trf("Na Početnoj: %s", tr(t)), "TV i Postavke su uvijek na Početnoj", !NdHomeItems.hidden(k)) { NdHomeItems.setHidden(k, !it); rev++ }
+                }
+            } else {
             SetSwitch("Gornji red (Nastavi gledati / novi filmovi)", null, HomeRows.upper) { HomeRows.upper = it; rev++ }
             SetSwitch("Donji red (TV kanali)", null, HomeRows.lower) { HomeRows.lower = it; rev++ }
+            }
             SetSection("Pokretanje")
             SetDrop("Kad se aplikacija otvori, prvo vidiš", "Nazad s tog ekrana vodi na Početnu",
                 listOf("Početna", "TV", "Filmovi", "Serije", "Sports Center", "Zadnji kanal"), General.start) { Prefs.put("start_screen", it.toLong()); rev++ }
