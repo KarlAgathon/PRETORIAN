@@ -3637,6 +3637,17 @@ biće sakriveno|will be hidden|werden ausgeblendet|bit će skriveno|биће с�
 Novi redoslijed|New order|Neue Reihenfolge|Novi redoslijed|Нови редослед|Нов ред|Ordine nouă|Yeni sıra|Nuovo ordine|الترتيب الجديد
 Izvori programa|Programme sources|Programmquellen|Izvori programa|Извори програма|Източници на програмата|Surse de program|Program kaynakları|Fonti della guida|مصادر البرامج
 Dodavanje i osvježavanje|Adding and refreshing|Hinzufügen und Aktualisieren|Dodavanje i osvježavanje|Додавање и освежавање|Добавяне и обновяване|Adăugare și actualizare|Ekleme ve yenileme|Aggiunta e aggiornamento|الإضافة والتحديث
+Postavke › Sport › Sportovi|Settings › Sport › Sports|Einstellungen › Sport › Sportarten|Postavke › Sport › Sportovi|Подешавања › Спорт › Спортови|Настройки › Спорт › Спортове|Setări › Sport › Sporturi|Ayarlar › Spor › Sporlar|Impostazioni › Sport › Sport|الإعدادات › الرياضة › الرياضات
+Trenutno se ništa ne igra uživo|Nothing is playing live right now|Gerade läuft nichts live|Trenutačno se ništa ne igra uživo|Тренутно се ништа не игра уживо|В момента нищо не се играе на живо|Acum nu se joacă nimic în direct|Şu anda canlı oynanan bir şey yok|Al momento non si gioca nulla in diretta|لا يُلعب شيء مباشرة الآن
+Izaberi drugu listu lijevo ili drugi sport gore.|Pick another list on the left or another sport above.|Wähle links eine andere Liste oder oben eine andere Sportart.|Odaberi drugi popis lijevo ili drugi sport gore.|Изабери другу листу лево или други спорт горе.|Избери друг списък вляво или друг спорт горе.|Alege altă listă în stânga sau alt sport sus.|Soldan başka bir liste ya da yukarıdan başka bir spor seç.|Scegli un altro elenco a sinistra o un altro sport in alto.|اختر قائمة أخرى على اليسار أو رياضة أخرى في الأعلى.
+ima u tvojoj listi|is in your list|ist in deiner Liste|ima na tvom popisu|има у твојој листи|има в твоя списък|este în lista ta|listende var|è nella tua lista|موجود في قائمتك
+uživo|live|live|uživo|уживо|на живо|în direct|canlı|in diretta|مباشر
+kraj|full time|Ende|kraj|крај|край|final|bitti|fine|انتهت
+UŽIVO SADA|LIVE NOW|JETZT LIVE|UŽIVO SADA|УЖИВО САДА|НА ЖИВО СЕГА|ÎN DIRECT ACUM|ŞİMDİ CANLI|ORA IN DIRETTA|مباشر الآن
+DANAS|TODAY|HEUTE|DANAS|ДАНАС|ДНЕС|AZI|BUGÜN|OGGI|اليوم
+SUTRA|TOMORROW|MORGEN|SUTRA|СУТРА|УТРЕ|MÂINE|YARIN|DOMANI|غدًا
+MOJI TIMOVI|MY TEAMS|MEINE TEAMS|MOJE MOMČADI|МОЈИ ТИМОВИ|МОИТЕ ОТБОРИ|ECHIPELE MELE|TAKIMLARIM|LE MIE SQUADRE|فرقي
+ZAVRŠENO|FINISHED|BEENDET|ZAVRŠENO|ЗАВРШЕНО|ЗАВЪРШЕНИ|TERMINATE|BİTENLER|FINITE|انتهت
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {

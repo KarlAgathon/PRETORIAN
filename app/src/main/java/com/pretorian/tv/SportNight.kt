@@ -174,7 +174,7 @@ fun SportNight(nav: Nav) {
             SportHeader()
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (SportNav.level) {
-                    0 -> SportLanding(feed, nav)
+                    0, 1 -> if (Nd.on) NdSportMain(feed, nav) else if (SportNav.level == 0) SportLanding(feed, nav) else SportBrowser(feed, nav)
                     1 -> SportBrowser(feed, nav)
                     else -> {
                         val e = feed.list.firstOrNull { it.id == SportNav.matchId }?.also { SportNav.last = it }
@@ -1365,3 +1365,144 @@ fun ScoreCornerOverlay() {
 }
 
 private const val PCT = " %"  // i18n-ignore
+
+
+/* ============================================================== NEW DAWN Sport (approved picture ND_Sport_01, 29.12.2026) */
+
+object NdSportMem { var cat by mutableStateOf("live"); var sport by mutableStateOf("all"); var focus: String? = null }
+
+private fun ndSportCats() = listOf("live" to "UŽIVO SADA", "today" to "DANAS", "tomorrow" to "SUTRA", "my" to "MOJI TIMOVI", "done" to "ZAVRŠENO")
+
+private fun ndSportFilter(list: List<SportEvent>, cat: String, sport: String): List<SportEvent> {
+    val d0 = Sports.dayStart(0); val d1 = Sports.dayStart(1); val d2 = Sports.dayStart(2)
+    val l = if (sport == "all") list else list.filter { it.sport == sport }
+    return when (cat) {
+        "live" -> l.filter { it.live || it.onAir }.sortedBy { if (it.live) 0 else 1 }
+        "today" -> l.filter { it.start in d0 until d1 }.sortedBy { it.start }
+        "tomorrow" -> l.filter { it.start in d1 until d2 }.sortedBy { it.start }
+        "my" -> l.filter { SportPrefs.tier(it) == 0 || MatchFollow.has(it.id) }.sortedBy { it.start }
+        else -> l.filter { it.over }.sortedByDescending { it.start }
+    }
+}
+
+/** the left list, sport chips on top, one match per row: league · home + crest · score / minute · crest + away · ★ 📺 */
+@Composable
+private fun NdSportMain(feed: SportFeed, nav: Nav) {
+    val cats = ndSportCats()
+    val sports = remember(SportPrefs.rev) { SportPrefs.sports() }
+    val shown = remember(feed.list, NdSportMem.cat, NdSportMem.sport, MatchFollow.rev) { ndSportFilter(feed.list, NdSportMem.cat, NdSportMem.sport) }
+    val catFr = remember { cats.associate { it.first to FocusRequester() } }
+    val firstMatch = remember { FocusRequester() }
+    LaunchedEffect(Unit) { delay(60); (catFr[NdSportMem.cat] ?: catFr.values.first()).tryFocus() }
+    Row(Modifier.fillMaxSize().padding(start = 34.dp, end = 34.dp, top = 6.dp, bottom = 10.dp)) {
+        Column(Modifier.width(300.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            NdSportLeft(R.drawable.lc_search, tr("Traži"), null, false, null) { openSportSearch(nav) }
+            cats.forEach { (k, l) ->
+                val n = ndSportFilter(feed.list, k, NdSportMem.sport).size
+                NdSportLeft(when (k) { "live" -> null; "my" -> R.drawable.lc_star; "done" -> R.drawable.lc_circle_check; else -> R.drawable.lc_calendar },
+                    tr(l), if (n > 0) n.toString() else null, NdSportMem.cat == k, catFr[k], liveDot = k == "live",
+                    onRight = { firstMatch.tryFocusNow() }) { NdSportMem.cat = k }
+            }
+        }
+        Spacer(Modifier.width(28.dp))
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                (listOf("all") + sports).forEach { s ->
+                    var f by remember { mutableStateOf(false) }
+                    val on = NdSportMem.sport == s
+                    Row(Modifier.height(40.dp).onFocusChanged { f = it.isFocused }.clickable { NdSportMem.sport = s }
+                        .clip(Rnd(10.dp)).background(if (on) Color.White else Color(0x26FFFFFF))
+                        .border(if (f) 2.dp else 1.dp, if (f) Color.White else Color.White.copy(alpha = .25f), Rnd(10.dp)).padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        if (s != "all") { Box(Modifier.size(24.dp).clip(Rnd(6.dp)).background(sportColor(s)), contentAlignment = Alignment.Center) { Ico(sportIcon(s), 15.dp, Color.White) }; Spacer(Modifier.width(8.dp)) }
+                        T(if (s == "all") tr("Sve") else tr(SportPrefs.SUPPORTED.firstOrNull { it.first == s }?.second ?: s), 17.sp, if (on) Color(0xFF111111) else Color.White, if (on) FontWeight.Bold else FontWeight.Normal)
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            when {
+                feed.noSports -> NdSportNote(tr("Nijedan sport nije izabran"), tr("Postavke › Sport › Sportovi"))
+                feed.loading && shown.isEmpty() -> NdSportNote(tr("Učitavam utakmice…"), null)
+                shown.isEmpty() -> NdSportNote(tr(if (NdSportMem.cat == "live") "Trenutno se ništa ne igra uživo" else "Nema utakmica"), tr("Izaberi drugu listu lijevo ili drugi sport gore."))
+                else -> androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    items(shown.size, key = { shown[it].id }) { i -> val e = shown[i]
+                        NdMatchRow(e, if (i == 0) firstMatch else null,
+                            onLeft = { (catFr[NdSportMem.cat])?.tryFocusNow() },
+                            onLong = { MatchFollow.toggle(e.id) }) { SportNav.matchId = e.id; SportNav.from = 1; SportNav.last = e; SportNav.level = 2 }
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                T("OK", 15.sp, Color.White, FontWeight.Bold); T(" · " + tr("Utakmica") + "    ", 15.sp, Nd.Soft)  // i18n-ignore
+                T(tr("Drži OK"), 15.sp, Color.White, FontWeight.Bold); T(" · " + tr("Prati utakmicu") + "    ", 15.sp, Nd.Soft)  // i18n-ignore
+                Ico(R.drawable.lc_tv, 16.dp, Nd.Soft); T(" = " + tr("ima u tvojoj listi"), 15.sp, Nd.Soft)  // i18n-ignore
+            }
+        }
+    }
+}
+
+private fun FocusRequester.tryFocusNow(): Boolean = try { requestFocus(); true } catch (_: Exception) { false }
+
+@Composable
+private fun NdSportNote(title: String, sub: String?) {
+    Column(Modifier.fillMaxWidth().padding(top = 60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Ico(R.drawable.lc_trophy, 48.dp, Color.White); Spacer(Modifier.height(12.dp))
+        T(title, 24.sp, Color.White, FontWeight.Bold); sub?.let { Spacer(Modifier.height(6.dp)); T(it, 16.sp, Nd.Soft) }
+    }
+}
+
+@Composable
+private fun NdSportLeft(icon: Int?, label: String, count: String?, on: Boolean, fr: FocusRequester?, liveDot: Boolean = false, onRight: (() -> Boolean)? = null, onClick: () -> Unit) {
+    var f by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().height(56.dp).then(if (fr != null) Modifier.focusRequester(fr) else Modifier)
+        .onFocusChanged { f = it.isFocused; if (it.isFocused && fr != null) onClick() }
+        .onPreviewKeyEvent { e -> if (onRight != null && e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) onRight() else false }
+        .clickable { onClick() }.clip(Rnd(10.dp)).background(if (f) Nd.GlassFill else Color.Transparent)
+        .border(if (f || on) 1.5.dp else 0.dp, if (f) Color.White.copy(alpha = .8f) else if (on) Color.White.copy(alpha = .3f) else Color.Transparent, Rnd(10.dp))
+        .padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (liveDot) Box(Modifier.size(14.dp).background(SN_LIVE, CircleShape)) else if (icon != null) Ico(icon, 22.dp, Color.White) else Spacer(Modifier.width(22.dp))
+        Spacer(Modifier.width(14.dp))
+        T(label, 20.sp, Color.White, if (on) FontWeight.Bold else FontWeight.Normal, maxLines = 1, modifier = Modifier.weight(1f))
+        count?.let { T(it, 18.sp, Nd.Soft) }
+    }
+}
+
+@Composable
+private fun NdMatchRow(e: SportEvent, fr: FocusRequester?, onLeft: () -> Unit, onLong: () -> Unit, onClick: () -> Unit) {
+    var f by remember { mutableStateOf(false) }
+    var longDone by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().height(80.dp).then(if (fr != null) Modifier.focusRequester(fr) else Modifier)
+        .onFocusChanged { f = it.isFocused }
+        .onPreviewKeyEvent { k ->
+            val ok = k.key == Key.DirectionCenter || k.key == Key.Enter || k.key == Key.NumPadEnter
+            when {
+                k.type == KeyEventType.KeyDown && k.key == Key.DirectionLeft -> { onLeft(); true }
+                ok && k.type == KeyEventType.KeyDown && k.nativeKeyEvent.repeatCount == 0 -> { longDone = false; true }
+                ok && k.type == KeyEventType.KeyDown && !longDone && k.nativeKeyEvent.repeatCount >= 4 -> { longDone = true; onLong(); true }
+                ok && k.type == KeyEventType.KeyUp -> { if (!longDone) onClick(); longDone = false; true }
+                else -> false
+            }
+        }.focusable().clip(Rnd(12.dp)).background(if (f) Nd.GlassFill else Color.Transparent)
+        .border(if (f) 1.5.dp else 0.dp, if (f) Color.White.copy(alpha = .8f) else Color.Transparent, Rnd(12.dp)).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(e.league, maxLines = 2, fontSize = 14.sp, color = Nd.Soft, modifier = Modifier.width(150.dp))
+        val h = e.home; val a = e.away
+        if (h != null && a != null) {
+            T(h.name, 22.sp, Color.White, maxLines = 1, modifier = Modifier.weight(1f), align = androidx.compose.ui.text.style.TextAlign.End)
+            Spacer(Modifier.width(12.dp)); TeamBadge(h, 40.dp)
+            Column(Modifier.width(130.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (e.live || e.over) T(scoreOrTime(e), 30.sp, Color.White, FontWeight.Bold) else T("–", 24.sp, Color.White)  // i18n-ignore
+                if (e.live) Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(9.dp).background(SN_LIVE, CircleShape)); Spacer(Modifier.width(5.dp)); T(e.clock ?: tr("uživo"), 15.sp, SN_LIVE, FontWeight.SemiBold) }
+                else if (!e.over) T(shortWhen(e.start), 15.sp, Nd.Soft) else T(tr("kraj"), 14.sp, Nd.Soft)
+            }
+            TeamBadge(a, 40.dp); Spacer(Modifier.width(12.dp))
+            T(a.name, 22.sp, Color.White, maxLines = 1, modifier = Modifier.weight(1f))
+        } else {
+            T(e.title, 22.sp, Color.White, maxLines = 1, modifier = Modifier.weight(1f))
+            T(if (e.live) (e.clock ?: tr("uživo")) else shortWhen(e.start), 16.sp, if (e.live) SN_LIVE else Nd.Soft)
+        }
+        Spacer(Modifier.width(10.dp))
+        if (MatchFollow.has(e.id)) Ico(R.drawable.lc_star, 20.dp, Color(0xFFFFD166))
+        if (e.channels.isNotEmpty()) { Spacer(Modifier.width(6.dp)); Ico(R.drawable.lc_tv, 20.dp, Color.White) }
+    }
+}

@@ -3168,4 +3168,15 @@ biće sakriveno|будет скрыто
 Novi redoslijed|Новый порядок
 Izvori programa|Источники программы
 Dodavanje i osvježavanje|Добавление и обновление
+Postavke › Sport › Sportovi|Настройки › Спорт › Виды спорта
+Trenutno se ništa ne igra uživo|Сейчас ничего не идёт в прямом эфире
+Izaberi drugu listu lijevo ili drugi sport gore.|Выбери другой список слева или другой вид спорта сверху.
+ima u tvojoj listi|есть в твоём списке
+uživo|в эфире
+kraj|конец
+UŽIVO SADA|СЕЙЧАС В ЭФИРЕ
+DANAS|СЕГОДНЯ
+SUTRA|ЗАВТРА
+MOJI TIMOVI|МОИ КОМАНДЫ
+ZAVRŠENO|ЗАВЕРШЕНО
 """.trimIndent()

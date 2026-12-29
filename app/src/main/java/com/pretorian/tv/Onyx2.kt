@@ -144,6 +144,16 @@ fun OnyxSearch(nav: Nav) {
     }
 
     val sScope = androidx.compose.runtime.rememberCoroutineScope()
+    val scopeFr = remember { FocusRequester() }
+    // owner 30.12.: from the field and its buttons every direction goes on — ◀ to the parts on the left, ▼ to the results
+    fun Modifier.searchNav(isField: Boolean) = onPreviewKeyEvent { e ->
+        if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+        when (e.key) {
+            Key.DirectionDown -> try { firstFr.requestFocus(); true } catch (_: Exception) { false }
+            Key.DirectionLeft -> if (only == null && (!isField || q.isEmpty())) { try { scopeFr.requestFocus(); true } catch (_: Exception) { false } } else false
+            else -> false
+        }
+    }
     // ROTARY 2027 Smart Search (spec 06/06c): the five categories on the shared rotor on the left (not inside a section search)
     Row(Modifier.fillMaxSize()) {
     if (only == null) Box(Modifier.fillMaxWidth(if (Nd.on) .30f else .27f).fillMaxHeight()) {
@@ -153,7 +163,7 @@ fun OnyxSearch(nav: Nav) {
             RotorItem("series", tr("Serije"), R.drawable.lc_layers, value = n(serHits.size)), RotorItem("sport", tr("Sport"), R.drawable.lc_trophy),
             RotorItem("settings", tr("Postavke"), R.drawable.lc_settings)) +
             (if (Nd.on && q.isNotEmpty()) listOf(RotorItem("clear", tr("Obriši pretragu"), R.drawable.lc_x)) else emptyList())
-        Rotor(scopes, SearchScope.cur, onSelect = { if (it.id != "clear") { SearchScope.cur = it.id; SearchMem.open = it.id } }, autoFocus = false, rowsWidth = .80f,
+        Rotor(scopes, SearchScope.cur, focusRequester = scopeFr, onSelect = { if (it.id != "clear") { SearchScope.cur = it.id; SearchMem.open = it.id } }, autoFocus = false, rowsWidth = .80f,
             onActivate = { a -> if (a.id == "clear") { SearchHistory.add(q); q = ""; query = ""; SearchMem.clear() }; sScope.launch { fr.tryFocus() } },
             onRight = { sScope.launch { fr.tryFocus() }; true })
     }
@@ -171,11 +181,11 @@ fun OnyxSearch(nav: Nav) {
                 cursorBrush = androidx.compose.ui.graphics.SolidColor(C.RedText),
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search, autoCorrectEnabled = false),
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { query = q.trim(); SearchHistory.add(q); keyboard?.hide(); jump++ }),
-                modifier = Modifier.weight(1f).padding(horizontal = 14.dp).focusRequesterSafe(fr),
+                modifier = Modifier.weight(1f).padding(horizontal = 14.dp).focusRequesterSafe(fr).searchNav(true),
                 decorationBox = { inner -> Box { if (q.isEmpty()) T("TV kanal, film, serija ili tim", 16.sp, C.Muted); inner() } })
             // clear the search
-            if (q.isNotEmpty()) Focusable(onClick = { SearchHistory.add(q); q = ""; query = ""; SearchMem.clear(); try { fr.requestFocus() } catch (_: Exception) {} }, shape = Pill, normal = Color.Transparent, focused = C.CardHi,
-                zoom = 1f, modifier = Modifier.height(40.dp)) { _ ->
+            if (q.isNotEmpty()) Focusable(onClick = { SearchHistory.add(q); q = ""; query = ""; SearchMem.clear(); try { fr.requestFocus() } catch (_: Exception) {} }, shape = if (Nd.on) Rnd(8.dp) else Pill, normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else C.CardHi,
+                focusBorderColor = if (Nd.on) Color.White else null, zoom = 1f, modifier = Modifier.height(if (Nd.on) 34.dp else 40.dp).searchNav(false)) { _ ->
                 Row(Modifier.align(Alignment.Center).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Ico(R.drawable.lc_x, 16.dp, C.Muted); T("Obriši", 13.sp, C.Muted)
                 }
@@ -185,7 +195,8 @@ fun OnyxSearch(nav: Nav) {
                     .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                     .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, Look.lang)) }
                 catch (e: Exception) { Toast.makeText(ctx, tr("Glasovna pretraga nije dostupna na ovom uređaju"), Toast.LENGTH_LONG).show() }
-            }, shape = Pill, normal = Color.Transparent, focused = Color(0x1F000000), zoom = 1f, modifier = Modifier.padding(end = 8.dp).height(40.dp)) { _ ->
+            }, shape = if (Nd.on) Rnd(8.dp) else Pill, normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color(0x1F000000),
+                focusBorderColor = if (Nd.on) Color.White else null, zoom = 1f, modifier = Modifier.padding(end = 6.dp).height(if (Nd.on) 34.dp else 40.dp).searchNav(false)) { _ ->
                 Row(Modifier.align(Alignment.Center).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Ico(R.drawable.lc_mic, 16.dp, C.Muted); T("glasom", 13.sp, C.Muted)
                 }
