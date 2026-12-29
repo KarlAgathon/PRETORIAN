@@ -442,8 +442,38 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
                 val e = r.e
                 val watched = e != null && Watch.get(ctx, e.url)?.watched == true
                 val name = e?.let { episodeTitle(it.title, it.num) } ?: r.t?.name ?: trf("Epizoda %s", r.num)
+                if (Nd.on) {
+                    // owner 29.12. (approved variant A): the episode picture in the row — progress inside, a white ✓ when
+                    // watched, not started = softly blurred (no spoilers), not released yet = grey, blurred, date on the right
+                    val pr = e?.let { Watch.get(ctx, e.url) }
+                    val unreleased = e == null
+                    val soft = unreleased || (!watched && pr?.started != true)
+                    RotorItem("e:${r.num}", "E%02d · ".format(r.num) + name, null, leadW = 1.35f, dim = unreleased,  // i18n-ignore
+                        value = if (unreleased) fmtDate(r.t?.air).ifBlank { tr("uskoro") } else r.t?.runtime?.takeIf { it > 0 }?.let { trf("%s min", it) },
+                        lead = { d -> Box(Modifier.size(d * 1.75f, d).clip(Rnd(6.dp)).background(Color(0xFF1C2230))) {
+                            r.t?.still?.let { u -> AsyncImage(model = u, contentDescription = null, contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize().then(if (soft) Modifier.blur(6.dp) else Modifier)) }
+                            if (unreleased) Box(Modifier.fillMaxSize().background(Color(0x99000000)))
+                            if (watched) Box(Modifier.fillMaxSize().background(Color(0x55000000)), contentAlignment = Alignment.Center) { Ico(R.drawable.lc_check, d * .45f, Color.White) }
+                            pr?.takeIf { it.started && it.dur > 0 && !watched }?.let { p0 ->
+                                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(p0.fraction.coerceIn(.03f, 1f)).height(3.dp).background(Nd.Red)) }
+                        } })
+                } else
                 RotorItem("e:${r.num}", "E%02d · ".format(r.num) + name, null, radio = !watched, check = if (watched) true else null,  // i18n-ignore
                     value = if (e == null) fmtDate(r.t?.air).ifBlank { tr("uskoro") } else null)
+            }
+            var notOut by remember { mutableStateOf<EpRow?>(null) }
+            notOut?.let { r ->
+                val air = r.t?.air
+                val at = air?.let { try { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).parse(it)?.time } catch (_: Exception) { null } }  // i18n-ignore
+                val t0 = "$title · S${r.season}E${r.num}"  // i18n-ignore
+                val on = at != null && Reminders.has(t0, at)
+                NdActionMenu(tr("Još nije izašla") + (air?.let { " · " + fmtDate(it) } ?: ""), listOfNotNull(
+                    if (at != null) NdAction(R.drawable.lc_bell, tr(if (on) "Ukloni podsjetnik" else "Podsjeti me kad izađe")) {
+                        Reminders.toggle(Reminder("ep:${s.id}:${r.season}:${r.num}", t0, at + 10 * 3_600_000L, null, null, s.cover, p.id, "episode"))
+                    } else null,
+                    NdAction(R.drawable.lc_x, tr("Zatvori")) {},
+                )) { notOut = null }
             }
             val jumpId = remember(cur, rows.size) { if (jump != null && jump.first == cur) "e:${jump.second}" else rows.firstOrNull { it.e != null && Watch.get(ctx, it.e.url)?.watched != true }?.let { "e:${it.num}" } }
             if (epItems.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -452,7 +482,7 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
                 androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides Nd.on) { Rotor(epItems, jumpId, focusRequester = jumpFr, rowsWidth = if (Nd.on) .44f else .40f, scale = 1f, autoFocus = true, modifier = NdDetailPad,
                     title = listOfNotNull(title, trf("Sezona %s", cur)).joinToString(" / "),
                     onSelect = { a -> lastFocusNum = a.id.removePrefix("e:").toIntOrNull() ?: -1 },
-                    onActivate = { a -> rows.firstOrNull { "e:${it.num}" == a.id }?.e?.let { playEp(it) } },
+                    onActivate = { a -> rows.firstOrNull { "e:${it.num}" == a.id }?.let { r -> if (r.e != null) playEp(r.e) else if (Nd.on) notOut = r } },
                     onLong = { a -> rows.firstOrNull { "e:${it.num}" == a.id }?.e?.let { e ->
                         val w = Watch.get(ctx, e.url)?.watched == true
                         Watch.setWatched(ctx, e.url, epTitle(e), s.cover, !w)
@@ -460,7 +490,10 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
                     onLeft = { inEps = false; scope2.launch { delay(60); playFr.tryFocus() }; true },
                 ) { a ->
                     val r = rows.firstOrNull { "e:${it.num}" == a.id }
-                    Column(Modifier.fillMaxWidth(if (Nd.on) 1f else .9f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+                    if (Nd.on && r != null) { NdEpisodeSide(r.e, r.t, r.season, r.num,
+                        r.e?.let { episodeTitle(it.title, it.num) } ?: r.t?.name ?: trf("Epizoda %s", r.num),
+                        translated(r.t?.overview?.ifBlank { null } ?: (m?.overview ?: s.plot?.ifBlank { null } ?: fr?.plot)), fmtDate(r.t?.air)) }
+                    else Column(Modifier.fillMaxWidth(if (Nd.on) 1f else .9f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
                         if (r != null) {
                             T(trf("Sezona %s", r.season) + " · " + trf("Epizoda %s", r.num), 14.sp, Silver.TextSoft)
                             T(r.e?.let { episodeTitle(it.title, it.num) } ?: r.t?.name ?: trf("Epizoda %s", r.num), 28.sp, Color.White, FontWeight.Bold, maxLines = 2)
@@ -745,3 +778,34 @@ internal val NdDetailPad: androidx.compose.ui.Modifier get() =
     if (Nd.on) androidx.compose.ui.Modifier
         .background(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to androidx.compose.ui.graphics.Color(0xCC000000), .5f to androidx.compose.ui.graphics.Color(0x99000000), 1f to androidx.compose.ui.graphics.Color(0x73000000)))
         .padding(start = 22.dp, end = 22.dp, top = 30.dp, bottom = 30.dp) else androidx.compose.ui.Modifier   // the same margin on every side
+
+
+/** owner 29.12. (approved variant A): the right side of an episode — its picture, an OK hint, name, facts, story, guests */
+@Composable
+private fun NdEpisodeSide(e: Episode?, t: TmdbEp?, season: Int, num: Int, name: String, story: String?, date: String) {
+    val ctx = LocalContext.current
+    val pr = e?.let { Watch.get(ctx, it.url) }
+    val watched = pr?.watched == true
+    Column(Modifier.fillMaxSize().padding(start = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+        Box(Modifier.fillMaxWidth(.9f).aspectRatio(16f / 9f).clip(Rnd(12.dp)).background(Color(0xFF1C2230)).border(1.dp, Color.White.copy(alpha = .2f), Rnd(12.dp))) {
+            t?.still?.let { u -> AsyncImage(model = u, contentDescription = null, contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().then(if (e == null || (!watched && pr?.started != true)) Modifier.blur(8.dp) else Modifier)) }
+            val hint = when {
+                e == null -> tr("Još nije izašla") + (date.ifBlank { null }?.let { " · $it" } ?: "")
+                pr?.started == true && !watched -> trf("OK · Nastavi od %s", fmtClock(pr.pos))
+                else -> tr("OK · Gledaj")
+            }
+            T(hint, 15.sp, Color.White, modifier = Modifier.align(Alignment.BottomStart).padding(12.dp).clip(Rnd(8.dp)).background(Color(0xA6000000)).padding(horizontal = 12.dp, vertical = 5.dp))
+            pr?.takeIf { it.started && it.dur > 0 && !watched }?.let { p0 ->
+                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(p0.fraction.coerceIn(.02f, 1f)).height(4.dp).background(Nd.Red)) }
+        }
+        NdCutText(name, 24f, Color.White, FontWeight.SemiBold)
+        T(listOfNotNull(trf("Sezona %s", season) + " · " + trf("Epizoda %s", num), date.ifBlank { null },
+            t?.runtime?.takeIf { it > 0 }?.let { trf("%s min", it) }, t?.vote?.takeIf { it > 0 }?.let { "★ " + String.format(java.util.Locale.US, "%.1f", it) })  // i18n-ignore
+            .joinToString(" · "), 15.sp, Color.White.copy(alpha = .75f), maxLines = 1)  // i18n-ignore
+        story?.let { T(it, 15.sp, Color(0xFFDDE1E6), maxLines = 4) }
+        t?.guests?.takeIf { it.isNotEmpty() }?.let { T(tr("Gostuju") + ": " + it.joinToString(", "), 13.sp, Color.White.copy(alpha = .6f), maxLines = 1) }
+    }
+}
+
+private fun fmtClock(ms: Long): String { val s = ms / 1000; return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s % 3600 / 60, s % 60) else "%d:%02d".format(s / 60, s % 60) }  // i18n-ignore

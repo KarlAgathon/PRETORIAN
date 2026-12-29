@@ -3103,4 +3103,7 @@ Bez crnih traka, rubovi slike se malo odsijeku.|Без чёрных полос, 
 Slika se razvuče preko cijelog ekrana, ljudi mogu izgledati širi.|Картинка растягивается на весь экран, люди могут казаться шире.
 Stari format 4:3, sa crnim trakama lijevo i desno.|Старый формат 4:3, с чёрными полосами слева и справа.
 Slika se već mijenja dok biraš · OK zadrži · Nazad vrati|Картинка меняется уже при выборе · OK оставить · Назад вернуть
+Podsjeti me kad izađe|Напомнить, когда выйдет
+OK · Nastavi od %s|OK · Продолжить с %s
+Gostuju|Приглашённые актёры
 """.trimIndent()

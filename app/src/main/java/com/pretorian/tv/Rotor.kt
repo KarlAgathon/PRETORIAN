@@ -118,6 +118,10 @@ data class RotorItem(
     val keepColor: Boolean = false,
     /** owner 30.11.: the row being rearranged shivers */
     val shake: Boolean = false,
+    /** NEW DAWN: width of the lead slot in row heights (episode pictures are wider) */
+    val leadW: Float = 1f,
+    /** NEW DAWN: a row that cannot be played yet (grey label) */
+    val dim: Boolean = false,
 )
 
 /** Rotor click (Codex's sample), quiet, only while the app is in front and nothing plays full screen. Settings › Appearance can turn it off. */
@@ -497,9 +501,9 @@ private fun NdRotorList(
                     .then(if (on && !focused) Modifier.clip(Rnd(10.dp)).border(1.dp, Color.White.copy(alpha = .3f), Rnd(10.dp)) else Modifier)
                     .padding(start = 6.dp, end = 12.dp),   // owner 29.12.: the focus bar starts right at the logo
                     verticalAlignment = Alignment.CenterVertically) {
-                    if (it.lead != null) { Box(Modifier.width(rowH * 1.0f).height(rowH * .8f), contentAlignment = Alignment.Center) { it.lead.invoke(rowH * .7f) }; Spacer(Modifier.width(10.dp)) }
+                    if (it.lead != null) { Box(Modifier.width(rowH * it.leadW).height(rowH * .8f), contentAlignment = Alignment.Center) { it.lead.invoke(rowH * .7f) }; Spacer(Modifier.width(10.dp)) }
                     else if (it.flag != null || it.icon != null || it.radio) { RotorGlyph(it, glyph); Spacer(Modifier.width(12.dp)) }
-                    NdCutText(it.label, font, Color.White, modifier = Modifier.weight(1f))
+                    NdCutText(it.label, font, if (it.dim) Color.White.copy(alpha = .45f) else Color.White, modifier = Modifier.weight(1f))
                     if (it.badge) Box(Modifier.padding(end = 8.dp).size(8.dp).background(Nd.Red, CircleShape))
                     if (it.value != null || it.check != null || it.chevron) Spacer(Modifier.width(10.dp))
                     RotorTrail(it, glyph, font * .9f)

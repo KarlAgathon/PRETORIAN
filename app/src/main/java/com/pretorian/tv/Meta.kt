@@ -27,7 +27,9 @@ data class Meta(
 )
 
 /** One episode as TMDB knows it, also the ones not out yet. */
-data class TmdbEp(val season: Int, val num: Int, val name: String, val overview: String?, val air: String?, val still: String?, val runtime: Int)
+data class TmdbEp(val season: Int, val num: Int, val name: String, val overview: String?, val air: String?, val still: String?, val runtime: Int,
+                  /** owner 29.12.: up to three guest stars of the episode (TMDB), empty when the source gives none */
+                  val guests: List<String> = emptyList(), val vote: Double = 0.0)
 
 /** headers of a normal browser: some subtitle sites refuse unknown apps */
 val BROWSER = mapOf("User-Agent" to "Mozilla/5.0 (Linux; Android 12; TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36")  // i18n-ignore
@@ -398,7 +400,9 @@ object Tmdb {
             (0 until a.length()).map { i ->
                 val e = a.getJSONObject(i)
                 TmdbEp(n, e.optInt("episode_number"), e.str("name"), e.str("overview").orNullIfBlank(), e.str("air_date").orNullIfBlank(),
-                    e.str("still_path").orNullIfBlank()?.let { IMG + "w300" + it }, e.optInt("runtime"))
+                    e.str("still_path").orNullIfBlank()?.let { IMG + "w780" + it }, e.optInt("runtime"),
+                    e.optJSONArray("guest_stars")?.let { g -> (0 until minOf(3, g.length())).mapNotNull { k -> g.optJSONObject(k)?.str("name")?.ifBlank { null } } } ?: emptyList(),
+                    e.optDouble("vote_average", 0.0))
             }
         } catch (e: Exception) { emptyList() }
         seasonCache[ck] = out
