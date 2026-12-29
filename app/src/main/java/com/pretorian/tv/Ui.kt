@@ -324,7 +324,8 @@ fun Popup(title: String, onDismiss: () -> Unit, width: Dp = 560.dp, content: @Co
         ) {
             // ROTARY 2027 (owner 29.11.): every menu window is the same rotary sheet — navy surface, the arc,
             // the focused choice in the middle, the others fading; the title in small capitals top-right
-            Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Rot.Bg1.copy(alpha = .97f), Rot.Bg2.copy(alpha = .97f)))))
+            Box(Modifier.fillMaxSize().background(if (Nd.on) androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xF5080A10), Color(0xE6080A10)))
+                else androidx.compose.ui.graphics.Brush.linearGradient(listOf(Rot.Bg1.copy(alpha = .97f), Rot.Bg2.copy(alpha = .97f)))))
             RotaryFrame(title = tr(title), widthFraction = .60f) { pad ->
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(pad), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
             }
@@ -345,7 +346,8 @@ fun RotorSheet(onDismiss: () -> Unit, content: @Composable BoxScope.() -> Unit) 
                 if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) { armed[0] = true; false } else true
             }
             // owner 30.11.: opaque — nothing of the page behind shows through the menu
-            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Rot.Bg1, Rot.Bg2))),
+            .background(if (Nd.on) androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF080A10), Color(0xFF0B0E15)))
+                else androidx.compose.ui.graphics.Brush.linearGradient(listOf(Rot.Bg1, Rot.Bg2))),
             content = content)
     }
 }

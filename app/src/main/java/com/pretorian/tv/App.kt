@@ -239,8 +239,9 @@ fun PretorianApp() {
     var askExit by remember { mutableStateOf(false) }
     BackHandler(enabled = stack.size <= 1 && General.confirmExit) { askExit = true }
     if (askExit) Popup(tr("Izaći iz aplikacije?"), { askExit = false }) {
-        OptionRow("Izađi", R.drawable.lc_x, color = C.Danger) { askExit = false; (ctx as? android.app.Activity)?.finish() }
+        // NEW DAWN (approved): the focus starts on Ostani, so a second Back press never closes the app by accident
         OptionRow("Ostani", R.drawable.lc_check) { askExit = false }
+        OptionRow("Izađi", R.drawable.lc_x, color = C.Danger) { askExit = false; (ctx as? android.app.Activity)?.finish() }
     }
     // goals of your teams (Sport › long OK › My teams): checked every 3 minutes wherever you are, only when you have teams
     LaunchedEffect(Unit) {

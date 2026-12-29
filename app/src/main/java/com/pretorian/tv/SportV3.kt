@@ -983,9 +983,10 @@ fun MatchFollowOverlay() {
         if (FollowWatch.queue.isNotEmpty()) FollowWatch.queue.removeAt(0)
     }
     val accent = n.team?.color ?: when (n.kind) { "yellow" -> Color(0xFFFBC02D); "red" -> Color(0xFFD32F2F); else -> Color(0x80FFFFFF) }
-    Box(Modifier.fillMaxSize().padding(top = 28.dp, end = 34.dp), contentAlignment = Alignment.TopEnd) {
+    // owner 29.12.2026: the card stands bottom right (it was top right), also over films
+    Box(Modifier.fillMaxSize().padding(bottom = 34.dp, end = 34.dp), contentAlignment = Alignment.BottomEnd) {
         Row(Modifier.width(470.dp).graphicsLayer { translationX = slide.value * 520.dp.toPx(); alpha = 1f - slide.value }
-            .clip(Rnd(18.dp)).background(Color(0xEB151920)).border(1.dp, Color(0x59FFFFFF), Rnd(18.dp))) {
+            .clip(Rnd(18.dp)).background(if (Nd.on) Nd.Panel else Color(0xEB151920)).border(1.dp, Color(0x59FFFFFF), Rnd(18.dp))) {
             Box(Modifier.width(6.dp).height(132.dp).background(accent))
             Column(Modifier.weight(1f).padding(start = 16.dp, end = 18.dp, top = 12.dp, bottom = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

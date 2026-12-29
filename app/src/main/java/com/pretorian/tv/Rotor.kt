@@ -78,8 +78,9 @@ import kotlin.math.floor
  * Every menu of the app uses this one component; nothing else draws a navigation list.
  */
 object Rot {
-    val Bg1 = Color(0xFF13223A)        // upper-left of the background
-    val Bg2 = Color(0xFF0A1322)        // lower-right
+    // NEW DAWN: the same panels in neutral near-black (no navy); NAVY SKY keeps its blue
+    val Bg1 get() = if (Nd.on) Color(0xFF0B0D12) else Color(0xFF13223A)        // upper-left of the background
+    val Bg2 get() = if (Nd.on) Color(0xFF07080C) else Color(0xFF0A1322)        // lower-right
     val Arc = Color(0xFF9AA4B4)        // PRIME DIRECTIVE 29.11.: the arc is clearly visible, the dots sit on it
     val Sel = Color(0xE6202E46)        // fill of round logo slots / bar selector (the list selector is only a white outline)
     val Dot = Color(0xFFB4BCC8)        // a row's dot on the arc (white when it is the chosen row)
