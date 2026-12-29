@@ -1310,7 +1310,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 // NEW DAWN (owner 29.12.): the panel ~50 % bigger, a soft dark fade behind the list on the left (no hard edge),
                 // the description in the middle on a see-through card, and room for the button bar below
                 val ndD = androidx.compose.ui.platform.LocalDensity.current
-                val ndBig = remember(ndD) { androidx.compose.ui.unit.Density(ndD.density * (if (Nd.on) 1.32f else 1f), ndD.fontScale) }
+                // owner 29.12.: the EPG list a little more compact than the other panels
+                val ndBig = remember(ndD, lv) { androidx.compose.ui.unit.Density(ndD.density * (if (!Nd.on) 1f else if (lv == LiveUi.EPG) 1.16f else 1.32f), ndD.fontScale) }
                 androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides ndBig, LocalNdSideCard provides false, LocalNdSidePlain provides true, LocalNdLeaveDown provides Nd.on) {
                 Box(Modifier.fillMaxSize()
                     // owner 29.12.: a dark "foil" over the whole picture (a little darker on the left), no boxes — the channel still shows through
@@ -1335,7 +1336,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                                     onActivate = { a -> list.getOrNull(a.id.removePrefix("e:").toInt())?.let { e -> if (canStart(e)) playArchive(e) } },
                                 ) { a ->
                                     val e = list[a.id.removePrefix("e:").toInt()]
-                                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+                                    Column(Modifier.fillMaxSize().padding(start = if (Nd.on) 36.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
                                         // NOW only for the programme that really runs now — never for the focused one
                                         if (e.start <= nowT && e.end > nowT) T(tr("Sada").uppercase(), 13.sp, Color.White, FontWeight.Bold)
                                         // owner 29.12.: the name in one line, the time below it, then the description
