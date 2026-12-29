@@ -98,7 +98,7 @@ fun PlaybackMenu(
             add(RotorItem("skip", tr("Preskoči uvod"), if (Nd.on) R.drawable.lc_rotate_cw else null, check = skip))
         }
         add(RotorItem("h:sleep", tr("Tajmer za spavanje").uppercase()))
-        SLEEP_MIN.forEach { m -> add(RotorItem("sl:$m", if (m == 0) tr("Isključen") else trf("%s min", m), if (Nd.on) (when (m) { 0 -> R.drawable.lc_x; 15 -> R.drawable.lc_clock; 30 -> R.drawable.lc_alarm_clock; else -> R.drawable.lc_moon }) else null, check = if (m == 0 && Sleep.until <= 0) true else null)) }
+        SLEEP_MIN.forEach { m -> add(RotorItem("sl:$m", if (m == 0) tr("Isključen") else trf("%s min", m), if (Nd.on) sleepIcon(m) else null, check = if (m == 0 && Sleep.until <= 0) true else null)) }
     }
     RotorSheet(onDismiss, bg = R.drawable.nd_bg_set_vhs) {
         Rotor(items, "sp:$speed", onSelect = {}, rowsWidth = if (Nd.on) .40f else .38f, title = tr("Reprodukcija"),
@@ -118,12 +118,20 @@ fun PlaybackMenu(
                     tr("Ubrzava ili usporava reprodukciju. 1× je normalna brzina; zvuk zadržava visinu glasa."))
                 a.id == "h:series" || a.id == "auto" || a.id == "skip" -> Triple(R.drawable.lc_play, a.label,
                     tr(if (a.id == "skip") "Kad epizoda ima označen uvod, preskače ga sama." else "Kad epizoda završi, sljedeća kreće sama."))
-                else -> Triple(R.drawable.lc_moon, tr("Tajmer za spavanje"),
-                    if (left > 0) trf("Reprodukcija se zaustavlja za %s min.", left) else tr("Zaustavlja reprodukciju nakon izabranog vremena."))
+                else -> { val m = a.id.removePrefix("sl:").toIntOrNull() ?: 0
+                    Triple(sleepIcon(m), if (m == 0) tr("Tajmer isključen") else trf("Zaustavi za %s min", m),
+                        (if (left > 0) trf("Sada se zaustavlja za %s min.", left) + " " else "") + tr(when (m) {
+                            0 -> "Film ili serija igra do kraja, ništa se ne gasi samo."
+                            15 -> "Kratko: za kraj epizode prije spavanja."
+                            30 -> "Pola sata: jedna epizoda serije."
+                            60 -> "Sat vremena: dvije epizode ili pola filma."
+                            else -> "Sat i po: otprilike cijeli film."
+                        })) }
             }
             val sp = a.id.removePrefix("sp:").toFloatOrNull()
+            val sl = a.id.removePrefix("sl:").toIntOrNull()?.takeIf { a.id.startsWith("sl:") }
             MenuExplain(if (sp != null && Nd.on) speedIcon(sp) else ic, head, body, active = a.check == true,
-                art = if (sp != null && Nd.on) ({ SpeedScale(sp) }) else null)
+                art = if (sp != null && Nd.on) ({ SpeedScale(sp) }) else if (sl != null && Nd.on) ({ SleepClock(sl) }) else null)
         }
     }
 }
@@ -131,16 +139,36 @@ fun PlaybackMenu(
 /** owner 29.12.: slower / normal / faster at a glance */
 fun speedIcon(sp: Float): Int = when { sp < 1f -> R.drawable.lc_chevrons_down; sp == 1f -> R.drawable.lc_play; sp >= 2f -> R.drawable.lc_gauge2; else -> R.drawable.lc_chevrons_up }
 
+/** owner 30.12.: modern, clearer sleep icons */
+fun sleepIcon(m: Int): Int = when (m) { 0 -> R.drawable.lc_timer_off; 15 -> R.drawable.lc_timer; 30 -> R.drawable.lc_hourglass; 60 -> R.drawable.lc_moon; else -> R.drawable.lc_bed }
+
+/** a ring that fills with the chosen time (of 90 min) and the clock time when playback stops */
+@Composable
+private fun SleepClock(m: Int) {
+    val end = remember(m) { if (m == 0) null else java.text.SimpleDateFormat("HH:mm", java.util.Locale.GERMANY).format(java.util.Date(System.currentTimeMillis() + m * 60_000L)) }  // i18n-ignore
+    Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val st = androidx.compose.ui.graphics.drawscope.Stroke(10.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            drawArc(Color.White.copy(alpha = .15f), 0f, 360f, false, style = st)
+            if (m > 0) drawArc(Color.White, -90f, 360f * m / 90f, false, style = st)
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Ico(sleepIcon(m), 34.dp, Color.White)
+            T(if (end == null) tr("Isključen") else trf("do %s", end), 18.sp, Color.White, FontWeight.Bold)
+        }
+    }
+}
+
 /** a small scale of the five speeds with the focused one lit */
 @Composable
 private fun SpeedScale(sp: Float) {
     androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp), verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
         SPEEDS.forEachIndexed { i, s ->
             androidx.compose.foundation.layout.Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-                androidx.compose.foundation.layout.Box(Modifier.width(34.dp).height((14 + i * 9).dp).clip(Rnd(4.dp))
+                androidx.compose.foundation.layout.Box(Modifier.width(if (Nd.on) 52.dp else 34.dp).height(((14 + i * 9) * (if (Nd.on) 1.5f else 1f)).dp).clip(Rnd(4.dp))
                     .background(if (s <= sp) Color.White else Color.White.copy(alpha = .18f)))
                 androidx.compose.foundation.layout.Spacer(Modifier.height(4.dp))
-                T(speedLabel(s), 12.sp, if (s == sp) Color.White else Color.White.copy(alpha = .55f))
+                T(speedLabel(s), if (Nd.on) 15.sp else 12.sp, if (s == sp) Color.White else Color.White.copy(alpha = .55f))
             }
         }
     }
@@ -149,6 +177,18 @@ private fun SpeedScale(sp: Float) {
 /** The right-hand explanation of a menu choice: an outline icon, its name, what it does; "Aktivno" only for the applied one. */
 @Composable
 fun MenuExplain(icon: Int?, head: String, body: String, active: Boolean = false, art: (@Composable () -> Unit)? = null) {
+    if (Nd.on) {
+        // owner 30.12.: the explanation stands on the right side, in the middle of the height, a little away from the edge
+        Box(Modifier.fillMaxSize().padding(end = 12.dp), contentAlignment = Alignment.CenterEnd) {
+            Column(Modifier.fillMaxWidth(.82f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { if (art != null) art() else if (icon != null) Ico(icon, 72.dp, Color.White) }
+                T(head, 28.sp, Color.White, FontWeight.Bold, maxLines = 2)
+                T(body, 17.sp, Color(0xFFDDE1E6), maxLines = 7)
+                if (active) Row(verticalAlignment = Alignment.CenterVertically) { Ico(R.drawable.lc_circle_check, 18.dp, Color.White); Spacer(Modifier.width(8.dp)); T(tr("Aktivno"), 15.sp, Color.White, FontWeight.SemiBold) }
+            }
+        }
+        return
+    }
     Column(Modifier.fillMaxWidth(.86f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
         if (art != null) art() else if (icon != null) Ico(icon, 56.dp, Color.White)
         T(head, rotFont(1.25f), Color.White, FontWeight.SemiBold, maxLines = 2)
@@ -167,7 +207,8 @@ fun PictureMenu(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
             onActivate = { a -> onPick(a.id.removePrefix("p:").toInt()) },
         ) { a ->
             val m = a.id.removePrefix("p:").toInt()
-            MenuExplain(null, a.label, tr(PICTURE_DESC[m] ?: ""), active = m == current, art = { PictureModeArt(m) })
+            if (Nd.on) MenuExplain(null, a.label, tr(PICTURE_DESC[m] ?: ""), active = m == current, art = { PictureDrawing(m) })
+            else MenuExplain(null, a.label, tr(PICTURE_DESC[m] ?: ""), active = m == current, art = { PictureModeArt(m) })
         }
     }
 }
@@ -225,6 +266,24 @@ fun PictureModeSide(mode: Int) {
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
     // owner 29.12.: smaller, inside the height of the list on the left; text never cut
     androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth(.66f)) {
+        PictureDrawing(mode)
+        androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(10.dp))
+        T(tr(when (mode) {
+            0 -> "Kako šalje kanal."
+            6 -> "Cijela slika se vidi, gore i dolje mogu biti crne trake."
+            5 -> "Bez crnih traka, rubovi slike se malo odsijeku."
+            4 -> "Slika se razvuče preko cijelog ekrana, ljudi mogu izgledati širi."
+            else -> "Stari format 4:3, sa crnim trakama lijevo i desno."
+        }), 16.sp, androidx.compose.ui.graphics.Color.White, maxLines = 3)
+        androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(6.dp))
+        T(tr("Slika se već mijenja dok biraš · OK zadrži · Nazad vrati"), 13.sp, androidx.compose.ui.graphics.Color.White.copy(alpha = .7f), maxLines = 2)
+    }
+    }
+}
+
+/** owner 29.12.: a dark picture with a white outline and a sign for what the mode does (live player and films alike) */
+@Composable
+fun PictureDrawing(mode: Int) {
         androidx.compose.foundation.layout.BoxWithConstraints(androidx.compose.ui.Modifier.fillMaxWidth().aspectRatio(16f / 9f)
             .clip(Rnd(10.dp)).background(androidx.compose.ui.graphics.Color.Black).border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = .5f), Rnd(10.dp)),
             contentAlignment = androidx.compose.ui.Alignment.Center) {
@@ -244,16 +303,4 @@ fun PictureModeSide(mode: Int) {
             }
             if (mode == 5) T(tr("rubovi se odsijeku"), 13.sp, androidx.compose.ui.graphics.Color.White, modifier = androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(6.dp))
         }
-        androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(10.dp))
-        T(tr(when (mode) {
-            0 -> "Kako šalje kanal."
-            6 -> "Cijela slika se vidi, gore i dolje mogu biti crne trake."
-            5 -> "Bez crnih traka, rubovi slike se malo odsijeku."
-            4 -> "Slika se razvuče preko cijelog ekrana, ljudi mogu izgledati širi."
-            else -> "Stari format 4:3, sa crnim trakama lijevo i desno."
-        }), 16.sp, androidx.compose.ui.graphics.Color.White, maxLines = 3)
-        androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(6.dp))
-        T(tr("Slika se već mijenja dok biraš · OK zadrži · Nazad vrati"), 13.sp, androidx.compose.ui.graphics.Color.White.copy(alpha = .7f), maxLines = 2)
-    }
-    }
 }

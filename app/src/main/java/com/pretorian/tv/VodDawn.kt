@@ -31,6 +31,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.mutableStateListOf
@@ -526,14 +527,17 @@ private fun NdPosterRows(
     val last = (list.size - 1) / cols
     if (ctl.page > last) ctl.page = last
     if (ctl.idx > list.lastIndex) ctl.idx = list.lastIndex
-    val state = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = ctl.page)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(ctl.tick) { if (ctl.tick > 0) { delay(30); ctl.focus() } }
+    var dir by remember { mutableIntStateOf(1) }
+    // owner 30.12.: exactly one row of three posters on the screen; DOWN slides the next three in softly and the
+    // old three leave completely — never a cut row, never a jump back
     fun go(row: Int, i: Int) {
+        dir = if (row > ctl.page) 1 else -1
         ctl.page = row; ctl.idx = i
-        scope.launch { state.animateScrollToItem(row); ctl.focus() }
+        scope.launch { delay(40); ctl.focus() }
     }
-    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().onPreviewKeyEvent { e ->
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().clipToBounds().onPreviewKeyEvent { e ->
         if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
         val col = ctl.idx % cols
         when (e.key) {
@@ -547,12 +551,15 @@ private fun NdPosterRows(
         val gap = (maxWidth * .016f).coerceIn(10.dp, 20.dp)
         val titleH = 22.dp
         val slotW = (maxWidth - gap * (cols - 1)) / cols
-        // owner 29.12.: one row of three big posters fills the height (for people who don't see well); the next row slides in smoothly
         val posterH = minOf(slotW * 1.5f, maxHeight - titleH - 6.dp).coerceAtLeast(80.dp)
         val posterW = minOf(slotW, posterH / 1.5f)
-        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), state = state, userScrollEnabled = false,
-            verticalArrangement = Arrangement.spacedBy(gap)) {
-            items(last + 1, key = { it }) { r ->
+        androidx.compose.animation.AnimatedContent(ctl.page, Modifier.fillMaxSize(), label = "posterRow",  // i18n-ignore
+            transitionSpec = {
+                val t = androidx.compose.animation.core.tween<androidx.compose.ui.unit.IntOffset>(320, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                (androidx.compose.animation.slideInVertically(t) { h -> h * dir } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(320))) togetherWith
+                    (androidx.compose.animation.slideOutVertically(t) { h -> -h * dir } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(220)))
+            }) { r ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
                 // posters close together, the group to the right (the list stays on the left)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap, Alignment.End)) {
                     for (c in 0 until cols) {
@@ -562,7 +569,7 @@ private fun NdPosterRows(
                             if (v != null) key(v.id + v.url) {
                                 val frm = if (entry != null && i == ctl.page * cols) Modifier.focusRequester(entry) else Modifier
                                 PosterCell(v, frm.width(posterW).height(posterH + titleH), posterH, ctl.fr(i),
-                                    onFocus = { ctl.idx = i; if (ctl.page != r) ctl.page = r; onFocusIdx(i) },
+                                    onFocus = { ctl.idx = i; onFocusIdx(i) },
                                     onLong = onLong?.let { l -> { l(i, v) } }) { ctl.idx = i; onOpen(i, v) }
                             }
                         }

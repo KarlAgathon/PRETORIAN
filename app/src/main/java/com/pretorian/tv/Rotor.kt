@@ -493,8 +493,9 @@ private fun NdRotorList(
             items(items.size, key = { items[it].id }) { i ->
                 val it = items[i]; val on = i == index
                 if (head(i)) {
-                    T(it.label.uppercase(), (font * .62f).sp, Nd.Dim, FontWeight.SemiBold,
-                        modifier = Modifier.height(rowH).padding(start = 14.dp, top = rowH * .45f))
+                    // owner 30.12.: the section name (Brzina, Tajmer…) is a real heading, bigger and white
+                    T(it.label.lowercase().replaceFirstChar { c -> c.uppercase() }, (font * 1.05f).sp, Color.White, FontWeight.Bold,
+                        modifier = Modifier.height(rowH).padding(start = 8.dp, top = rowH * .28f))
                     return@items
                 }
                 Row(Modifier.fillMaxWidth().height(rowH).padding(vertical = 4.dp)
@@ -527,7 +528,7 @@ private fun NdRotorList(
             }
             SideMore(sideScroll, inSide)
         }
-        if (!leaveDown) title?.let { T(it.uppercase(), 13.sp, Nd.Dim, modifier = Modifier.align(Alignment.TopEnd)) }   // owner 29.12.: no faint title over the picture in the player
+        // owner 30.12.: no faint screen title in the corner any more (the list and the header already say where you are)
         hint?.let { T(it, 13.sp, Nd.Dim, modifier = Modifier.align(Alignment.BottomStart), maxLines = 1) }
     }
 }

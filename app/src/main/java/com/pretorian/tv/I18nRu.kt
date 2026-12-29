@@ -3106,4 +3106,13 @@ Slika se već mijenja dok biraš · OK zadrži · Nazad vrati|Картинка �
 Podsjeti me kad izađe|Напомнить, когда выйдет
 OK · Nastavi od %s|OK · Продолжить с %s
 Gostuju|Приглашённые актёры
+Tajmer isključen|Таймер выключен
+Zaustavi za %s min|Остановить через %s мин
+Sada se zaustavlja za %s min.|Сейчас остановится через %s мин.
+Film ili serija igra do kraja, ništa se ne gasi samo.|Фильм или сериал идёт до конца, ничего не выключается само.
+Kratko: za kraj epizode prije spavanja.|Коротко: для конца серии перед сном.
+Pola sata: jedna epizoda serije.|Полчаса: одна серия сериала.
+Sat vremena: dvije epizode ili pola filma.|Час: две серии или полфильма.
+Sat i po: otprilike cijeli film.|Полтора часа: примерно целый фильм.
+do %s|до %s
 """.trimIndent()
