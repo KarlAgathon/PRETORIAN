@@ -1,0 +1,43 @@
+package com.pretorian.tv
+
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/** 3.0.2.9 NEW DAWN: device id from ANDROID_ID, design switch, the update keeps playlists and logins. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
+class NewDawnTest {
+    private val ctx get() = RuntimeEnvironment.getApplication()
+    @Before fun setUp() { Prefs.init(ctx); DeviceIdentity.init(ctx) }
+
+    @Test fun androidIdGivesTheSameUuidEveryTime() {
+        val a = DeviceIdentity.uuidFrom("3f2a9c01b7e4d5aa")
+        assertEquals(a, DeviceIdentity.uuidFrom("3f2a9c01b7e4d5aa"))
+        assertEquals(a, DeviceIdentity.uuidFrom("3F2A9C01B7E4D5AA"))
+        assertTrue(DeviceIdentity.isUuid(a))
+        assertNotEquals(a, DeviceIdentity.uuidFrom("3f2a9c01b7e4d5ab"))
+        assertFalse(a.contains("3f2a9c01"))   // the raw Android ID never appears in the id
+    }
+
+    @Test fun designSwitchKeepsPlaylistsAndLogins() {
+        val pl = Playlist("p1", "TREX", SourceType.XTREAM, server = "http://example.invalid:8080", user = "u", pass = "secret", active = true)
+        Store.savePlaylists(ctx, listOf(pl))
+        Nd.set("navy"); assertFalse(Nd.on)
+        Nd.set("nd"); assertTrue(Nd.on)
+        val back = Store.playlists(ctx).single()
+        assertEquals("TREX", back.name); assertEquals("u", back.user); assertEquals("secret", back.pass)
+        assertEquals("http://example.invalid:8080", back.server)
+    }
+
+    @Test fun homeKeepsTvAndSettings() {
+        NdHomeItems.setHidden("tv", true); NdHomeItems.setHidden("settings", true); NdHomeItems.setHidden("sport", true)
+        val v = NdHomeItems.visible()
+        assertTrue("tv" in v); assertTrue("settings" in v); assertFalse("sport" in v)
+        NdHomeItems.setHidden("sport", false)
+    }
+}

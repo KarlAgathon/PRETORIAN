@@ -905,8 +905,11 @@ internal fun AppearanceV2() {
     var rev by remember { mutableIntStateOf(0) }
     key(rev) {
         SetPage("Izgled") {
+            // NEW DAWN is the default look; NAVY SKY (the rotor) stays available and is never removed
+            SetDrop("Dizajn", tr("NEW DAWN: staklene liste i fotografije. NAVY SKY: klasični rotor."), listOf("NEW DAWN", "NAVY SKY"),  // i18n-ignore
+                if (Nd.on) 0 else 1) { Nd.set(if (it == 0) "nd" else "navy"); rev++ }  // i18n-ignore
             SetSlider("Veličina teksta", "za gledanje s daljeg kauča · 90 – 120 %", Tune.textSize, 90, 120, 5, { "$it %" }) { Tune.textSize = it; Tune.save() }
-            SetSwitch("Zvuk rotora", "tihi klik pri svakom koraku menija", RotorSound.enabled) { RotorSound.enabled = it; rev++ }
+            if (!Nd.on) SetSwitch("Zvuk rotora", "tihi klik pri svakom koraku menija", RotorSound.enabled) { RotorSound.enabled = it; rev++ }
             LookOptions()
             SetSection("Rad")
             // owner 30.11.: only the name on the arc; what Lite / Full does and what runs now stand on the right

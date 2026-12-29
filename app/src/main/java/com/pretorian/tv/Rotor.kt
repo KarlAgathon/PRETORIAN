@@ -122,7 +122,7 @@ object RotorSound {
     private var pool: android.media.SoundPool? = null
     private var sample = 0
     private var ready = false
-    var enabled: Boolean get() = Prefs.bool("rotor_sound", true); set(v) { Prefs.put("rotor_sound", v) }
+    var enabled: Boolean get() = Prefs.bool("rotor_sound", true); set(v) { Prefs.put("rotor_sound", v) }  // i18n-ignore
     fun preload(ctx: android.content.Context) {
         if (pool != null) return
         try {
@@ -144,6 +144,7 @@ object RotorSound {
 /** The navy background with the faint line motif, shared by every rotary screen. */
 @Composable
 fun RotorSurface(dark: Boolean = false, content: @Composable BoxScope.() -> Unit) {
+    if (Nd.on) { Box(Modifier.fillMaxSize()) { content() }; return }   // NEW DAWN: the shell draws the photo
     // ROTOR 01: Home keeps the blue identity but restrained and darker, no decorative lines
     Box(Modifier.fillMaxSize().background(if (dark) Brush.linearGradient(listOf(Color(0xFF0D1830), Color(0xFF060B16))) else Brush.linearGradient(listOf(Rot.Bg1, Rot.Bg2)))) {
         if (!dark) Canvas(Modifier.fillMaxSize()) {
@@ -195,6 +196,8 @@ fun Rotor(
     side: (@Composable BoxScope.(RotorItem) -> Unit)? = null,
 ) {
     if (items.isEmpty()) return
+    // NEW DAWN (owner 29.12.2026): the same items, keys and side panel, drawn as a straight glass list (no arc)
+    if (Nd.on && !round) { NdRotorList(items, selectedId, onSelect, onActivate, modifier, title, hint, focusRequester, autoFocus, onLong, onRight, onLeft, side); return }
     // owner 30.11. (general rule): inside Settings the arc runs corner to corner of the whole TV, the focus sits at half the screen
     val win = LocalWindowArc.current
     if (mirror) {
@@ -366,6 +369,115 @@ fun Rotor(
     }
 }
 
+/**
+ * NEW DAWN list: left ~46 % a vertical list of glass rows (the chosen one has the glass fill and thin white border),
+ * right the same side panel as the rotor. One focus for the whole list, exactly the rotor's keys: ▲▼ move, ▲ on the
+ * first row leaves upwards (to the header / bell), OK activates, a long OK opens the row's menu, ▶ goes into a long panel.
+ */
+@Composable
+private fun NdRotorList(
+    items: List<RotorItem>, selectedId: String?, onSelect: (RotorItem) -> Unit, onActivate: (RotorItem) -> Unit,
+    modifier: Modifier, title: String?, hint: String?, focusRequester: FocusRequester?, autoFocus: Boolean,
+    onLong: ((RotorItem) -> Unit)?, onRight: (() -> Boolean)?, onLeft: (() -> Boolean)?,
+    side: (@Composable BoxScope.(RotorItem) -> Unit)?,
+) {
+    var cur by remember(selectedId) { mutableStateOf(selectedId ?: items[0].id) }
+    if (items.none { it.id == cur }) cur = items[0].id
+    val index = items.indexOfFirst { it.id == cur }.coerceAtLeast(0)
+    val fr = focusRequester ?: remember { FocusRequester() }
+    var focused by remember { mutableStateOf(false) }
+    var pressed by remember { mutableStateOf<String?>(null) }
+    var longDone by remember { mutableStateOf(false) }
+    LaunchedEffect(fr) { if (autoFocus) fr.tryFocus() }
+    val sideScroll = remember { androidx.compose.foundation.ScrollState(0) }
+    var inSide by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (index - 3).coerceAtLeast(0))
+    LaunchedEffect(index) {
+        inSide = false; sideScroll.scrollTo(0)
+        val vis = list.layoutInfo.visibleItemsInfo
+        val first = vis.firstOrNull()?.index ?: 0; val last = vis.lastOrNull()?.index ?: 0
+        if (index <= first || index >= last) list.animateScrollToItem((index - 3).coerceAtLeast(0))
+    }
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize()
+        .focusRequester(fr)
+        .onFocusChanged { focused = it.isFocused; if (!it.isFocused) pressed = null }
+        .onPreviewKeyEvent { e ->
+            if (!focused) return@onPreviewKeyEvent false
+            val n = e.nativeKeyEvent; val down = n.action == AKey.ACTION_DOWN
+            DiagII.key(down)
+            if (inSide) {
+                when (n.keyCode) {
+                    AKey.KEYCODE_DPAD_UP, AKey.KEYCODE_DPAD_DOWN -> { if (down) scope.launch {
+                        sideScroll.animateScrollBy((if (n.keyCode == AKey.KEYCODE_DPAD_UP) -1 else 1) * sideScroll.viewportSize * .4f) }; return@onPreviewKeyEvent true }
+                    AKey.KEYCODE_DPAD_LEFT, AKey.KEYCODE_BACK, AKey.KEYCODE_ESCAPE -> { if (!down) inSide = false; return@onPreviewKeyEvent true }
+                    AKey.KEYCODE_DPAD_RIGHT -> return@onPreviewKeyEvent true
+                }
+            }
+            when (n.keyCode) {
+                AKey.KEYCODE_DPAD_UP, AKey.KEYCODE_DPAD_DOWN -> {
+                    val i = items.indexOfFirst { it.id == cur }.coerceAtLeast(0)
+                    if (n.keyCode == AKey.KEYCODE_DPAD_UP && i == 0) return@onPreviewKeyEvent false
+                    if (down) {
+                        val t = (i + if (n.keyCode == AKey.KEYCODE_DPAD_UP) -1 else 1).coerceIn(items.indices)
+                        if (t != i) { cur = items[t].id; onSelect(items[t]) }
+                    }
+                    true
+                }
+                AKey.KEYCODE_DPAD_CENTER, AKey.KEYCODE_ENTER, AKey.KEYCODE_NUMPAD_ENTER -> {
+                    if (down && n.repeatCount == 0) { pressed = cur; longDone = false }
+                    else if (down && !longDone && pressed == cur && (n.isLongPress || n.repeatCount >= 4) && onLong != null) {
+                        longDone = true; items.firstOrNull { it.id == cur }?.let(onLong)
+                    }
+                    if (n.action == AKey.ACTION_UP) {
+                        val t = items.firstOrNull { it.id == cur && it.id == pressed }?.takeUnless { n.isCanceled || longDone }
+                        pressed = null; longDone = false
+                        if (t != null) onActivate(t)
+                    }
+                    true
+                }
+                AKey.KEYCODE_DPAD_RIGHT -> if (down) (onRight?.invoke() == true || (sideScroll.canMore() && side != null).also { if (it) inSide = true })
+                    else (onRight != null || (sideScroll.canMore() && side != null))
+                AKey.KEYCODE_DPAD_LEFT -> if (down) onLeft?.invoke() == true else onLeft != null
+                else -> false
+            }
+        }
+        .semantics { contentDescription = items[index].label }
+        .focusable()) {
+        val W = maxWidth; val H = maxHeight
+        val rowH = (H.value * .085f).coerceIn(40f, 64f).dp
+        val font = (rowH.value * .4f).coerceIn(15f, 24f)
+        val glyph = rowH * .5f
+        val listW = W * .46f
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.width(listW).fillMaxSize().padding(top = H * .02f), state = list,
+            userScrollEnabled = false) {
+            items(items.size, key = { items[it].id }) { i ->
+                val it = items[i]; val on = i == index
+                Row(Modifier.fillMaxWidth().height(rowH).padding(vertical = 2.dp)
+                    .then(if (it.shake) Modifier.shiver() else Modifier)
+                    .ndGlass(on && focused, 10.dp)
+                    .then(if (on && !focused) Modifier.clip(Rnd(10.dp)).border(1.dp, Color.White.copy(alpha = .3f), Rnd(10.dp)) else Modifier)
+                    .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    if (it.lead != null || it.flag != null || it.icon != null || it.radio) { RotorGlyph(it, glyph); Spacer(Modifier.width(12.dp)) }
+                    T(it.label, font.sp, Color.White, modifier = Modifier.weight(1f))
+                    if (it.badge) Box(Modifier.padding(end = 8.dp).size(8.dp).background(Nd.Red, CircleShape))
+                    if (it.value != null || it.check != null || it.chevron) Spacer(Modifier.width(10.dp))
+                    RotorTrail(it, glyph, font * .9f)
+                }
+            }
+        }
+        if (side != null) Box(Modifier.offset(listW + W * .05f, 0.dp).width(W - listW - W * .05f).fillMaxSize()
+            .padding(top = H * .02f, bottom = H * .04f)
+            .then(if (inSide) Modifier.border(1.dp, Color.White.copy(alpha = .35f), Rnd(6.dp)).padding(start = 10.dp) else Modifier)) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalSideScroll provides sideScroll) { side(items[index]) }
+            SideMore(sideScroll, inSide)
+        }
+        title?.let { T(it.uppercase(), 13.sp, Nd.Dim, modifier = Modifier.align(Alignment.TopEnd)) }
+        hint?.let { T(it, 13.sp, Nd.Dim, modifier = Modifier.align(Alignment.BottomStart), maxLines = 1) }
+    }
+}
+
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.SideMore(sc: androidx.compose.foundation.ScrollState, inSide: Boolean) {
     if (!inSide && sc.canMore() && sc.value < sc.maxValue)
@@ -438,6 +550,20 @@ fun RotaryFrame(modifier: Modifier = Modifier, title: String? = null, widthFract
                 /** owner 30.11. (general rule): rows show only their names, the focused row's explanation and values stand on the right */
                 info: Boolean = false,
                 content: @Composable (androidx.compose.foundation.layout.PaddingValues) -> Unit) {
+    if (Nd.on) {
+        // NEW DAWN: a straight list on the left (no arc), the focused row's explanation on the right
+        BoxWithConstraints(modifier.fillMaxSize()) {
+            val W = maxWidth; val H = maxHeight
+            val wf = if (info) .46f else widthFraction
+            title?.let { T(it.uppercase(), 13.sp, Nd.Dim, modifier = Modifier.align(Alignment.TopEnd).padding(top = 4.dp)) }
+            Box(Modifier.width(W * wf).fillMaxSize()) {
+                content(androidx.compose.foundation.layout.PaddingValues(top = H * .02f, bottom = H * .25f))
+            }
+            if (info) Box(Modifier.absoluteOffset(W * (wf + .05f), 0.dp).width(W * (1f - wf - .05f)).fillMaxSize()
+                .padding(top = H * .02f, bottom = H * .06f)) { SetInfoPanel() }
+        }
+        return
+    }
     val frame = remember { ArcFrame() }
     val win = LocalWindowArc.current
     BoxWithConstraints(modifier.fillMaxSize().onGloballyPositioned { c ->

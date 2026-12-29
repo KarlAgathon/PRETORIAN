@@ -2967,4 +2967,19 @@ Aktivno|Активно
 Ostali izvozi|Другие экспорты
 zadnji pad (TXT) · obriši izvještaje|последний сбой (TXT) · удалить отчёты
 Srpski (latinica)|Сербский (латиница)
+Obavještenja · %s|Уведомления · %s
+Obavještenja obrisana|Уведомления удалены
+OK otvara · Drži OK › Ukloni · Back zatvara|OK открывает · Удерживайте OK › Удалить · Назад закрывает
+upravo|только что
+prije %s dana|%s дн. назад
+Dizajn|Дизайн
+NEW DAWN: staklene liste i fotografije. NAVY SKY: klasični rotor.|NEW DAWN: стеклянные списки и фотографии. NAVY SKY: классический ротор.
+Sada na TV-u|Сейчас на ТВ
+Podešavanje|Настройка
+Kanali uživo, programski vodič i arhiva.|Прямые каналы, телегид и архив.
+Filmovi iz tvoje liste, u kinima i po streaming servisima.|Фильмы из вашего списка, в кино и по стриминговым сервисам.
+Serije, sezone i nove epizode koje pratiš.|Сериалы, сезоны и новые серии, которые вы смотрите.
+Utakmice uživo, tvoji timovi i gdje ih gledati.|Матчи в прямом эфире, ваши команды и где их смотреть.
+Kanali, filmovi, serije, sport i postavke na jednom mjestu.|Каналы, фильмы, сериалы, спорт и настройки в одном месте.
+Liste, reprodukcija, izgled, roditeljska kontrola i sistem.|Списки, воспроизведение, внешний вид, родительский контроль и система.
 """.trimIndent()

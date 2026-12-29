@@ -1,0 +1,203 @@
+package com.pretorian.tv
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** which photo each section shows behind its lists */
+fun ndBgOf(top: Screen): Int = when (top) {
+    Screen.Tv, Screen.Catchup, Screen.NowOn -> R.drawable.nd_bg_tv_studio
+    Screen.Movies, is Screen.MovieDetail -> R.drawable.nd_bg_movies
+    Screen.Series, is Screen.SeriesDetail -> R.drawable.nd_bg_series
+    Screen.Search -> R.drawable.nd_bg_search
+    Screen.Sports, Screen.Standings -> R.drawable.nd_bg_set_stadium
+    Screen.AddPlaylist -> R.drawable.nd_bg_onb_remote
+    Screen.Settings -> R.drawable.nd_bg_set_remote
+    else -> R.drawable.nd_bg_home
+}
+
+private fun ndCrumbOf(top: Screen): String = when (top) {
+    Screen.Tv -> "TV"; Screen.Movies, is Screen.MovieDetail -> "Filmovi"; Screen.Series, is Screen.SeriesDetail -> "Serije"
+    Screen.Catchup -> "Arhiva"; Screen.NowOn -> "Sada na TV-u"; Screen.Sports -> "Sport"; Screen.Standings -> "Tabele"
+    Screen.Search -> "Pretraga"; Screen.Settings -> "Postavke"; Screen.AddPlaylist -> "Podešavanje"
+    else -> ""
+}
+
+/**
+ * NEW DAWN shell: Home draws itself; every other section gets its photo, the header (logo | path … bell, clock) and
+ * the toast. Sections that draw their own full-screen picture (film / series details, Sport) are left alone.
+ */
+@Composable
+fun NdShell(top: Screen, nav: Nav, content: @Composable () -> Unit) {
+    val bg = ndBgOf(top)
+    CompositionLocalProvider(LocalNdBg provides bg) {
+        Box(Modifier.fillMaxSize().background(Nd.Ink)) {
+            when {
+                top == Screen.Home -> NdHome(nav)
+                top is Screen.MovieDetail || top is Screen.SeriesDetail || top == Screen.Sports -> content()
+                else -> {
+                    NdBackground(bg)
+                    Column(Modifier.fillMaxSize()) {
+                        NdHeader(tr(ndCrumbOf(top)).let { if (Dawn.crumb.isNotEmpty()) "$it  ›  ${Dawn.crumb}" else it })
+                        Box(Modifier.weight(1f).fillMaxWidth().padding(start = 58.dp, end = 58.dp, top = 12.dp, bottom = 16.dp)) { content() }
+                    }
+                }
+            }
+            NdToastHost()
+            if (NdBellPanel.open) NdNoteCenter(nav) { NdBellPanel.open = false }
+        }
+    }
+}
+
+private class NdHomeItem(val screen: Screen, val icon: Int, val label: String, val desc: String, val badge: Int = 0)
+
+/**
+ * NEW DAWN Home (approved): six items on the left, the photo of the TV cabinet behind; moving only shows the title and
+ * description on the right — nothing opens or loads until OK. UP from the first item reaches the top bar
+ * (active playlist with its days, bell). OK on the days opens that playlist's options.
+ */
+@Composable
+fun NdHome(nav: Nav) {
+    val ctx = LocalContext.current
+    @Suppress("UNUSED_VARIABLE") val hv = NdHomeItems.rev
+    val items = remember(NdHomeItems.rev) { NdHomeItems.visible().map { k ->
+        when (k) {
+            "tv" -> NdHomeItem(Screen.Tv, R.drawable.lc_tv, "TV", "Kanali uživo, programski vodič i arhiva.")
+            "movies" -> NdHomeItem(Screen.Movies, R.drawable.lc_film, "Filmovi", "Filmovi iz tvoje liste, u kinima i po streaming servisima.", NewContent.count("vod"))
+            "series" -> NdHomeItem(Screen.Series, R.drawable.lc_layers, "Serije", "Serije, sezone i nove epizode koje pratiš.", NewContent.count("series") + Follow.fresh().size)
+            "sport" -> NdHomeItem(Screen.Sports, R.drawable.lc_trophy, "Sport", "Utakmice uživo, tvoji timovi i gdje ih gledati.")
+            "search" -> NdHomeItem(Screen.Search, R.drawable.lc_search, "Pretraga", "Kanali, filmovi, serije, sport i postavke na jednom mjestu.")
+            else -> NdHomeItem(Screen.Settings, R.drawable.lc_settings, "Postavke", "Liste, reprodukcija, izgled, roditeljska kontrola i sistem.", if (Updater.available != null) 1 else 0)
+        }
+    } }
+    var sel by remember { mutableStateOf(NdHomeMem.sel.coerceIn(0, items.lastIndex)) }
+    val first = remember { FocusRequester() }
+    val frs = remember(items.size) { List(items.size) { FocusRequester() } }
+    LaunchedEffect(Unit) { (frs.getOrNull(sel) ?: first).tryFocus() }
+    val now = System.currentTimeMillis()
+    Box(Modifier.fillMaxSize()) {
+        NdBackground(R.drawable.nd_bg_home, veil = 0.9f)
+        Column(Modifier.fillMaxSize()) {
+            NdHeader("", extra = {
+                Store.actives(ctx).firstOrNull()?.let { p -> NdPlaylistBadge(p, now) { PlEdit.id = p.id; SettingsNav.section = "pldetail"; nav.root(Screen.Settings) }; Spacer(Modifier.width(14.dp)) }
+            })
+            Row(Modifier.fillMaxSize().padding(start = 58.dp, end = 58.dp)) {
+                Column(Modifier.width(460.dp).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+                    items.forEachIndexed { i, it ->
+                        NdRow(tr(it.label), it.icon, height = 64.dp, focusRequester = frs[i],
+                            onFocus = { sel = i; NdHomeMem.sel = i },
+                            trailing = { if (it.badge > 0) Box(Modifier.size(22.dp).clip(CircleShape).background(Nd.Red), contentAlignment = Alignment.Center) {
+                                T(if (it.badge > 99) "99" else it.badge.toString(), 11.sp, Nd.Text, FontWeight.SemiBold) } }) {
+                            if (it.screen == Screen.Search) { SearchSession.reset(); SearchOnly.only = null; SearchMem.q = "" }
+                            Dawn.last = it.screen; nav.root(it.screen)
+                        }
+                        Spacer(Modifier.height(6.dp))
+                    }
+                }
+                Spacer(Modifier.width(60.dp))
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+                    items.getOrNull(sel)?.let {
+                        T(tr(it.label), 46.sp, Nd.Text, FontWeight.SemiBold)
+                        Spacer(Modifier.height(10.dp))
+                        T(tr(it.desc), 21.sp, Nd.Soft, maxLines = 3)
+                    }
+                }
+            }
+        }
+    }
+}
+
+object NdHomeMem { var sel = 0 }
+
+/** Settings › Početna i navigacija › Stavke na Početnoj: Films, Series, Sport and Search can be hidden; TV and Settings always stay */
+object NdHomeItems {
+    val ALL = listOf("tv", "movies", "series", "sport", "search", "settings")
+    var rev by androidx.compose.runtime.mutableIntStateOf(0)
+    fun order(): List<String> = Prefs.str("nd_home_order").split(',').filter { it in ALL }.let { o -> o + ALL.filter { it !in o } }
+    fun hidden(k: String) = k !in setOf("tv", "settings") && Prefs.bool("nd_home_hide_$k")
+    fun visible() = order().filter { !hidden(it) }
+    fun setHidden(k: String, h: Boolean) { if (k in setOf("tv", "settings")) return; Prefs.put("nd_home_hide_$k", h); rev++ }
+    fun move(k: String, d: Int) {
+        val o = order().toMutableList(); val i = o.indexOf(k); val j = i + d
+        if (i < 0 || j !in o.indices) return
+        o.removeAt(i); o.add(j, k); Prefs.put("nd_home_order", o.joinToString(",")); rev++
+    }
+}
+
+/** the active playlist in the header: NAME [N DANA] — green ≥ 7, yellow 3–6, red ≤ 2; OK opens the playlist */
+@Composable
+fun NdPlaylistBadge(p: Playlist, now: Long, onClick: () -> Unit) {
+    val sec = p.exp.toLongOrNull()?.takeIf { it > 0 }
+    val days = sec?.let { val day = 86_400_000L; val tz = java.util.TimeZone.getDefault()
+        ((it * 1000 + tz.getOffset(it * 1000)) / day - (now + tz.getOffset(now)) / day).toInt() }
+    Focusable(onClick = onClick, shape = Rnd(10.dp), zoom = 1f, focused = Nd.GlassFill, focusBorderColor = Nd.GlassBorder, modifier = Modifier.height(46.dp)) { _ ->
+        Row(Modifier.padding(horizontal = 12.dp).align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            T(p.name, 16.sp, Nd.Text, FontWeight.SemiBold, modifier = Modifier.width(140.dp))
+            val (label, c) = when { days == null -> "—" to Nd.Dim; days < 0 -> tr("Istekla").uppercase() to Nd.Red; else -> daysLabel(days) to Nd.daysColor(days) }  // i18n-ignore
+            Box(Modifier.border(1.dp, c, Rnd(6.dp)).padding(horizontal = 8.dp, vertical = 2.dp)) { T(label, 13.sp, c, FontWeight.SemiBold) }
+        }
+    }
+}
+
+/** the bell panel: system notifications only, newest first; OK opens, long OK removes one; long OK on the title clears all */
+@Composable
+fun NdNoteCenter(nav: Nav, onDismiss: () -> Unit) {
+    androidx.activity.compose.BackHandler { onDismiss() }
+    val items = Notes.list.filter { it.kind != "sport" }.sortedByDescending { it.time }
+    val fr = remember { FocusRequester() }
+    LaunchedEffect(Unit) { fr.tryFocus() }
+    Box(Modifier.fillMaxSize().background(Color(0x66000000))) {
+        Column(Modifier.align(Alignment.TopEnd).padding(top = 84.dp, end = 58.dp).width(520.dp).ndPanel(16.dp).padding(10.dp)) {
+            NdRow(trf("Obavještenja · %s", Notes.unread()), R.drawable.lc_bell, focusRequester = fr,
+                onLong = { Notes.clear(); Nd.say(tr("Obavještenja obrisana")); onDismiss() }, height = 40.dp) { Notes.readAll() }
+            if (items.isEmpty()) T("Nema obavještenja.", 16.sp, Nd.Dim, modifier = Modifier.padding(14.dp))
+            items.take(12).forEach { n ->
+                val icon = when (n.kind) { "update" -> R.drawable.lc_download; "series" -> R.drawable.lc_layers; "vod" -> R.drawable.lc_film; "playlist" -> R.drawable.lc_calendar; else -> R.drawable.lc_bell }
+                NdRow(n.text, icon, sub = ndAgo(n.time), onLong = { Notes.remove(n.id) },
+                    trailing = { if (!n.read) Box(Modifier.size(8.dp).clip(CircleShape).background(Nd.Red)) }) {
+                    Notes.markRead(n.id); onDismiss()
+                    when (n.kind) {
+                        "update" -> { SettingsNav.section = "update"; nav.root(Screen.Settings) }
+                        "series" -> nav.root(Screen.Series)
+                        "vod" -> nav.root(Screen.Movies)
+                        "playlist" -> { SettingsNav.section = "playlists"; nav.root(Screen.Settings) }
+                    }
+                }
+            }
+            T("OK otvara · Drži OK › Ukloni · Back zatvara", 13.sp, Nd.Dim, modifier = Modifier.padding(start = 14.dp, top = 6.dp, bottom = 4.dp))
+        }
+    }
+}
+
+fun ndAgo(t: Long): String {
+    val m = (System.currentTimeMillis() - t) / 60_000
+    return when { m < 1 -> tr("upravo"); m < 60 -> trf("prije %s min", m); m < 24 * 60 -> trf("prije %s h", m / 60); else -> trf("prije %s dana", m / 1440) }
+}

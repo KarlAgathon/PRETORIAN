@@ -92,6 +92,8 @@ private data class DawnItem(val screen: Screen, val icon: Int, val label: String
 /** The whole app: on Home only the left menu (nothing else); every section replaces it and fills the screen. */
 @Composable
 fun DawnShell(top: Screen, nav: Nav, content: @Composable () -> Unit) {
+    // NEW DAWN (default since 3.0.2.9): the glass look; NAVY SKY (the rotor) stays selectable in Izgled › Dizajn
+    if (Nd.on) { NdShell(top, nav) { content(); Box(Modifier.fillMaxSize()) { OfflineNote(Modifier.align(Alignment.BottomEnd).padding(end = 34.dp, bottom = 6.dp)) } }; return }
     val menu = top == Screen.Home
     Box(Modifier.fillMaxSize().background(Silver.Background)) {
         // ROTARY 2027: Home is the shared rotor on the navy surface

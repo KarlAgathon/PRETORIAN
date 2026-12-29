@@ -89,7 +89,7 @@ object SettingsTree {
     )
 
     /** sub-pages that open from inside a page */
-    val SUBS: Map<String, String> = mapOf("device" to "about", "playermore" to "player")
+    val SUBS: Map<String, String> = mapOf("device" to "about", "playermore" to "player", "pldetail" to "playlists")
 
     fun rowKey(id: String) = "row:$id"
 
