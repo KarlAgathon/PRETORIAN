@@ -3030,4 +3030,14 @@ TV grupa|ТВ-группа
 Ništa nije pronađeno.|Ничего не найдено.
 pretraga po imenu · OK zaključa ili otključa|поиск по имени · OK блокирует или разблокирует
 Prije vraćanja|До восстановления
+Vrati s telefona (QR)|Восстановить с телефона (QR)
+Telefon: Izaberi fajl (radi i Google Drive) › Pošalji na TV|Телефон: Выберите файл (подходит и Google Drive) › Отправить на ТВ
+Vrati s telefona|Восстановить с телефона
+Box nije na kućnoj mreži (Wi-Fi ili kabl). Spoji ga pa pokušaj ponovo.|Приставка не в домашней сети (Wi-Fi или кабель). Подключите её и попробуйте снова.
+1. Skeniraj QR kod telefonom  2. Izaberi fajl  3. Pošalji na TV|1. Отсканируйте QR-код телефоном  2. Выберите файл  3. Отправьте на ТВ
+Telefon i box moraju biti na istoj mreži. Podaci ne izlaze iz kuće.|Телефон и приставка должны быть в одной сети. Данные не покидают дом.
+Fajl je prevelik.|Файл слишком большой.
+✓ Poslano na TV. Na TV-u izaberi šta vratiti.|✓ Отправлено на ТВ. На ТВ выберите, что восстановить.
+Izaberi backup fajl (.json). Možeš ga uzeti i s Google Drivea.|Выберите файл резервной копии (.json). Можно взять и из Google Drive.
+Izaberi fajl|Выбрать файл
 """.trimIndent()

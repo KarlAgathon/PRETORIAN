@@ -24,7 +24,8 @@ object PhoneLink {
      * Expiry uses the monotonic clock (changing the box's time does not extend or shorten it).
      */
     private class Session(val id: Long, val token: String, val socket: ServerSocket, val lifetimeMs: Long,
-                          val onData: ((Data) -> Unit)?, val file: java.io.File?, val fileName: String, val mime: String, val served: (() -> Unit)?) {
+                          val onData: ((Data) -> Unit)?, val file: java.io.File?, val fileName: String, val mime: String, val served: (() -> Unit)?,
+                          val onUpload: ((String) -> Unit)? = null) {
         val started = android.os.SystemClock.elapsedRealtime()
         val used = java.util.concurrent.atomic.AtomicBoolean(false)
         val misses = java.util.concurrent.atomic.AtomicInteger(0)
@@ -51,13 +52,20 @@ object PhoneLink {
     fun startDownload(name: String, file: java.io.File, mime: String, onServed: () -> Unit): Pair<String, Long>? =
         open(DOWNLOAD_MS, null, file, name.replace(Regex("[^A-Za-z0-9._-]"), "_"), mime, onServed)  // i18n-ignore
 
-    private fun open(life: Long, onData: ((Data) -> Unit)?, file: java.io.File?, name: String, mime: String, served: (() -> Unit)?): Pair<String, Long>? {
+    /**
+     * NEW DAWN Backup › Vrati s telefona (approved): the phone page has "Izaberi fajl" (Google Drive and the phone's files
+     * work) and "Pošalji na TV"; the box receives that one backup file (max 8 MB), once, then the QR code is used up.
+     */
+    fun startUpload(onFile: (String) -> Unit): String? = open(LIFETIME_MS, null, null, "", "", null, onFile)?.first
+
+    private fun open(life: Long, onData: ((Data) -> Unit)?, file: java.io.File?, name: String, mime: String, served: (() -> Unit)?,
+                     onUpload: ((String) -> Unit)? = null): Pair<String, Long>? {
         stop()
         val ip = lanIp() ?: return null
         val token = ByteArray(16).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
         // only on the home network address shown in the QR code (not on VPN or other interfaces)
         val sock = try { ServerSocket(0, 4, java.net.InetAddress.getByName(ip)) } catch (e: Exception) { return null }
-        val ses = Session(ids.incrementAndGet(), token, sock, life, onData, file, name, mime, served)
+        val ses = Session(ids.incrementAndGet(), token, sock, life, onData, file, name, mime, served, onUpload)
         cur = ses
         main.postDelayed({ stop(ses.id) }, life)
         Thread {
@@ -122,6 +130,18 @@ object PhoneLink {
         if (cur !== ses) { send("403 Forbidden", page(tr("Ovaj QR kod više ne važi."), null)); return }
         if (ses.file != null) { serveFile(ses, req, path, q, ::send, out); return }
         if (ses.expired() || ses.used.get() || !ses.keyOk(q["k"])) { send("403 Forbidden", page(tr("Ovaj QR kod više ne važi. Otvori ponovo „Dodaj playlistu“ na TV-u."), null)); return } // i18n-ignore
+        val up = ses.onUpload
+        if (req.startsWith("POST") && up != null) {
+            if (len <= 0 || len > 8_000_000) { send("413 Payload Too Large", page(tr("Fajl je prevelik."), null)); return }
+            val body = ByteArray(len).also { var r = 0; while (r < it.size) { val n = inp.read(it, r, it.size - r); if (n < 0) break; r += n } }
+            val text = parse(String(body, Charsets.UTF_8))["data"].orEmpty()
+            if (text.isBlank()) { send("400 Bad Request", uploadPage(ses.token)); return }
+            if (!ses.used.compareAndSet(false, true)) { send("403 Forbidden", page(tr("Ovaj QR kod više ne važi."), null)); return }
+            main.post { if (cur === ses) up(text) }
+            send("200 OK", page(tr("✓ Poslano na TV. Na TV-u izaberi šta vratiti."), null)) // i18n-ignore
+            return
+        }
+        if (req.startsWith("GET") && up != null) { send("200 OK", uploadPage(ses.token)); return }
         if (req.startsWith("POST")) {
             val body = ByteArray(len.coerceIn(0, 16_000)).also { var r = 0; while (r < it.size) { val n = inp.read(it, r, it.size - r); if (n < 0) break; r += n } }
             // one form per QR code: the key is used up atomically the moment the data arrives (no replay, no double send)
@@ -199,6 +219,17 @@ label{display:block;margin:14px 0 4px;color:#9aa1ad;font-size:14px}input{width:1
 button{width:100%;margin-top:22px;padding:16px;border:0;border-radius:14px;background:#dadade;color:#111113;font-size:18px;font-weight:600}p{font-size:16px;line-height:1.5}</style></head>
 <body><h1>PRETORIAN</h1>${if (msg != null) "<p>${esc(msg)}</p>" else ""}$form</body></html>""" // i18n-ignore
     }
+
+    /** the phone page for sending one backup file to the TV */
+    private fun uploadPage(key: String): String = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PRETORIAN</title>
+<style>body{font-family:system-ui,sans-serif;background:#0a0a0b;color:#f2f3f5;margin:0;padding:20px}h1{font-size:20px;letter-spacing:3px}p{font-size:16px;line-height:1.5;color:#c9ced6}
+.pick{display:block;margin-top:18px;padding:18px;border:1px dashed #5a5a60;border-radius:14px;text-align:center;font-size:17px}input[type=file]{display:none}
+button{width:100%;margin-top:22px;padding:16px;border:0;border-radius:14px;background:#dadade;color:#111113;font-size:18px;font-weight:600}button:disabled{opacity:.4}</style></head>
+<body><h1>PRETORIAN</h1><p>${esc(tr("Izaberi backup fajl (.json). Možeš ga uzeti i s Google Drivea."))}</p>
+<form id="f" method="post" action="/?k=$key"><label class="pick" id="l">${esc(tr("Izaberi fajl"))}<input type="file" id="i" accept=".json,application/json,text/plain"></label>
+<input type="hidden" name="data" id="d"><button id="b" disabled>${esc(tr("Pošalji na TV"))}</button></form>
+<script>var i=document.getElementById('i');i.onchange=function(){var f=i.files[0];if(!f)return;document.getElementById('l').textContent=f.name;var r=new FileReader();r.onload=function(){document.getElementById('d').value=r.result;document.getElementById('b').disabled=false};r.readAsText(f)}</script>
+</body></html>""" // i18n-ignore
 
     /** black-on-white QR code of [text], [size] pixels */
     fun qr(text: String, size: Int = 360): Bitmap? = try {

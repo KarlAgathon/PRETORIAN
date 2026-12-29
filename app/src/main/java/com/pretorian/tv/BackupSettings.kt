@@ -8,6 +8,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.background
 
 private val BACKUP_PARTS = listOf("Playliste i lozinke", "EPG izvori", "Grupe i kanali (redoslijed, sakriveno, imena)", "Profili i PIN-ovi", "Favoriti",
     "Odgledano i „Nastavi gledanje”", "Podsjetnici", "Izgled (tema, boja, veličina)", "Jezik, titlovi i zvuk", "Sport (sportovi, takmičenja)", "AI ključevi")
@@ -67,6 +69,7 @@ internal fun BackupSettings() {
                 SetMulti("Šta uključiti", tr("AI ključevi su po defaultu isključeni, zbog sigurnosti"), BACKUP_PARTS, parts,
                     note = tr("AI ključevi su po defaultu isključeni, zbog sigurnosti")) { s -> Prefs.put("backup_parts", s.sorted().joinToString(",")); rev++ }
                 SetRow("Vrati iz drugog fajla…", ".json s USB-a ili diska", arrow = "") { step = "pick" }
+                SetRow("Vrati s telefona (QR)", tr("Telefon: Izaberi fajl (radi i Google Drive) › Pošalji na TV"), arrow = "") { step = "phone" }
                 SetRow("Vrati aplikaciju na početak", "briše sve: playliste, profile, postavke", arrow = "") { reset = true }
             }
             if (passDlg) TextDialog("Lozinka za kopije", "Lozinka (prazno = bez lozinke)", onDismiss = { passDlg = false }) { v -> Prefs.put("backup_pass", v.trim()); passDlg = false; rev++ }
@@ -100,6 +103,9 @@ internal fun BackupSettings() {
         freezeAsk = false; rev++
     }
     when (step) {
+        "phone" -> PhoneRestore(onDismiss = { step = null }) { t ->
+            if (Backup.summary(t) == null) { Toast.makeText(ctx, tr("Fajl nije backup ove aplikacije"), Toast.LENGTH_LONG).show(); step = null } else { text = t; step = "preview" }
+        }
         "pick" -> FilePicker("Izaberi backup", setOf("json"), onDismiss = { step = null }) { bytes, _ ->
             val t = String(bytes)
             if (Backup.summary(t) == null) { Toast.makeText(ctx, tr("Fajl nije backup ove aplikacije"), Toast.LENGTH_LONG).show(); step = null } else { text = t; step = "preview" }
@@ -124,5 +130,25 @@ internal fun BackupSettings() {
             try { (ctx.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager).clearApplicationUserData() } catch (_: Exception) {}
         }
         OptionRow("Odustani", R.drawable.lc_x) { reset = false }
+    }
+}
+
+/** NEW DAWN: restore from the phone — a QR code on the TV, the phone sends one backup file over the home network */
+@Composable
+private fun PhoneRestore(onDismiss: () -> Unit, onFile: (String) -> Unit) {
+    var url by remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        url = PhoneLink.startUpload { onFile(it) }
+        onDispose { PhoneLink.stop() }
+    }
+    val qr = remember(url) { url?.let { PhoneLink.qr(it) }?.asImageBitmap() }
+    Popup("Vrati s telefona", onDismiss = onDismiss) {
+        if (qr == null) T("Box nije na kućnoj mreži (Wi-Fi ili kabl). Spoji ga pa pokušaj ponovo.", 15.sp, C.Soft, maxLines = 3)
+        else {
+            androidx.compose.foundation.Image(qr, null, Modifier.size(220.dp).background(androidx.compose.ui.graphics.Color.White).padding(6.dp))
+            T("1. Skeniraj QR kod telefonom  2. Izaberi fajl  3. Pošalji na TV", 15.sp, C.Soft, maxLines = 3)
+            T("Telefon i box moraju biti na istoj mreži. Podaci ne izlaze iz kuće.", 13.sp, C.Muted, maxLines = 2)
+        }
+        OptionRow("Zatvori", R.drawable.lc_x) { onDismiss() }
     }
 }
