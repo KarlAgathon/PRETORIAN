@@ -544,19 +544,20 @@ private fun NdPosterRows(
             else -> false
         }
     }) {
-        val gap = (maxWidth * .012f).coerceIn(8.dp, 16.dp)
-        val titleH = 24.dp
+        val gap = (maxWidth * .008f).coerceIn(6.dp, 12.dp)
+        val titleH = 22.dp
         val slotW = (maxWidth - gap * (cols - 1)) / cols
-        // a row is at most ~78 % of the height, so the next row always peeks in and the move feels continuous
-        val posterH = minOf(slotW * 1.5f, maxHeight * .78f - titleH).coerceAtLeast(80.dp)
+        // owner 29.12.: one row of three big posters fills the height (for people who don't see well); the next row slides in smoothly
+        val posterH = minOf(slotW * 1.5f, maxHeight - titleH - 6.dp).coerceAtLeast(80.dp)
         val posterW = minOf(slotW, posterH / 1.5f)
         androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), state = state, userScrollEnabled = false,
             verticalArrangement = Arrangement.spacedBy(gap)) {
             items(last + 1, key = { it }) { r ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                // posters close together, the group to the right (the list stays on the left)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap, Alignment.End)) {
                     for (c in 0 until cols) {
                         val i = r * cols + c
-                        Box(Modifier.width(slotW).height(posterH + titleH), contentAlignment = Alignment.TopCenter) {
+                        Box(Modifier.width(posterW).height(posterH + titleH), contentAlignment = Alignment.TopCenter) {
                             val v = list.getOrNull(i)
                             if (v != null) key(v.id + v.url) {
                                 val frm = if (entry != null && i == ctl.page * cols) Modifier.focusRequester(entry) else Modifier
@@ -698,8 +699,8 @@ private fun StreamingTwoPane(p: Playlist, mem: HashMap<String, Int>, nav: Nav) {
         Column(Modifier.weight(1f).fillMaxHeight().padding(start = if (Nd.on) 16.dp else 24.dp, end = if (Nd.on) 0.dp else 12.dp, top = 4.dp)) {
             if (svc == null) { T(tr("Izaberi servis i pritisni OK"), 18.sp, Rot.Soft); return@Column }
             val n = (items as? Load.Ok)?.value?.size
-            T(svc.name + (n?.let { "  |  " + trf("Serije (%s)", it) } ?: ""), 28.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)  // i18n-ignore
-            Spacer(Modifier.height(14.dp))
+            T(svc.name + (n?.let { "  |  " + trf("Serije (%s)", it) } ?: ""), if (Nd.on) 22.sp else 28.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)  // i18n-ignore
+            Spacer(Modifier.height(if (Nd.on) 8.dp else 14.dp))
             when (val st = items) {
                 is Load.Loading -> T(tr("Učitavam…"), 15.sp, Rot.Soft)
                 is Load.Err -> T(tr("Nije se učitalo"), 15.sp, Rot.Soft)
