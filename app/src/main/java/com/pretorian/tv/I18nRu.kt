@@ -3089,4 +3089,6 @@ nema prijedloga|нет предложения
 prijedlozi s % sličnosti · prihvati sve preko 90 %|предложения с % сходства · принять все выше 90 %
 Brzina · zadnjih 6 sati|Скорость · последние 6 часов
 Još nema dovoljno podataka.|Пока недостаточно данных.
+Ukloni iz gledanja|Убрать из просмотра
+Uklonjeno iz gledanja|Убрано из просмотра
 """.trimIndent()

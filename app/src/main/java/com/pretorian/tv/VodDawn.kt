@@ -478,10 +478,11 @@ fun PosterPager(
             else -> false
         }
     }) {
-        val gap = (maxWidth * .022f).coerceIn(12.dp, 28.dp)
-        val titleH = 30.dp
+        // owner 29.12.: NEW DAWN posters closer together and bigger
+        val gap = if (Nd.on) (maxWidth * .012f).coerceIn(8.dp, 16.dp) else (maxWidth * .022f).coerceIn(12.dp, 28.dp)
+        val titleH = if (Nd.on) 24.dp else 30.dp
         val slotW = (maxWidth - gap * 3) / 4
-        val posterH = minOf(slotW * 1.5f, maxHeight - titleH - 12.dp).coerceAtLeast(80.dp)
+        val posterH = minOf(slotW * 1.5f, maxHeight - titleH - (if (Nd.on) 4.dp else 12.dp)).coerceAtLeast(80.dp)
         val posterW = minOf(slotW, posterH / 1.5f)
         androidx.compose.animation.AnimatedContent(ctl.page, Modifier.fillMaxSize(), label = "pages",  // i18n-ignore
             transitionSpec = {

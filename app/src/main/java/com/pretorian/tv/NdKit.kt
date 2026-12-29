@@ -333,3 +333,29 @@ fun NdCutText(text: String, size: Float, color: Color = Nd.Text, weight: FontWei
             overflow = androidx.compose.ui.text.style.TextOverflow.Clip)
     }
 }
+
+class NdAction(val icon: Int, val label: String, val enabled: Boolean = true, val run: () -> Unit)
+
+/**
+ * NEW DAWN hold-OK menu (owner 29.12.): a small dark glass card in the middle with the title and every action;
+ * an action that does not apply right now stays in its place, grey, and does nothing. Back closes.
+ */
+@Composable
+fun NdActionMenu(title: String, actions: List<NdAction>, onDismiss: () -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        val fr = remember { FocusRequester() }
+        LaunchedEffect(Unit) { fr.tryFocus() }
+        val first = actions.indexOfFirst { it.enabled }.coerceAtLeast(0)
+        Box(Modifier.fillMaxSize().background(Color(0x99000000)), contentAlignment = Alignment.Center) {
+            Column(Modifier.width(460.dp).ndPanel(18.dp).padding(14.dp)) {
+                NdCutText(title, 20f, Nd.Text, FontWeight.SemiBold, Modifier.padding(start = 12.dp, top = 4.dp, bottom = 10.dp))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Nd.Line))
+                Spacer(Modifier.height(8.dp))
+                actions.forEachIndexed { i, a ->
+                    NdRow(a.label, a.icon, dim = !a.enabled, height = 50.dp, focusRequester = if (i == first) fr else null) {
+                        if (a.enabled) { onDismiss(); a.run() } }
+                }
+            }
+        }
+    }
+}

@@ -153,7 +153,8 @@ fun OnyxSearch(nav: Nav) {
         Rotor(scopes, SearchScope.cur, onSelect = { SearchScope.cur = it.id; SearchMem.open = it.id }, autoFocus = false, rowsWidth = .80f,
             onActivate = { sScope.launch { fr.tryFocus() } }, onRight = { sScope.launch { fr.tryFocus() }; true })
     }
-    Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    // owner 29.12.: in NEW DAWN the search uses the width of the screen (less margin, so the posters can be bigger)
+    Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = if (Nd.on) 4.dp else 28.dp), verticalArrangement = Arrangement.spacedBy(if (Nd.on) 6.dp else 10.dp)) {
         // the big search field, with the microphone
         Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(52.dp).clip(Pill).background(C.Rail).border(1.dp, C.Line, Pill),
             verticalAlignment = Alignment.CenterVertically) {

@@ -241,8 +241,31 @@ fun HitActions(h: Hit, nav: Nav, onDismiss: () -> Unit) {
             }
             OptionRow("Dodaj kanal u favorite", R.drawable.lc_star) { fav = h.ch }
         }
-        is Hit.Movie -> Popup(h.v.name, onDismiss) { OptionRow("Otvori", R.drawable.lc_info) { onDismiss(); nav.push(Screen.MovieDetail(h.v)) } }
-        is Hit.Show -> Popup(h.s.name, onDismiss) { OptionRow("Otvori", R.drawable.lc_info) { onDismiss(); nav.push(Screen.SeriesDetail(h.s)) } }
+        is Hit.Movie -> if (Nd.on) {
+            // owner 29.12.: long OK on a film gives every action; what does not apply right now is grey
+            val pid = Store.active(ctx)?.id ?: ""
+            val pr = Watch.get(ctx, h.v.url)
+            val started = pr != null && pr.started && !pr.watched
+            val onList = MyList.has("vod", h.v.id)
+            val vi = VItem(h.v.id, h.v.name, h.v.poster, h.v.rating, h.v.url, false, pid)
+            NdActionMenu(h.v.name, listOf(
+                NdAction(R.drawable.lc_play, tr("Gledaj")) { VodMemory.returning = true; nav.push(Screen.Player(listOf(PlayItem(cleanTitle(h.v.name).first, h.v.url, h.v.poster, null, null, h.v.name)), 0, live = false)) },
+                NdAction(R.drawable.lc_rotate_cw, tr("Nastavi gledati"), enabled = started) { playDirect(ctx, nav, vi) },
+                NdAction(R.drawable.lc_info, tr("Otvori")) { nav.push(Screen.MovieDetail(h.v)) },
+                NdAction(if (onList) R.drawable.lc_check else R.drawable.lc_plus, tr(if (onList) "Ukloni s moje liste" else "Dodaj na moju listu")) { myListToggle(ctx, vi) },
+                NdAction(R.drawable.lc_x, tr("Ukloni iz gledanja"), enabled = pr != null) { Watch.remove(ctx, h.v.url); Nd.say(tr("Uklonjeno iz gledanja")) },
+            ), onDismiss)
+        } else Popup(h.v.name, onDismiss) { OptionRow("Otvori", R.drawable.lc_info) { onDismiss(); nav.push(Screen.MovieDetail(h.v)) } }
+        is Hit.Show -> if (Nd.on) {
+            val pid = Store.active(ctx)?.id ?: ""
+            val onList = MyList.has("series", h.s.id)
+            val vi = VItem(h.s.id, h.s.name, h.s.cover, h.s.rating, "", true, pid)
+            NdActionMenu(h.s.name, listOf(
+                NdAction(R.drawable.lc_play, tr("Gledaj")) { nav.push(Screen.SeriesDetail(h.s)) },
+                NdAction(R.drawable.lc_info, tr("Otvori")) { nav.push(Screen.SeriesDetail(h.s)) },
+                NdAction(if (onList) R.drawable.lc_check else R.drawable.lc_plus, tr(if (onList) "Ukloni s moje liste" else "Dodaj na moju listu")) { myListToggle(ctx, vi) },
+            ), onDismiss)
+        } else Popup(h.s.name, onDismiss) { OptionRow("Otvori", R.drawable.lc_info) { onDismiss(); nav.push(Screen.SeriesDetail(h.s)) } }
     }
 }
 
