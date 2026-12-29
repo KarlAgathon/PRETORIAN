@@ -131,8 +131,9 @@ fun NdClock(size: Int = 28) {
 @Composable
 fun NdHeader(crumb: String, bellFocus: FocusRequester? = null, onBell: (() -> Unit)? = null, extra: @Composable () -> Unit = {}) {
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().height(92.dp).padding(horizontal = 58.dp), verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.logo_pretorian), null, Modifier.height(46.dp))
+        // owner 29.12.: slimmer header band (was 92) and closer to the edges, so the content gets the room
+        Row(Modifier.fillMaxWidth().height(70.dp).padding(horizontal = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.logo_pretorian), null, Modifier.height(40.dp))
             Box(Modifier.padding(horizontal = 18.dp).width(1.dp).height(28.dp).background(Color(0x66FFFFFF)))
             T(crumb.uppercase(), 21.sp, Nd.Text, modifier = Modifier.weight(1f))
             extra()
@@ -140,7 +141,7 @@ fun NdHeader(crumb: String, bellFocus: FocusRequester? = null, onBell: (() -> Un
             Spacer(Modifier.width(14.dp))
             NdClock()
         }
-        Box(Modifier.fillMaxWidth().padding(horizontal = 36.dp).height(1.dp).background(Brush.horizontalGradient(listOf(Color(0x8CFFFFFF), Color(0x4DFFFFFF), Color(0x14FFFFFF)))))
+        Box(Modifier.fillMaxWidth().padding(horizontal = 22.dp).height(1.dp).background(Brush.horizontalGradient(listOf(Color(0x8CFFFFFF), Color(0x4DFFFFFF), Color(0x14FFFFFF)))))
     }
 }
 

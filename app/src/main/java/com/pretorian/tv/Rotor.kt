@@ -460,13 +460,13 @@ private fun NdRotorList(
         .focusable()) {
         val W = maxWidth; val H = maxHeight
         // owner 29.12.: lists never smaller than normal in NEW DAWN, and a bit larger letters
-        val rowH = ((H.value * .085f).coerceIn(40f, 64f) * scale.coerceIn(1f, 1.3f)).dp
+        val rowH = ((H.value * .094f).coerceIn(44f, 70f) * scale.coerceIn(1f, 1.3f)).dp  // owner 29.12.: +10 %
         val font = (rowH.value * .39f).coerceIn(15f, 25f)
         val glyph = rowH * .6f   // owner 29.12.: bigger icons
         // NEW DAWN: the list keeps the caller's width (narrow panels in the player stay narrow); with a side panel at most half
         val listW = W * (if (side != null) rowsWidth.coerceIn(.3f, .5f) else rowsWidth.coerceIn(.3f, 1f))
         val listX = if (mirror) W - listW else 0.dp
-        val gap = W * .07f   // owner: a clear gap between the list and the right column
+        val gap = W * .05f   // owner: a clear gap between the list and the right column
         val sideX = if (mirror) 0.dp else listW + gap
         // owner 29.12.: a list shorter than the screen stands in the middle between the top and the bottom edge
         val total = rowH * items.size

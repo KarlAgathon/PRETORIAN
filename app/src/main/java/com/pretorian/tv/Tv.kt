@@ -1522,7 +1522,7 @@ fun NdTvSide(ch: Channel?) {
     Column(Modifier.fillMaxSize()) {
         val playing = PreviewSel.ch
         // owner 29.12.: a slightly smaller window, so the programme below has room for several shows
-        Box(Modifier.fillMaxWidth(.82f).aspectRatio(16f / 9f).ndGlass(false, 12.dp).background(Color(0x99000000)), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).ndGlass(false, 12.dp).background(Color(0x99000000)), contentAlignment = Alignment.Center) {
             if (playing != null) PreviewBox(playing, Modifier.fillMaxSize().clip(Rnd(12.dp)))
             else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 NdIcon(R.drawable.lc_play, 44.dp, Nd.Soft)

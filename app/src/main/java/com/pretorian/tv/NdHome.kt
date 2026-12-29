@@ -75,7 +75,7 @@ fun NdShell(top: Screen, nav: Nav, content: @Composable () -> Unit) {
                     NdBackground(bg)
                     Column(Modifier.fillMaxSize()) {
                         NdHeader(tr(ndCrumbOf(top)).let { if (Dawn.crumb.isNotEmpty()) "$it  ›  ${Dawn.crumb}" else it })
-                        Box(Modifier.weight(1f).fillMaxWidth().padding(start = 36.dp, end = 40.dp, top = 10.dp, bottom = 12.dp)) { content() }
+                        Box(Modifier.weight(1f).fillMaxWidth().padding(start = 22.dp, end = 36.dp, top = 8.dp, bottom = 12.dp)) { content() }
                     }
                 }
             }
@@ -119,7 +119,7 @@ fun NdHome(nav: Nav) {
             })
             // owner 29.12.: Home list right at the left edge, rows close together, a slim focus bar — all six rows
             // (Settings too) always fit on the TV; the column scrolls if the text size is raised
-            Row(Modifier.fillMaxSize().padding(start = 0.dp, end = 40.dp)) {
+            Row(Modifier.fillMaxSize().padding(start = 26.dp, end = 40.dp)) {
                 Column(Modifier.fillMaxWidth(.36f).widthIn(max = 330.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
                     items.forEachIndexed { i, it ->
                         NdRow(tr(it.label), it.icon, height = 48.dp, focusRequester = frs[i],
