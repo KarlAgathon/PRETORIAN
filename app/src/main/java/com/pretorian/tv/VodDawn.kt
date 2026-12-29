@@ -438,7 +438,9 @@ fun PosterCell(it: VItem, modifier: Modifier, posterH: androidx.compose.ui.unit.
             }
         }
         Spacer(Modifier.height(8.dp))
-        T(cleanTitle(it.name).first, 13.sp, if (f) Color.White else Silver.TextSoft, if (f) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
+        if (Nd.on) NdCutText(cleanTitle(it.name).first, 15f, if (f) Color.White else Nd.Soft, if (f) FontWeight.SemiBold else FontWeight.Normal,
+            Modifier.padding(horizontal = 2.dp))
+        else T(cleanTitle(it.name).first, 13.sp, if (f) Color.White else Silver.TextSoft, if (f) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
             modifier = Modifier.padding(horizontal = 2.dp))
     }
 }
