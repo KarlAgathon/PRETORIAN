@@ -224,9 +224,11 @@ fun SubsMenu(search: String, season: Int?, episode: Int?, online: Boolean, provi
             r.id.startsWith("h:") -> r
             r.id == "off" -> r.copy(icon = R.drawable.lc_x)
             // owner 29.12.: the stream's own subtitles carry their language flag too (when the app knows the language)
-            r.id.startsWith("p:") -> Langs.APP.firstOrNull { l -> r.label.substringBefore(" (").let { n -> n.equals(Langs.label(l.code), true) || n.equals(l.native, true) } }?.flag
+            r.id.startsWith("p:") -> { val n = r.label.substringBefore(" (")
+                Langs.MEDIA.firstOrNull { l -> n.equals(Langs.label(l.code), true) || n.equals(l.native, true) }?.flag
                 ?.let { f -> r.copy(lead = { d -> androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(f), null,
-                    Modifier.size(d * 1.2f, d * .8f).clip(Rnd(3.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }) } ?: r.copy(icon = R.drawable.lc_captions)
+                    Modifier.size(d * 1.2f, d * .8f).clip(Rnd(3.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }) }
+                ?: emojiFlag(n)?.let { r.copy(flag = it, label = langName(n)) } ?: r.copy(icon = R.drawable.lc_captions) }
             r.id == "none" -> r.copy(icon = R.drawable.lc_captions)
             // owner 29.12.: online versions carry the flag of their language
             r.id.startsWith("o:") -> subFlag(lang)?.let { f -> r.copy(lead = { d -> androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(f), null,
@@ -318,8 +320,10 @@ private fun SubInfoPanel(a: RotorItem, ranked: List<SubResult>, provider: List<S
                 line(tr("Izvor"), tr("Titl iz streama"))
             }
             a.id == "more" -> { T(tr("Više").uppercase(), 22.sp, Color.White, FontWeight.Bold); T(moreMsg ?: tr("OK učitava još titlova"), 15.sp, Rot.Soft) }
-            a.id == "none" -> T(tr("Stream nema svojih titlova."), 15.sp, Rot.Soft)
-            a.id == "off" -> T(tr("Titlovi su isključeni."), 15.sp, Rot.Soft)
+            a.id == "none" -> { if (Nd.on) { Ico(R.drawable.lc_captions, 40.dp, Color.White); T(a.label, 24.sp, Color.White, FontWeight.Bold) }
+                T(tr("Stream nema svojih titlova."), 16.sp, Rot.Soft) }
+            a.id == "off" -> { if (Nd.on) { Ico(R.drawable.lc_x, 40.dp, Color.White); T(a.label, 24.sp, Color.White, FontWeight.Bold) }
+                T(tr("Titlovi su isključeni."), 16.sp, Rot.Soft) }
             else -> T(Langs.label(lang), 15.sp, Rot.Soft)
         }
     }
@@ -477,3 +481,14 @@ private fun SubSizeRotor(onBack: () -> Unit) {
 
 /** the flag of a subtitle language, when the app has one */
 fun subFlag(lang: String): Int? = when (lang) { "sr" -> R.drawable.flag_rs; else -> Langs.APP.firstOrNull { it.code == lang }?.flag }
+
+
+/** a flag for a language the app has no picture for ("FA" → Iran); null when unknown */
+fun emojiFlag(code: String): String? {
+    val cc = "fa:IR fr:FR es:ES pt:PT nl:NL pl:PL cs:CZ sk:SK sl:SI hu:HU el:GR sv:SE da:DK no:NO fi:FI he:IL hi:IN ja:JP ko:KR zh:CN uk:UA mk:MK sq:AL ru:RU ar:SA tr:TR de:DE it:IT en:GB"  // i18n-ignore
+        .split(' ').map { it.split(':') }.firstOrNull { it[0] == code.lowercase().take(2) }?.get(1) ?: return null
+    return String(Character.toChars(0x1F1E6 + (cc[0] - 'A'))) + String(Character.toChars(0x1F1E6 + (cc[1] - 'A')))
+}
+
+/** "FA" → the language's own name from the system ("Persian"), else the code */
+fun langName(code: String): String = if (code.length == 2) java.util.Locale(code.lowercase()).getDisplayLanguage(java.util.Locale(Look.lang)).ifBlank { code } .replaceFirstChar { it.uppercase() } else code
