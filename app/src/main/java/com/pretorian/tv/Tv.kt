@@ -1509,7 +1509,7 @@ fun FadeTitle(text: String, fs: androidx.compose.ui.unit.TextUnit) {
 }
 
 /** NEW DAWN group names (approved): UPPERCASE, a long name is cut at about 14 characters with "." */
-fun ndGroupLabel(name: String, max: Int = 14): String {
+fun ndGroupLabel(name: String, max: Int = 16): String {   // owner 29.12.: "RECENTLY WATCHED" (16) is the longest that stays whole
     val u = name.trim().uppercase()
     return if (u.length <= max) u else u.take(max - 1).trimEnd() + "."
 }

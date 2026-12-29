@@ -50,7 +50,7 @@ class NewDawnPlainTest {
     }
     @org.junit.Test fun groupLabelsAreCut() {
         org.junit.Assert.assertEquals("SPORT", ndGroupLabel("Sport"))
-        org.junit.Assert.assertEquals("EX-YU FILMSKI.", ndGroupLabel("Ex-Yu filmski kanali HD"))
+        org.junit.Assert.assertEquals("EX-YU FILMSKI K.", ndGroupLabel("Ex-Yu filmski kanali HD")); org.junit.Assert.assertEquals("RECENTLY WATCHED", ndGroupLabel("Recently watched"))
     }
 }
 
