@@ -254,7 +254,7 @@ fun HitActions(h: Hit, nav: Nav, onDismiss: () -> Unit) {
                 NdAction(R.drawable.lc_info, tr("Otvori")) { nav.push(Screen.MovieDetail(h.v)) },
                 NdAction(if (onList) R.drawable.lc_check else R.drawable.lc_plus, tr(if (onList) "Ukloni s moje liste" else "Dodaj na moju listu")) { myListToggle(ctx, vi) },
                 NdAction(R.drawable.lc_x, tr("Ukloni iz gledanja"), enabled = pr != null) { Watch.remove(ctx, h.v.url); Nd.say(tr("Uklonjeno iz gledanja")) },
-            ), onDismiss)
+            ), onDismiss = onDismiss)
         } else Popup(h.v.name, onDismiss) { OptionRow("Otvori", R.drawable.lc_info) { onDismiss(); nav.push(Screen.MovieDetail(h.v)) } }
         is Hit.Show -> if (Nd.on) {
             val pid = Store.active(ctx)?.id ?: ""
@@ -264,7 +264,7 @@ fun HitActions(h: Hit, nav: Nav, onDismiss: () -> Unit) {
                 NdAction(R.drawable.lc_play, tr("Gledaj")) { nav.push(Screen.SeriesDetail(h.s)) },
                 NdAction(R.drawable.lc_info, tr("Otvori")) { nav.push(Screen.SeriesDetail(h.s)) },
                 NdAction(if (onList) R.drawable.lc_check else R.drawable.lc_plus, tr(if (onList) "Ukloni s moje liste" else "Dodaj na moju listu")) { myListToggle(ctx, vi) },
-            ), onDismiss)
+            ), onDismiss = onDismiss)
         } else Popup(h.s.name, onDismiss) { OptionRow("Otvori", R.drawable.lc_info) { onDismiss(); nav.push(Screen.SeriesDetail(h.s)) } }
     }
 }
