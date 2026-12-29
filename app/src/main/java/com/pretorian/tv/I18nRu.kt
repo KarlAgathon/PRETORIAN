@@ -3016,4 +3016,12 @@ Brzi izbor grupa|Быстрый выбор групп
 OK označi grupe redom kojim ih želiš na vrhu · ostale će biti sakrivene|OK отмечает группы в нужном порядке сверху · остальные будут скрыты
 Gotovo · %s izabrano|Готово · выбрано %s
 Izabrano grupa: %s · ostale su sakrivene|Выбрано групп: %s · остальные скрыты
+Danas gledano|Просмотрено сегодня
+%s od %s min|%s из %s мин
+dugi OK: ostatak dana|долгое OK: остаток дня
+Gledanje dozvoljeno do kraja dana|Просмотр разрешён до конца дня
+Još 30 minuta danas|Ещё 30 минут сегодня
+Noćna brava|Ночная блокировка
+u ovo vrijeme gledanje traži PIN|в это время просмотр требует PIN
+Treba postaviti PIN.|Нужно задать PIN.
 """.trimIndent()

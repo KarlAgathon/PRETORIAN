@@ -1921,9 +1921,34 @@ object WatchLimit {
         val d = today()
         if (Prefs.str("watch_day") != d) { Prefs.put("watch_day", d); Prefs.put("watch_min", 0L); Prefs.put("watch_ok", "") }
         val used = Prefs.long("watch_min") + 1; Prefs.put("watch_min", used)
-        return limitMin > 0 && Lock.hasPin() && used >= limitMin && Prefs.str("watch_ok") != d
+        val night = Lock.hasPin() && NightLock.blocked()
+        return night || (limitMin > 0 && Lock.hasPin() && used >= limitMin && Prefs.str("watch_ok") != d)
     }
-    fun allowToday() = Prefs.put("watch_ok", today())
+    /** minutes watched today (Settings › Roditeljska kontrola shows it) */
+    fun usedToday(): Long = if (Prefs.str("watch_day") == today()) Prefs.long("watch_min") else 0L
+    fun allowToday() { Prefs.put("watch_ok", today()); NightLock.allowTonight() }
+    /** "+30 min": the limit for today moves 30 minutes on (after the PIN) */
+    fun plus30() { Prefs.put("watch_min", (usedToday() - 30).coerceAtLeast(0)) }
+}
+
+/** NEW DAWN night lock (approved): between the chosen hours watching asks for the PIN (once per night). */
+object NightLock {
+    val OPTIONS = listOf("Isključeno", "22:00 – 06:00", "21:00 – 07:00", "23:00 – 06:00", "20:00 – 07:00")  // i18n-ignore
+    private val HOURS = listOf(0 to 0, 22 to 6, 21 to 7, 23 to 6, 20 to 7)
+    val choice get() = Prefs.long("night_lock", 0).toInt().coerceIn(0, OPTIONS.lastIndex)
+    fun inNight(hour: Int, c: Int = choice): Boolean {
+        if (c == 0) return false
+        val (from, to) = HOURS[c]
+        return hour >= from || hour < to
+    }
+    /** the night is named by the evening it started on */
+    private fun nightKey(): String {
+        val cal = java.util.Calendar.getInstance()
+        if (cal.get(java.util.Calendar.HOUR_OF_DAY) < 12) cal.add(java.util.Calendar.DAY_OF_YEAR, -1)
+        return java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(cal.time)  // i18n-ignore
+    }
+    fun blocked(): Boolean = inNight(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)) && Prefs.str("night_ok") != nightKey()
+    fun allowTonight() = Prefs.put("night_ok", nightKey())
 }
 
 /** Sleep timer of the player (survives switching channels). */

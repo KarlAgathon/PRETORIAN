@@ -63,3 +63,11 @@ class SearchFoldTest {
         org.junit.Assert.assertFalse(SearchFold.near("the simpsons", "samsung"))
     }
 }
+
+class NightLockTest {
+    @org.junit.Test fun windows() {
+        org.junit.Assert.assertTrue(NightLock.inNight(23, 1)); org.junit.Assert.assertTrue(NightLock.inNight(3, 1))
+        org.junit.Assert.assertFalse(NightLock.inNight(6, 1)); org.junit.Assert.assertFalse(NightLock.inNight(12, 1))
+        org.junit.Assert.assertFalse(NightLock.inNight(23, 0))
+    }
+}

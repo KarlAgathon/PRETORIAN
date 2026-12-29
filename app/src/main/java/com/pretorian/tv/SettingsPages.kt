@@ -466,6 +466,14 @@ internal fun ParentalV2() {
             SetDrop("Dnevno vrijeme gledanja", "1 h, 2 h, 3 h… pa traži PIN", listOf("Bez ograničenja", "1 h", "2 h", "3 h", "4 h"),
                 lim.indexOf(WatchLimit.limitMin).coerceAtLeast(0),
                 note = tr("Kad vrijeme istekne, plejer stane i traži PIN. Treba postaviti PIN.")) { Prefs.put("watch_limit", lim[it].toString()); rev++ }
+            if (Nd.on) {
+                // the page is already behind the PIN: OK gives 30 more minutes today, long OK the rest of the day
+                if (WatchLimit.limitMin > 0) SetRow("Danas gledano", trf("%s od %s min", WatchLimit.usedToday(), WatchLimit.limitMin) + " · " + tr("dugi OK: ostatak dana"), "+30",
+                    onLong = { WatchLimit.allowToday(); Nd.say(tr("Gledanje dozvoljeno do kraja dana")); rev++ }) {
+                    WatchLimit.plus30(); Nd.say(tr("Još 30 minuta danas")); rev++ }
+                SetDrop("Noćna brava", "u ovo vrijeme gledanje traži PIN", NightLock.OPTIONS.mapIndexed { i, o -> if (i == 0) tr(o) else o }, NightLock.choice, new = true,
+                    note = tr("Treba postaviti PIN.")) { Prefs.put("night_lock", it.toLong()); rev++ }
+            }
             SetSection("Sakrij")
             Parental.KINDS.forEach { (k, label, sub) ->
                 SetSwitch(label, sub, Parental.on(k)) { Parental.set(k, it) }
