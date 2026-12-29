@@ -91,7 +91,8 @@ fun GroupTwoPane(groups: List<PaneGroup>, mem: HashMap<String, Int>, memKey: Str
         } }
         Column(Modifier.weight(1f).fillMaxHeight().padding(start = if (Nd.on) 16.dp else 24.dp, end = if (Nd.on) 0.dp else 12.dp, top = 4.dp)) {
             if (g == null) { T(tr("Izaberi i pritisni OK"), 18.sp, Rot.Soft); return@Column }
-            T(header(g, (items as? Load.Ok)?.value?.size), headerSize.sp, Rot.Text, FontWeight.SemiBold, maxLines = 2)
+            if (Nd.on) NdCutText(header(g, (items as? Load.Ok)?.value?.size), maxOf(headerSize, 26).toFloat(), Nd.Text, FontWeight.SemiBold)
+            else T(header(g, (items as? Load.Ok)?.value?.size), headerSize.sp, Rot.Text, FontWeight.SemiBold, maxLines = 2)
             Spacer(Modifier.height(14.dp))
             when (val st = items) {
                 is Load.Loading -> T(tr("Učitavam…"), 15.sp, Rot.Soft)

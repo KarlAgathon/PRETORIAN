@@ -450,8 +450,9 @@ private fun NdRotorList(
         .semantics { contentDescription = items[index].label }
         .focusable()) {
         val W = maxWidth; val H = maxHeight
-        val rowH = ((H.value * .085f).coerceIn(40f, 64f) * scale.coerceIn(.75f, 1.3f)).dp
-        val font = (rowH.value * .36f).coerceIn(14f, 24f)
+        // owner 29.12.: lists never smaller than normal in NEW DAWN, and a bit larger letters
+        val rowH = ((H.value * .085f).coerceIn(40f, 64f) * scale.coerceIn(1f, 1.3f)).dp
+        val font = (rowH.value * .39f).coerceIn(15f, 25f)
         val glyph = rowH * .5f
         // NEW DAWN: the list keeps the caller's width (narrow panels in the player stay narrow); with a side panel at most half
         val listW = W * (if (side != null) rowsWidth.coerceIn(.3f, .5f) else rowsWidth.coerceIn(.3f, 1f))
