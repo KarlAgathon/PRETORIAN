@@ -359,3 +359,13 @@ fun NdActionMenu(title: String, actions: List<NdAction>, onDismiss: () -> Unit) 
         }
     }
 }
+
+/** NEW DAWN full-screen menus and sheets: a margin from the TV's edges and the same 22 % bigger size as the screens */
+@Composable
+fun BoxScope.NdSheetFrame(content: @Composable BoxScope.() -> Unit) {
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    val big = remember(d) { androidx.compose.ui.unit.Density(d.density * ND_SCALE, d.fontScale) }
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides big) {
+        Box(Modifier.fillMaxSize().padding(start = 56.dp, end = 48.dp, top = 36.dp, bottom = 32.dp), content = content)
+    }
+}

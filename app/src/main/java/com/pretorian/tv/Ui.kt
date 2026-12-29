@@ -326,9 +326,10 @@ fun Popup(title: String, onDismiss: () -> Unit, width: Dp = 560.dp, content: @Co
             // the focused choice in the middle, the others fading; the title in small capitals top-right
             Box(Modifier.fillMaxSize().background(if (Nd.on) androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xF5080A10), Color(0xE6080A10)))
                 else androidx.compose.ui.graphics.Brush.linearGradient(listOf(Rot.Bg1.copy(alpha = .97f), Rot.Bg2.copy(alpha = .97f)))))
-            RotaryFrame(title = tr(title), widthFraction = .60f) { pad ->
+            val frame: @Composable () -> Unit = { RotaryFrame(title = tr(title), widthFraction = .60f) { pad ->
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(pad), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
-            }
+            } }
+            if (Nd.on) NdSheetFrame { frame() } else frame()
             @Suppress("UNUSED_VARIABLE") val w = width
         }
     }
@@ -347,8 +348,10 @@ fun RotorSheet(onDismiss: () -> Unit, content: @Composable BoxScope.() -> Unit) 
             }
             // owner 30.11.: opaque — nothing of the page behind shows through the menu
             .background(if (Nd.on) androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF080A10), Color(0xFF0B0E15)))
-                else androidx.compose.ui.graphics.Brush.linearGradient(listOf(Rot.Bg1, Rot.Bg2))),
-            content = content)
+                else androidx.compose.ui.graphics.Brush.linearGradient(listOf(Rot.Bg1, Rot.Bg2)))) {
+            // NEW DAWN (owner 29.12.): menus stand away from the TV's edges and are as big as the rest of the app
+            if (Nd.on) NdSheetFrame { content() } else content()
+        }
     }
 }
 

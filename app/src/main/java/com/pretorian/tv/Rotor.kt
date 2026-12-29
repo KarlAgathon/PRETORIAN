@@ -383,8 +383,11 @@ private fun NdRotorList(
     side: (@Composable BoxScope.(RotorItem) -> Unit)?,
     rowsWidth: Float = .46f, mirror: Boolean = false, scale: Float = 1f,
 ) {
-    var cur by remember(selectedId) { mutableStateOf(selectedId ?: items[0].id) }
-    if (items.none { it.id == cur }) cur = items[0].id
+    // rows whose id starts with "h:" are section labels (BRZINA, TAJMER…): drawn small, never focused
+    fun head(i: Int) = items.getOrNull(i)?.id?.startsWith("h:") == true
+    val firstReal = items.indexOfFirst { !it.id.startsWith("h:") }.coerceAtLeast(0)
+    var cur by remember(selectedId) { mutableStateOf(selectedId ?: items[firstReal].id) }
+    if (items.none { it.id == cur } || cur.startsWith("h:")) cur = items[firstReal].id
     val index = items.indexOfFirst { it.id == cur }.coerceAtLeast(0)
     val fr = focusRequester ?: remember { FocusRequester() }
     var focused by remember { mutableStateOf(false) }
@@ -419,11 +422,11 @@ private fun NdRotorList(
             when (n.keyCode) {
                 AKey.KEYCODE_DPAD_UP, AKey.KEYCODE_DPAD_DOWN -> {
                     val i = items.indexOfFirst { it.id == cur }.coerceAtLeast(0)
-                    if (n.keyCode == AKey.KEYCODE_DPAD_UP && i == 0) return@onPreviewKeyEvent false
-                    if (down) {
-                        val t = (i + if (n.keyCode == AKey.KEYCODE_DPAD_UP) -1 else 1).coerceIn(items.indices)
-                        if (t != i) { cur = items[t].id; onSelect(items[t]) }
-                    }
+                    val step = if (n.keyCode == AKey.KEYCODE_DPAD_UP) -1 else 1
+                    var t = i + step
+                    while (t in items.indices && head(t)) t += step
+                    if (n.keyCode == AKey.KEYCODE_DPAD_UP && t < 0) return@onPreviewKeyEvent false
+                    if (down && t in items.indices && t != i) { cur = items[t].id; onSelect(items[t]) }
                     true
                 }
                 AKey.KEYCODE_DPAD_CENTER, AKey.KEYCODE_ENTER, AKey.KEYCODE_NUMPAD_ENTER -> {
@@ -462,6 +465,11 @@ private fun NdRotorList(
             userScrollEnabled = false) {
             items(items.size, key = { items[it].id }) { i ->
                 val it = items[i]; val on = i == index
+                if (head(i)) {
+                    T(it.label.uppercase(), (font * .62f).sp, Nd.Dim, FontWeight.SemiBold,
+                        modifier = Modifier.height(rowH).padding(start = 14.dp, top = rowH * .45f))
+                    return@items
+                }
                 Row(Modifier.fillMaxWidth().height(rowH).padding(vertical = 2.dp)
                     .then(if (it.shake) Modifier.shiver() else Modifier)
                     .ndGlass(on && focused, 10.dp)

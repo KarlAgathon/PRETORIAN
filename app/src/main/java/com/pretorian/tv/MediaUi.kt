@@ -87,14 +87,14 @@ fun PlaybackMenu(
     val items = buildList {
         if (onStartOver != null) add(RotorItem("start", tr(startOverLabel), R.drawable.lc_rotate_ccw))
         add(RotorItem("h:speed", tr("Brzina").uppercase()))
-        SPEEDS.forEach { sp -> add(RotorItem("sp:$sp", speedLabel(sp), check = if (speed == sp) true else null)) }
+        SPEEDS.forEach { sp -> add(RotorItem("sp:$sp", speedLabel(sp), if (Nd.on) R.drawable.lc_gauge2 else null, check = if (speed == sp) true else null)) }
         if (series) {
             add(RotorItem("h:series", tr("Serije").uppercase()))
-            add(RotorItem("auto", tr("Automatski sljedeća epizoda"), check = auto))
-            add(RotorItem("skip", tr("Preskoči uvod"), check = skip))
+            add(RotorItem("auto", tr("Automatski sljedeća epizoda"), if (Nd.on) R.drawable.lc_play else null, check = auto))
+            add(RotorItem("skip", tr("Preskoči uvod"), if (Nd.on) R.drawable.lc_chevron_right else null, check = skip))
         }
         add(RotorItem("h:sleep", tr("Tajmer za spavanje").uppercase()))
-        SLEEP_MIN.forEach { m -> add(RotorItem("sl:$m", if (m == 0) tr("Isključen") else trf("%s min", m), check = if (m == 0 && Sleep.until <= 0) true else null)) }
+        SLEEP_MIN.forEach { m -> add(RotorItem("sl:$m", if (m == 0) tr("Isključen") else trf("%s min", m), if (Nd.on) (if (m == 0) R.drawable.lc_x else R.drawable.lc_moon) else null, check = if (m == 0 && Sleep.until <= 0) true else null)) }
     }
     RotorSheet(onDismiss) {
         Rotor(items, "sp:$speed", onSelect = {}, rowsWidth = .38f, title = tr("Reprodukcija"),
@@ -138,7 +138,7 @@ fun MenuExplain(icon: Int?, head: String, body: String, active: Boolean = false,
 @Composable
 fun PictureMenu(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     RotorSheet(onDismiss) {
-        Rotor(PICTURE_MODES.map { (i, label) -> RotorItem("p:$i", tr(label), check = if (current == i) true else null) },
+        Rotor(PICTURE_MODES.map { (i, label) -> RotorItem("p:$i", tr(label), if (Nd.on) R.drawable.lc_rectangle_horizontal else null, check = if (current == i) true else null) },
             "p:$current", onSelect = {}, rowsWidth = .36f, title = tr("Slika"),
             onActivate = { a -> onPick(a.id.removePrefix("p:").toInt()) },
         ) { a ->
