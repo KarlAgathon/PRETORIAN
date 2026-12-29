@@ -98,9 +98,12 @@ fun SetPage(title: String, sub: String? = null, content: @Composable () -> Unit)
 }
 
 /** owner 30.11.: no headers between the rows of a settings page (only names on the arc) */
-@Suppress("UNUSED_PARAMETER")
+// NEW DAWN (approved pictures 29.12.): small grey section names above groups of rows, like "TITLOVI", "ZVUK I GLEDANJE"
 @Composable
-fun SetSection(t: String) {}
+fun SetSection(t: String) {
+    if (Nd.on) T(tr(t).uppercase(), 12.sp, Nd.Dim, FontWeight.SemiBold, maxLines = 1,
+        modifier = Modifier.padding(start = 14.dp, top = 12.dp, bottom = 2.dp))
+}
 
 /** owner 30.11.: every settings row has an icon and a short explanation on the right (rows without their own line get one here) */
 object SetMeta {

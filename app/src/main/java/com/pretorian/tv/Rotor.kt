@@ -1,5 +1,7 @@
 package com.pretorian.tv
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.widthIn
 import android.view.KeyEvent as AKey
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -762,16 +764,20 @@ fun RotorBar(
         .focusable()) {
         if (Nd.on) {
             // NEW DAWN: one straight row of buttons (icon + name), the chosen one in glass; no arc
-            Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(22.dp),
-                verticalAlignment = Alignment.CenterVertically) {
+            // approved picture (NEW_DAWN_Kanal_1_traka): icon above the name, the buttons spread evenly over the width
+            Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 6.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 items.forEachIndexed { i, it ->
                     val on = i == index
-                    Row(Modifier.height(52.dp).ndGlass(on && focused, 12.dp)
+                    Column(Modifier.height(62.dp).widthIn(min = 96.dp).ndGlass(on && focused, 12.dp)
                         .then(if (on && !focused) Modifier.border(1.dp, Color.White.copy(alpha = .3f), Rnd(12.dp)) else Modifier)
-                        .padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        it.icon?.let { ic -> if (it.keepColor) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(ic), null, Modifier.size(22.dp)) else Ico(ic, 22.dp, Color.White) }
-                        T(it.label, 16.sp, Color.White, maxLines = 1)
-                        if (it.badge) Box(Modifier.size(6.dp).background(Nd.Red, CircleShape))
+                        .padding(horizontal = 14.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
+                        Box {
+                            it.icon?.let { ic -> if (it.keepColor) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(ic), null, Modifier.size(24.dp)) else Ico(ic, 24.dp, Color.White) }
+                            if (it.badge) Box(Modifier.align(Alignment.TopEnd).offset(4.dp, (-2).dp).size(6.dp).background(Nd.Red, CircleShape))
+                        }
+                        T(it.label, 15.sp, Color.White, maxLines = 1)
                     }
                 }
             }
