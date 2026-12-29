@@ -515,8 +515,13 @@ fun DawnSearchResults(
             .distinct().filter { !it.equals(query, true) }.take(4)
         if (sugg.isNotEmpty()) Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             RotorKicker(tr("Prijedlozi"))
-            sugg.forEach { t -> Focusable(onClick = { onSuggest(t) }, shape = Rnd(8.dp), normal = Rot.Sel.copy(alpha = .5f), focused = Dawn.pill, zoom = 1f,
-                modifier = Modifier.height(34.dp)) { _ -> T(t, 13.sp, Rot.Text, modifier = Modifier.align(Alignment.Center).padding(horizontal = 12.dp), maxLines = 1) } }
+            sugg.forEach { t -> Focusable(onClick = { onSuggest(t) }, shape = Rnd(if (Nd.on) 6.dp else 8.dp), normal = if (Nd.on) Color(0x26000000) else Rot.Sel.copy(alpha = .5f),
+                focused = if (Nd.on) Nd.GlassFill else Dawn.pill, focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f,
+                modifier = Modifier.height(32.dp)) { _ -> T(t, 13.sp, Rot.Text, modifier = Modifier.align(Alignment.Center).padding(horizontal = 12.dp), maxLines = 1) } }
+            // owner 29.12.: clear the search right beside the suggestions
+            if (Nd.on) Focusable(onClick = { onSuggest("") }, shape = Rnd(6.dp), normal = Color(0x26000000), focused = Nd.GlassFill, focusBorderColor = Nd.GlassBorder, zoom = 1f,
+                modifier = Modifier.height(32.dp)) { _ -> Row(Modifier.align(Alignment.Center).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Ico(R.drawable.lc_x, 14.dp, Rot.Text); T(tr("Obriši pretragu"), 13.sp, Rot.Text, maxLines = 1) } }
         }
         val label = when (filt) { "vod" -> "Filmovi"; "series" -> "Serije"; "sport" -> "Sport"; "settings" -> "Postavke"; else -> "TV" }
         T(tr(label).uppercase() + " · " + trf("%s rezultata", rows.size), 15.sp, Rot.Text, FontWeight.SemiBold, modifier = Modifier.padding(start = 2.dp, bottom = 10.dp))  // i18n-ignore
@@ -524,16 +529,19 @@ fun DawnSearchResults(
         when (filt) {
             // TV (spec 06c): compact channel rows, two columns when there is room — logo, name, group
             "tv" -> androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
-                val cols = if (maxWidth > 640.dp && rows.size > 4) 2 else 1
+                val cols = if (Nd.on) 1 else if (maxWidth > 640.dp && rows.size > 4) 2 else 1   // approved picture: one clear list
                 androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Fixed(cols), Modifier.fillMaxSize(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(rows.size) { i ->
                         val h = rows[i] as Hit
                         val ch = when (h) { is Hit.Ch -> h.ch; is Hit.Prog -> h.ch; else -> null }
+                        // owner 29.12.: NEW DAWN — see-through rows on the soft layer, glass only on the chosen one, the logo fills its box
                         Focusable(onClick = { onHit(h) }, onMenu = { onMenu(h) }, focusRequester = if (i == 0) first else null, shape = Rnd(8.dp),
-                            normal = Rot.Sel.copy(alpha = .45f), focused = Dawn.pill, zoom = 1f, modifier = Modifier.fillMaxWidth().height(64.dp)) { _ ->
+                            normal = if (Nd.on) Color(0x1F000000) else Rot.Sel.copy(alpha = .45f), focused = if (Nd.on) Nd.GlassFill else Dawn.pill,
+                            focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f, modifier = Modifier.fillMaxWidth().height(if (Nd.on) 58.dp else 64.dp)) { _ ->
                             Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Box(Modifier.size(64.dp, 44.dp).clip(Rnd(6.dp)).background(Rot.Bg2), contentAlignment = Alignment.Center) { if (ch != null) ChannelLogo(ch, 36.dp) }
+                                if (Nd.on) Box(Modifier.size(70.dp, 44.dp)) { if (ch != null) ChannelLogo(ch.logo, ch.name, fill = true) }
+                                else Box(Modifier.size(64.dp, 44.dp).clip(Rnd(6.dp)).background(Rot.Bg2), contentAlignment = Alignment.Center) { if (ch != null) ChannelLogo(ch, 36.dp) }
                                 Column(Modifier.weight(1f)) {
                                     T(if (h is Hit.Prog) h.e.title else ch?.name ?: "", 15.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)
                                     T(if (h is Hit.Prog) (ch?.name ?: "") + " · " + h.e.times() else ch?.group ?: "", 12.sp, Rot.Soft, maxLines = 1)

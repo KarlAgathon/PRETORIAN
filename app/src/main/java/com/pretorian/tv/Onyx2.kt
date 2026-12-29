@@ -160,7 +160,10 @@ fun OnyxSearch(nav: Nav) {
     // owner 29.12.: in NEW DAWN the search uses the width of the screen (less margin, so the posters can be bigger)
     Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = if (Nd.on) 4.dp else 28.dp), verticalArrangement = Arrangement.spacedBy(if (Nd.on) 6.dp else 10.dp)) {
         // the big search field, with the microphone
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(52.dp).clip(Pill).background(C.Rail).border(1.dp, C.Line, Pill),
+        // owner 29.12. (approved picture): NEW DAWN — a slim see-through glass field with square corners, not a big blue pill
+        Row(Modifier.fillMaxWidth().padding(top = if (Nd.on) 2.dp else 6.dp).height(if (Nd.on) 44.dp else 52.dp)
+            .then(if (Nd.on) Modifier.clip(Rnd(10.dp)).background(Color(0x40000000)).border(1.dp, Color.White.copy(alpha = .35f), Rnd(10.dp))
+                  else Modifier.clip(Pill).background(C.Rail).border(1.dp, C.Line, Pill)),
             verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.padding(start = 18.dp)) { Ico(R.drawable.lc_search, 18.dp, C.Text) }
             androidx.compose.foundation.text.BasicTextField(q, { q = it }, singleLine = true,
