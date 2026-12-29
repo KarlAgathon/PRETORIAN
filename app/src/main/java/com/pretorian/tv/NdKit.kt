@@ -98,7 +98,7 @@ val LocalNdSidePlain = androidx.compose.runtime.compositionLocalOf { false }
 fun Modifier.ndGlass(focused: Boolean, r: Dp = 12.dp): Modifier =
     if (!focused) this.clip(Rnd(r)) else this.clip(Rnd(r))
         .background(Brush.horizontalGradient(listOf(Nd.GlassFill, Nd.GlassFill2)))
-        .border(1.5.dp, Nd.GlassBorder, Rnd(r))
+        .border(1.dp, Nd.GlassBorder.copy(alpha = .75f), Rnd(r))   // owner 29.12.: a thinner frame
 
 fun Modifier.ndPanel(r: Dp = 16.dp): Modifier = this.clip(Rnd(r)).background(Nd.Panel).border(1.dp, Nd.PanelBorder, Rnd(r))
 

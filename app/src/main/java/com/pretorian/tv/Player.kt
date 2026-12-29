@@ -1310,12 +1310,12 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 // NEW DAWN (owner 29.12.): the panel ~50 % bigger, a soft dark fade behind the list on the left (no hard edge),
                 // the description in the middle on a see-through card, and room for the button bar below
                 val ndD = androidx.compose.ui.platform.LocalDensity.current
-                val ndBig = remember(ndD) { androidx.compose.ui.unit.Density(ndD.density * (if (Nd.on) 1.45f else 1f), ndD.fontScale) }
+                val ndBig = remember(ndD) { androidx.compose.ui.unit.Density(ndD.density * (if (Nd.on) 1.32f else 1f), ndD.fontScale) }
                 androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides ndBig, LocalNdSideCard provides Nd.on) {
                 Box(Modifier.fillMaxSize()
                     .background(if (Nd.on) androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color(0xE6000000), .35f to Color(0xB3000000), .6f to Color(0x66000000), 1f to Color(0x33000000))
                         else androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Rot.Bg1.copy(alpha = .90f), .38f to Rot.Bg1.copy(alpha = .72f), .62f to Color.Transparent))
-                    .then(if (Nd.on) Modifier.padding(start = 40.dp, end = 36.dp, top = 24.dp, bottom = 76.dp) else Modifier)
+                    .then(if (Nd.on) Modifier.padding(start = 22.dp, end = 32.dp, top = 22.dp, bottom = 84.dp)  /* the list ends above the bar, never under it */ else Modifier)
                     .trapFocus()) {
                     val nowT = System.currentTimeMillis()
                     val hm = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
@@ -1367,6 +1367,17 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                             val auds = tracksOf(player, MC.TRACK_TYPE_AUDIO); val subs = tracksOf(player, MC.TRACK_TYPE_TEXT)
                             val subOff = player.trackSelectionParameters.disabledTrackTypes.contains(MC.TRACK_TYPE_TEXT) || subs.none { it.selected }
                             val chUrl = item.channel?.url ?: item.url
+                            // owner 29.12.: "Follow match" only when a match is really on this channel now (by the score feed's
+                            // channel, else both team names in the programme on now); a cooking channel never shows it
+                            val nowTitleM = liveEpg?.firstOrNull { it.start <= System.currentTimeMillis() && it.end > System.currentTimeMillis() }?.title.orEmpty()
+                            val match by androidx.compose.runtime.produceState<SportEvent?>(null, chUrl, nowTitleM) {
+                                value = try {
+                                    val evs = Sports.day(0); val t = Sports.norm(nowTitleM)
+                                    evs.firstOrNull { e -> e.state != "post" && e.channels.any { it.url == chUrl } }
+                                        ?: evs.firstOrNull { e -> e.state != "post" && e.home != null && e.away != null && t.isNotBlank() &&
+                                            t.contains(Sports.norm(e.home.name).substringBefore(' ')) && t.contains(Sports.norm(e.away.name).substringBefore(' ')) }
+                                } catch (_: Exception) { null }
+                            }
                             val rows = listOfNotNull(
                                 RotorItem("audio", tr("Audio"), R.drawable.lc_volume, value = if (auds.size > 1) auds.firstOrNull { it.selected }?.label?.substringBefore(" · ") else tr("Nema")),
                                 RotorItem("subs", tr("Titlovi"), R.drawable.lc_captions, value = if (subs.isEmpty()) tr("Nema") else if (subOff) tr("Isključeno") else subTrackNames(subs).getOrNull(subs.indexOfFirst { it.selected })),
@@ -1378,9 +1389,9 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                                 RotorItem("info", tr("Informacije o streamu"), R.drawable.lc_info),
                                 if (Nd.on) RotorItem("picture", tr("Slika"), R.drawable.lc_monitor) else null,
                                 if (Nd.on) RotorItem("history", tr("Historija"), R.drawable.lc_history) else null,
-                                if (Nd.on) RotorItem("follow", tr("Prati utakmicu"), R.drawable.lc_trophy) else null,
+                                if (Nd.on && match != null) RotorItem("follow", tr("Prati utakmicu"), R.drawable.lc_trophy, value = match?.let { m -> listOfNotNull(m.home?.name, m.away?.name).joinToString(" – ") }) else null,
                             )
-                            Rotor(rows, MoreMem.sel ?: "audio", onSelect = { MoreMem.sel = it.id }, rowsWidth = .42f, title = tr("Više"), focusRequester = panelFr,
+                            Rotor(rows, MoreMem.sel ?: "audio", onSelect = { MoreMem.sel = it.id }, rowsWidth = if (Nd.on) .50f else .42f, title = tr("Više"), focusRequester = panelFr,
                                 onActivate = { a ->
                                     when (a.id) {
                                         "audio" -> if (auds.size > 1) lv = LiveUi.MORE_AUDIO
@@ -1465,7 +1476,11 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                                 tr("Bafer") to trf("%s s", (player.totalBufferedDuration / 1000).coerceAtLeast(0)),
                                 tr("Stanje") to tr(if (buffering) "Učitava se" else if (player.isPlaying) "Reprodukcija" else "Pauzirano"),
                             )
-                            Rotor(rows.mapIndexed { i, (k, v2) -> RotorItem("i:$i", k, if (Nd.on) R.drawable.lc_info else null, value = v2) }, "i:0", onSelect = {}, onActivate = {}, rowsWidth = .46f,
+                            // owner 29.12.: each line its own icon (one "i" everywhere looked like a warning)
+                            val icoOf = mapOf(tr("Kanal") to R.drawable.lc_tv, tr("Rezolucija") to R.drawable.lc_maximize, tr("Video kodek") to R.drawable.lc_file_video,
+                                "FPS" to R.drawable.lc_gauge2, "Bitrate" to R.drawable.lc_bar_chart, tr("Audio kodek") to R.drawable.lc_volume,  // i18n-ignore
+                                tr("Audio kanali") to R.drawable.lc_headphones, tr("Protokol") to R.drawable.lc_link, tr("Bafer") to R.drawable.lc_hard_drive, tr("Stanje") to R.drawable.lc_play)
+                            Rotor(rows.mapIndexed { i, (k, v2) -> RotorItem("i:$i", k, if (Nd.on) icoOf[k] ?: R.drawable.lc_info else null, value = v2) }, "i:0", onSelect = {}, onActivate = {}, rowsWidth = if (Nd.on) .50f else .46f,
                                 title = tr("Informacije o streamu"), focusRequester = panelFr)
                         }
                         else -> {}
@@ -1480,7 +1495,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         else -> {}
                     }
                 }
-                if (lv != LiveUi.OPTIONS && !epgDirect) Spacer(Modifier.height(14.dp))
+                if (lv != LiveUi.OPTIONS && !epgDirect) Spacer(Modifier.height(if (Nd.on) 4.dp else 14.dp))
                 @Suppress("UNUSED_VARIABLE") val favRev = Favs.rev
                 if (Nd.on && lv == LiveUi.OPTIONS) NdLiveInfo(item, if (videoH > 0) qualityLabel(videoH) else null, liveEpg, shiftFrom)
                 if (!(lv == LiveUi.EPG && epgDirect)) LiveActionBar(fav = ch != null && Favs.inAny(ctx, ch), catchupOk = catchupOk, frs = liveFrs, playing = playing, behind = shiftFrom > 0L) { id ->

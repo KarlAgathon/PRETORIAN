@@ -480,7 +480,7 @@ private fun NdRotorList(
                         modifier = Modifier.height(rowH).padding(start = 14.dp, top = rowH * .45f))
                     return@items
                 }
-                Row(Modifier.fillMaxWidth().height(rowH).padding(vertical = 2.dp)
+                Row(Modifier.fillMaxWidth().height(rowH).padding(vertical = 4.dp)
                     .then(if (it.shake) Modifier.shiver() else Modifier)
                     .ndGlass(on && focused, 10.dp)
                     .then(if (on && !focused) Modifier.clip(Rnd(10.dp)).border(1.dp, Color.White.copy(alpha = .3f), Rnd(10.dp)) else Modifier)
@@ -722,7 +722,7 @@ fun RotorBar(
     var focused by remember { mutableStateOf(false) }
     var pressed by remember { mutableStateOf<String?>(null) }
     var longDone by remember { mutableStateOf(false) }
-    BoxWithConstraints(modifier.fillMaxWidth().height(if (Nd.on) 90.dp else 150.dp)
+    BoxWithConstraints(modifier.fillMaxWidth().height(if (Nd.on) 74.dp else 150.dp)
         .focusRequester(fr)
         .onFocusChanged { focused = it.isFocused }
         .onPreviewKeyEvent { e ->
