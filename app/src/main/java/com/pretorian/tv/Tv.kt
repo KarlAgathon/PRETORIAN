@@ -830,7 +830,7 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                           })
                     }
                     LaunchedEffect(rotSel) { list.firstOrNull { it.url == rotSel }?.let { lastUrl = it.url; if (!edit) onFocusCh(it) } }
-                    Rotor(chRearr.apply(items), chRearr.id ?: rotSel, focusRequester = chRotorFr, autoFocus = false, rowsWidth = if (side != null) .34f else .80f, round = true,
+                    Rotor(chRearr.apply(items), chRearr.id ?: rotSel, focusRequester = chRotorFr, autoFocus = false, rowsWidth = if (side != null) (if (Nd.on) .43f else .34f) else .80f, round = true,
                         modifier = chRearr.keys(),
                         title = MC_TV + " / " + g.cat.name,
                         onSelect = { ri -> rotSel = ri.id },
@@ -1522,7 +1522,8 @@ fun NdTvSide(ch: Channel?) {
     Column(Modifier.fillMaxSize()) {
         val playing = PreviewSel.ch
         // owner 29.12.: a slightly smaller window, so the programme below has room for several shows
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).ndGlass(false, 12.dp).background(Color(0x99000000)), contentAlignment = Alignment.Center) {
+        // owner 29.12.: the window sits at the right edge, the programme stays readable below it
+        Box(Modifier.align(Alignment.End).fillMaxWidth(.86f).aspectRatio(16f / 9f).ndGlass(false, 12.dp).background(Color(0x99000000)), contentAlignment = Alignment.Center) {
             if (playing != null) PreviewBox(playing, Modifier.fillMaxSize().clip(Rnd(12.dp)))
             else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 NdIcon(R.drawable.lc_play, 44.dp, Nd.Soft)
@@ -1536,9 +1537,9 @@ fun NdTvSide(ch: Channel?) {
             }
         }
         if (ch == null) return@Column
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            T(ch.name, 24.sp, Nd.Text, FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+            T(ch.name, 22.sp, Nd.Text, FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
             qualityTag(ch.name)?.let { Box(Modifier.border(1.dp, Nd.Line, Rnd(5.dp)).padding(horizontal = 7.dp, vertical = 1.dp)) { T(it, 12.sp, Nd.Soft) } }
         }
         if (playing?.url == ch.url) T("OK · Preko cijelog ekrana", 13.sp, Nd.Dim)
