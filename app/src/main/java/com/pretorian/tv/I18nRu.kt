@@ -3096,4 +3096,11 @@ Obriši pretragu|Очистить поиск
 Ime liste|Название списка
 Adresa servera od provajdera|Адрес сервера от провайдера
 Dobiješ ga od provajdera.|Его выдаёт провайдер.
+rubovi se odsijeku|края обрезаются
+Kako šalje kanal.|Как передаёт канал.
+Cijela slika se vidi, gore i dolje mogu biti crne trake.|Видна вся картинка, сверху и снизу могут быть чёрные полосы.
+Bez crnih traka, rubovi slike se malo odsijeku.|Без чёрных полос, края картинки немного обрезаются.
+Slika se razvuče preko cijelog ekrana, ljudi mogu izgledati širi.|Картинка растягивается на весь экран, люди могут казаться шире.
+Stari format 4:3, sa crnim trakama lijevo i desno.|Старый формат 4:3, с чёрными полосами слева и справа.
+Slika se već mijenja dok biraš · OK zadrži · Nazad vrati|Картинка меняется уже при выборе · OK оставить · Назад вернуть
 """.trimIndent()

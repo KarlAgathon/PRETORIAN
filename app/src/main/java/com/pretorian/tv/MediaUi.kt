@@ -1,5 +1,8 @@
 package com.pretorian.tv
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -138,7 +141,7 @@ fun MenuExplain(icon: Int?, head: String, body: String, active: Boolean = false,
 @Composable
 fun PictureMenu(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     RotorSheet(onDismiss) {
-        Rotor(PICTURE_MODES.map { (i, label) -> RotorItem("p:$i", tr(label), if (Nd.on) R.drawable.lc_rectangle_horizontal else null, check = if (current == i) true else null) },
+        Rotor(PICTURE_MODES.map { (i, label) -> RotorItem("p:$i", tr(label), if (Nd.on) pictureIcon(i) else null, check = if (current == i) true else null) },
             "p:$current", onSelect = {}, rowsWidth = .36f, title = tr("Slika"),
             onActivate = { a -> onPick(a.id.removePrefix("p:").toInt()) },
         ) { a ->
@@ -182,3 +185,43 @@ fun subShort(code: String): String = when (code.lowercase()) {
     "ro" -> "Ron"; "tr" -> "Tur"; "it" -> "Ita"; "ar" -> "Ara"; "ru" -> "Rus"; "fr" -> "Fra"; "es" -> "Spa"; "nl" -> "Nld"; "pl" -> "Pol"; "hu" -> "Hun"
     else -> code.replaceFirstChar { it.uppercase() }
 }  // i18n-ignore
+
+
+/** owner 29.12.: one icon per picture mode, so the list says what each one does */
+fun pictureIcon(mode: Int): Int = when (mode) {
+    0 -> R.drawable.lc_monitor              // default
+    6 -> R.drawable.lc_rectangle_horizontal // fit: whole picture, bars if needed
+    5 -> R.drawable.lc_maximize             // fill: no bars, edges cut
+    4 -> R.drawable.lc_move_vertical        // stretch
+    else -> R.drawable.lc_square            // 4:3
+}
+
+/** right side of the Picture menu: a small TV with how the picture will sit in it, and one plain sentence */
+@androidx.compose.runtime.Composable
+fun PictureModeSide(mode: Int) {
+    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
+        androidx.compose.foundation.layout.BoxWithConstraints(androidx.compose.ui.Modifier.fillMaxWidth(.8f).aspectRatio(16f / 9f)
+            .clip(Rnd(10.dp)).background(androidx.compose.ui.graphics.Color.Black).border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = .5f), Rnd(10.dp)),
+            contentAlignment = androidx.compose.ui.Alignment.Center) {
+            // the "film": a 2.35:1 picture for fit/fill/stretch, 4:3 for 4:3
+            val pic = androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFF6E8FB8), androidx.compose.ui.graphics.Color(0xFFCFA36A)))
+            val m = when (mode) {
+                6, 0 -> androidx.compose.ui.Modifier.fillMaxWidth().aspectRatio(2.35f)
+                5 -> androidx.compose.ui.Modifier.fillMaxSize()
+                4 -> androidx.compose.ui.Modifier.fillMaxSize()
+                else -> androidx.compose.ui.Modifier.fillMaxHeight().aspectRatio(4f / 3f)
+            }
+            androidx.compose.foundation.layout.Box(m.background(pic))
+            if (mode == 5) T(tr("rubovi se odsijeku"), 13.sp, androidx.compose.ui.graphics.Color.White, modifier = androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(6.dp))
+        }
+        androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(16.dp))
+        T(tr(when (mode) {
+            0 -> "Kako šalje kanal."
+            6 -> "Cijela slika se vidi, gore i dolje mogu biti crne trake."
+            5 -> "Bez crnih traka, rubovi slike se malo odsijeku."
+            4 -> "Slika se razvuče preko cijelog ekrana, ljudi mogu izgledati širi."
+            else -> "Stari format 4:3, sa crnim trakama lijevo i desno."
+        }), 18.sp, androidx.compose.ui.graphics.Color.White, maxLines = 3)
+        T(tr("Slika se već mijenja dok biraš · OK zadrži · Nazad vrati"), 14.sp, androidx.compose.ui.graphics.Color.White.copy(alpha = .7f), maxLines = 2)
+    }
+}

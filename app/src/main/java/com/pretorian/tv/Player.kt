@@ -1350,9 +1350,17 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                             val arch by load(ch?.url) { if (p != null && ch != null) cuArchive(p, ch) else emptyList() }
                             LiveCatchupRotor(ch, p, ch?.name ?: item.title, arch, { e -> playArchive(e) }, panelFr)
                         }
-                        LiveUi.PICTURE -> Rotor(PICTURE_MODES.map { (i, label) -> RotorItem("p:$i", tr(label), if (Nd.on) R.drawable.lc_rectangle_horizontal else null, check = if (resize == i) true else null) },
-                            "p:$resize", onSelect = {}, rowsWidth = .36f, title = tr("Slika"), focusRequester = panelFr,
-                            onActivate = { a -> val i = a.id.removePrefix("p:").toInt(); resize = i; ch?.let { Prefs.put("fmt_v2_" + it.url.hashCode(), i.toLong()) }; PreviewFmt.rev++ })
+                        LiveUi.PICTURE -> {
+                            // owner 29.12.: while you move through the modes the real picture already changes (live preview);
+                            // OK keeps it, Back puts the saved one back. Each mode has its own icon and a small drawing on the right.
+                            val saved = remember { resize }
+                            var kept by remember { mutableStateOf(false) }
+                            androidx.compose.runtime.DisposableEffect(Unit) { onDispose { if (!kept && Nd.on) resize = saved } }
+                            Rotor(PICTURE_MODES.map { (i, label) -> RotorItem("p:$i", tr(label), if (Nd.on) pictureIcon(i) else null, check = if (saved == i) true else null) },
+                                "p:$saved", onSelect = { a -> if (Nd.on) resize = a.id.removePrefix("p:").toInt() }, rowsWidth = .36f, title = tr("Slika"), focusRequester = panelFr,
+                                onActivate = { a -> val i = a.id.removePrefix("p:").toInt(); kept = true; resize = i; ch?.let { Prefs.put("fmt_v2_" + it.url.hashCode(), i.toLong()) }; PreviewFmt.rev++; lv = LiveUi.NONE }
+                            ) { a -> if (Nd.on) PictureModeSide(a.id.removePrefix("p:").toIntOrNull() ?: 0) }
+                        }
                         LiveUi.HISTORY -> {
                             val hist = Recent.list().map { it.ch }.distinctBy { it.url }.take(20)
                             if (hist.isEmpty()) Rotor(info(tr("Još nema gledanih kanala.")), "x", {}, {}, focusRequester = panelFr, title = tr("Historija – zadnjih 10 kanala"))
