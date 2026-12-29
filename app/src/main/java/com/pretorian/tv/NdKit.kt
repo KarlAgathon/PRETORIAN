@@ -122,7 +122,7 @@ fun NdIcon(res: Int, size: Dp = 22.dp, tint: Color = Nd.Text, modifier: Modifier
 
 /** the clock in the header (24 h) */
 @Composable
-fun NdClock(size: Int = 28) {
+fun NdClock(size: Int = 22) {
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(15_000) } }
     T(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(now)), size.sp, Nd.Text)  // i18n-ignore
@@ -135,10 +135,10 @@ fun NdClock(size: Int = 28) {
 fun NdHeader(crumb: String, bellFocus: FocusRequester? = null, onBell: (() -> Unit)? = null, extra: @Composable () -> Unit = {}) {
     Column(Modifier.fillMaxWidth()) {
         // owner 29.12.: slimmer header band (was 92) and closer to the edges, so the content gets the room
-        Row(Modifier.fillMaxWidth().height(70.dp).padding(horizontal = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.logo_pretorian), null, Modifier.height(40.dp))
-            Box(Modifier.padding(horizontal = 18.dp).width(1.dp).height(28.dp).background(Color(0x66FFFFFF)))
-            T(crumb.uppercase(), 21.sp, Nd.Text, modifier = Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 36.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.logo_pretorian), null, Modifier.height(32.dp))
+            Box(Modifier.padding(horizontal = 14.dp).width(1.dp).height(22.dp).background(Color(0x66FFFFFF)))
+            T(crumb.uppercase(), 17.sp, Nd.Text, modifier = Modifier.weight(1f))
             extra()
             NdBell(bellFocus, onBell)
             Spacer(Modifier.width(14.dp))
