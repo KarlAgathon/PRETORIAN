@@ -154,7 +154,7 @@ fun OnyxMovieDetail(v: Vod, nav: Nav) {
     fun startOver() = play(0L)
     val mins = m?.runtimeMin?.takeIf { it > 0 } ?: parseMin(i?.duration)
     var menu by remember { mutableStateOf<String?>(null) }
-    var ndAdv by remember { mutableStateOf(false) }
+    var ndAdv by remember { mutableStateOf(true) }   // owner 29.12.: Napredno starts open; it can be closed
     // redesign spec 03: full picture, gradient from the left, breadcrumb, Watch/Resume · Trailer · My List,
     // progress only when started, then exactly four icons whose menus open upward
     Box(Modifier.fillMaxSize()) {
@@ -357,7 +357,7 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
     // SEASON N ▾ on the left and the four icons on the right right above ONE horizontal episode row
     var epMenu by remember { mutableStateOf<EpRow?>(null) }
     var menu by remember { mutableStateOf<String?>(null) }
-    var ndAdv2 by remember { mutableStateOf(false) }
+    var ndAdv2 by remember { mutableStateOf(true) }
     val weekAgo = remember { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(System.currentTimeMillis() - 7 * 86_400_000L)) }  // i18n-ignore
     fun isNew(air: String?) = air != null && air >= weekAgo && air <= today
     val wrap = remember(rows.size) { RowWrap(rows.size) }

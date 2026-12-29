@@ -203,7 +203,7 @@ fun DawnVod(nav: Nav, series: Boolean) {
         Dawn.crumb = when (top) { VL.Menu -> ""; is VL.Gallery -> top.title; VL.Streaming -> "Streaming"; is VL.Svc -> top.s.name; is VL.Pane -> top.title }
     }
     DisposableEffect(Unit) { onDispose { Dawn.crumb = "" } }
-    Box(Modifier.fillMaxSize().padding(start = 34.dp, end = 38.dp, top = 6.dp, bottom = 8.dp)) {
+    Box(Modifier.fillMaxSize().padding(start = if (Nd.on) 0.dp else 34.dp, end = if (Nd.on) 0.dp else 38.dp, top = 6.dp, bottom = 8.dp)) {
         key(top.key) {
             when (top) {
                 VL.Menu -> {

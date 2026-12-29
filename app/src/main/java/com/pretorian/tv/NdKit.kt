@@ -308,3 +308,28 @@ fun QuickGroupPick(groups: List<Pair<String, String>>, onDismiss: () -> Unit, on
         }
     }
 }
+
+/**
+ * One line of text that never wraps and never shows "…": a name that does not fit is cut at the last letter that fits
+ * and ends with "." (owner 29.12.2026: "STRANI FILMOV." rather than two lines or three dots).
+ */
+@Composable
+fun NdCutText(text: String, size: Float, color: Color = Nd.Text, weight: FontWeight = FontWeight.Normal, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
+        val m = androidx.compose.ui.text.rememberTextMeasurer()
+        val style = androidx.compose.ui.text.TextStyle(fontFamily = Inter, fontSize = size.sp, fontWeight = weight)
+        val maxPx = constraints.maxWidth
+        val shown = remember(text, size, maxPx, weight) {
+            val t = tr(text)
+            fun w(s: String) = m.measure(s, style, maxLines = 1, softWrap = false).size.width
+            if (maxPx == androidx.compose.ui.unit.Constraints.Infinity || w(t) <= maxPx) t
+            else {
+                var lo = 1; var hi = t.length - 1; var best = 1
+                while (lo <= hi) { val mid = (lo + hi) / 2; if (w(t.take(mid).trimEnd() + ".") <= maxPx) { best = mid; lo = mid + 1 } else hi = mid - 1 }
+                t.take(best).trimEnd() + "."
+            }
+        }
+        androidx.compose.material3.Text(shown, style = style.copy(color = color), maxLines = 1, softWrap = false,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Clip)
+    }
+}

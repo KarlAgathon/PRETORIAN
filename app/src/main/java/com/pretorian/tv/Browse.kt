@@ -92,6 +92,15 @@ fun TwoColBrowser(
 /** The usual right-hand information block: small label, big name, a fact line, a short description. */
 @Composable
 fun BrowsePanelText(label: String, name: String, facts: String?, desc: String?) {
+    if (Nd.on) {
+        // owner 29.12.: the name and the facts each on ONE line; what does not fit is cut with "."
+        T(label, 13.sp, Nd.Dim, FontWeight.SemiBold)
+        Spacer(Modifier.height(8.dp))
+        NdCutText(name, 34f, Nd.Text, FontWeight.SemiBold)
+        if (!facts.isNullOrBlank()) { Spacer(Modifier.height(8.dp)); NdCutText(facts, 16f, Nd.Soft) }
+        if (!desc.isNullOrBlank()) { Spacer(Modifier.height(12.dp)); T(desc, 16.sp, Nd.Soft, maxLines = 3) }
+        return
+    }
     T(label, 13.sp, Color(0xFF9AA3AF), FontWeight.SemiBold)
     Spacer(Modifier.height(8.dp))
     T(name, 34.sp, Color.White, FontWeight.Bold, maxLines = 2)

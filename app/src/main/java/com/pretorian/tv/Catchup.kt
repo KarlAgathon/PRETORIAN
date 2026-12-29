@@ -184,7 +184,7 @@ private fun DawnCatchup(nav: Nav) {
     androidx.activity.compose.BackHandler(enabled = stack.size > 1) { stack.removeAt(stack.lastIndex) }
     LaunchedEffect(top) { Dawn.crumb = when (top) { Cu.Continue -> tr("Nastavi gledati"); is Cu.Archive -> top.ch.name; else -> "" } }
     androidx.compose.runtime.DisposableEffect(Unit) { CuTitle.on = true; onDispose { Dawn.crumb = ""; CuTitle.on = false } }
-    Box(Modifier.fillMaxSize().padding(start = 34.dp, end = 38.dp, top = 6.dp, bottom = 8.dp)) {
+    Box(Modifier.fillMaxSize().padding(start = if (Nd.on) 0.dp else 34.dp, end = if (Nd.on) 0.dp else 38.dp, top = 6.dp, bottom = 8.dp)) {
         when (val d = data) {
             is Load.Loading -> Loading("Učitavam kanale…")
             is Load.Err -> Message("Greška", d.message)

@@ -58,7 +58,10 @@ private fun ndCrumbOf(top: Screen): String = when (top) {
 @Composable
 fun NdShell(top: Screen, nav: Nav, content: @Composable () -> Unit) {
     val bg = NdBgOverride.res?.takeIf { top == Screen.Settings } ?: ndBgOf(top)
-    CompositionLocalProvider(LocalNdBg provides bg) {
+    // owner 29.12.2026 (first look on the TV): everything about 22 % bigger by default, so it fills the screen better
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    val big = remember(d) { androidx.compose.ui.unit.Density(d.density * ND_SCALE, d.fontScale) }
+    CompositionLocalProvider(LocalNdBg provides bg, androidx.compose.ui.platform.LocalDensity provides big) {
         Box(Modifier.fillMaxSize().background(Nd.Ink)) {
             when {
                 top == Screen.Home -> NdHome(nav)
@@ -69,7 +72,7 @@ fun NdShell(top: Screen, nav: Nav, content: @Composable () -> Unit) {
                     NdBackground(bg)
                     Column(Modifier.fillMaxSize()) {
                         NdHeader(tr(ndCrumbOf(top)).let { if (Dawn.crumb.isNotEmpty()) "$it  ›  ${Dawn.crumb}" else it })
-                        Box(Modifier.weight(1f).fillMaxWidth().padding(start = 58.dp, end = 58.dp, top = 12.dp, bottom = 16.dp)) { content() }
+                        Box(Modifier.weight(1f).fillMaxWidth().padding(start = 36.dp, end = 40.dp, top = 10.dp, bottom = 12.dp)) { content() }
                     }
                 }
             }
@@ -223,3 +226,6 @@ fun ndSettingsBg(page: String): Int? = when (page) {
         else -> null
     }
 }
+
+/** NEW DAWN: how much bigger than the system size every NEW DAWN screen is drawn (owner: 20–30 %) */
+const val ND_SCALE = 1.22f
