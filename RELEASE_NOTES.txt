@@ -1,3 +1,18 @@
+3.0.2.9 – NEW DAWN
+
+- New look NEW DAWN is the default: glass lists, photos, one design everywhere. NAVY SKY stays in Settings › Appearance › Design.
+- Your playlists, usernames and passwords stay as they are.
+- TV: first OK plays the channel in the small window, OK again opens it full screen; programme of the focused channel on the right.
+- Freeze protection: quiet reconnect with a small note top right; if it still stops, the same channel from another source after 3 s (Now / Other options / Stay).
+- Live bar: From start · Pause · Favourite · EPG · Archive · Timer · More.
+- Films and series: Language and subtitles, Advanced; film bar with CC and Timer.
+- First start: legal notice with language list and flags, then Xtream / M3U / Stalker; Stalker MAC can be typed on the phone.
+- Search finds Cyrillic and forgives one wrong letter.
+- Quick group pick, lock groups and channels by search, night lock, today's watching time.
+- Backup: PIN never leaves the box, automatic copy before every restore, restore from the phone with a QR code.
+- Diagnostics as ZIP to the phone; usage statistics with traffic and VPN.
+- Goal card now bottom right. Device ID stays the same after reinstall.
+
 3.0.2.8 – Performance and navigation update
 
 - Improved Sport derived data caching.

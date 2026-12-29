@@ -28,12 +28,12 @@ import java.util.Locale
 object WhatsNew {
     val VERSION = BuildInfo.VERSION
     val POINTS = listOf(
-        "O aplikaciji" to "Stranica se otvara normalno. „Šta je novo“ više ne iskače samo – ovdje ga otvaraš kad želiš.",
-        "Dijagnostika" to "Kartice jedna ispod druge, ispravan protok podataka i novi Zapis ažuriranja sa svakim korakom.",
-        "Nastavi gledati" to "Dugi OK: Nastavi, Od početka ili Ukloni s liste.",
-        "Titlovi" to "Titl nudi samo titlove providera. „Traži titl“: online ili s diska / USB-a.",
-        "Čuvar ekrana" to "OK odmah nastavlja gledanje; u menijima pokazuje zadnji naslov.",
-        "Lakša aplikacija" to "Manje memorije. Lite mod se bira sam prema ocjeni uređaja (vidi O uređaju).",
+        "NEW DAWN" to "Novi izgled je zadani. Stari NAVY SKY je u Postavke › Izgled › Dizajn.",
+        "TV" to "Prvi OK pušta kanal u malom prozoru, drugi OK preko cijelog ekrana.",
+        "Zaštita od zamrzavanja" to "Kanal koji stane sam se ponovo spoji ili prebaci na isti kanal iz drugog izvora.",
+        "Backup" to "Vraćanje s telefona preko QR koda; PIN nikad ne ide u backup.",
+        "Roditeljska kontrola" to "Noćna brava i zaključavanje grupa i kanala preko pretrage.",
+        "Statistika" to "Sistem › Statistika korištenja: gledanje, promet i VPN.",
     )
     var show by mutableStateOf(false)
     /** the release notes packed in the app: (version heading, its points), newest first */

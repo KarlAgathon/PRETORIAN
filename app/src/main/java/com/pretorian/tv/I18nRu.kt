@@ -3070,4 +3070,10 @@ Sam popravio|Исправлено само
 koliko puta se kanal sam ponovo spojio|сколько раз канал сам переподключился
 Obriši statistiku prometa|Очистить статистику трафика
 Gledanje, promet, VPN i kvalitet|Просмотр, трафик, VPN и качество
+Novi izgled je zadani. Stari NAVY SKY je u Postavke › Izgled › Dizajn.|Новый вид по умолчанию. Старый NAVY SKY — в Настройки › Внешний вид › Дизайн.
+Prvi OK pušta kanal u malom prozoru, drugi OK preko cijelog ekrana.|Первое OK включает канал в маленьком окне, второе OK — на весь экран.
+Kanal koji stane sam se ponovo spoji ili prebaci na isti kanal iz drugog izvora.|Остановившийся канал сам переподключается или переключается на тот же канал из другого источника.
+Vraćanje s telefona preko QR koda; PIN nikad ne ide u backup.|Восстановление с телефона по QR-коду; PIN никогда не попадает в резервную копию.
+Noćna brava i zaključavanje grupa i kanala preko pretrage.|Ночная блокировка и блокировка групп и каналов через поиск.
+Sistem › Statistika korištenja: gledanje, promet i VPN.|Система › Статистика использования: просмотр, трафик и VPN.
 """.trimIndent()
