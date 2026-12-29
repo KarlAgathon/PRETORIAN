@@ -219,8 +219,11 @@ fun pictureIcon(mode: Int): Int = when (mode) {
 /** right side of the Picture menu: a small TV with how the picture will sit in it, and one plain sentence */
 @androidx.compose.runtime.Composable
 fun PictureModeSide(mode: Int) {
-    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
-        androidx.compose.foundation.layout.BoxWithConstraints(androidx.compose.ui.Modifier.fillMaxWidth(.8f).aspectRatio(16f / 9f)
+    // owner 29.12.: the drawing at the right edge, the sentence right under it in the same width
+    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize(), horizontalAlignment = androidx.compose.ui.Alignment.End,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
+    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth(.82f)) {
+        androidx.compose.foundation.layout.BoxWithConstraints(androidx.compose.ui.Modifier.fillMaxWidth().aspectRatio(16f / 9f)
             .clip(Rnd(10.dp)).background(androidx.compose.ui.graphics.Color.Black).border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = .5f), Rnd(10.dp)),
             contentAlignment = androidx.compose.ui.Alignment.Center) {
             // the "film": a 2.35:1 picture for fit/fill/stretch, 4:3 for 4:3
@@ -242,6 +245,8 @@ fun PictureModeSide(mode: Int) {
             4 -> "Slika se razvuče preko cijelog ekrana, ljudi mogu izgledati širi."
             else -> "Stari format 4:3, sa crnim trakama lijevo i desno."
         }), 18.sp, androidx.compose.ui.graphics.Color.White, maxLines = 3)
+        androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(6.dp))
         T(tr("Slika se već mijenja dok biraš · OK zadrži · Nazad vrati"), 14.sp, androidx.compose.ui.graphics.Color.White.copy(alpha = .7f), maxLines = 2)
+    }
     }
 }
