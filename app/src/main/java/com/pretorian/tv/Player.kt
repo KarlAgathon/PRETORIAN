@@ -1221,8 +1221,9 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                     ).let { all ->
                         // NEW DAWN bar (approved): −10 · Pauza · +10 · CC · Jezik i titlovi · Tajmer · Više
                         if (!Nd.on) all else all.take(3) + listOf(
-                            RotorItem("cc", tr("CC"), R.drawable.lc_captions, badge = subsOn),  // i18n-ignore
-                            RotorItem(MI_SUBS, tr("Jezik i titlovi"), R.drawable.lc_languages),
+                            // owner 29.12.: one "Titlovi" button that opens the subtitles menu (on/off, languages, size, timing) — no bare CC toggle
+                            RotorItem(MI_SUBS, tr("Titlovi"), R.drawable.lc_captions, badge = subsOn),
+                            RotorItem(MI_AUDIO, tr("Audio"), R.drawable.lc_volume),
                             RotorItem(MI_PLAYBACK, tr("Tajmer"), R.drawable.lc_moon, badge = Sleep.until > 0),
                             RotorItem("vmore", tr("Više"), R.drawable.lc_more_horizontal))
                     }
