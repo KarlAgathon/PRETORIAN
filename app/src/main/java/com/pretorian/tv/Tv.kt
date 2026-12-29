@@ -559,7 +559,7 @@ private fun TvList(nav: Nav) {
                         is GRow.Group -> {
                             val g = x.ref
                             val locked = g.pid?.let { ovrs.getOrPut(it) { Ovr(ctx, it) }.isLocked("live", g.cat.id) } ?: false
-                            RotorItem(x.id, if (Nd.on) ndGroupLabel(g.cat.name) else g.cat.name, when { locked -> R.drawable.lc_lock; g.pid == null && g.cat.id == RECENT_GROUP -> R.drawable.lc_history; g.pid == null -> R.drawable.lc_star; else -> R.drawable.lc_tv }, chevron = true)
+                            RotorItem(x.id, if (Nd.on) ndGroupLabel(g.cat.name, max = 40) else g.cat.name, when { locked -> R.drawable.lc_lock; g.pid == null && g.cat.id == RECENT_GROUP -> R.drawable.lc_history; g.pid == null -> R.drawable.lc_star; else -> R.drawable.lc_tv }, chevron = true)
                         }
                         is GRow.Header -> RotorItem(x.id, x.p.name, if (x.open) R.drawable.lc_chevron_down else R.drawable.lc_chevron_right, value = expiryText(x.p.exp)?.first)
                         is GRow.NewFav -> RotorItem(x.id, tr("Nova lista favorita"), R.drawable.lc_plus)
@@ -577,7 +577,7 @@ private fun TvList(nav: Nav) {
                     onLong = { ri -> (byId[ri.id] as? GRow.Group)?.ref?.let { g -> if (g.pid != null && g.cat.id != ALL_GROUP) { st.focusKey = ri.id; st.groupMenu = g } } },
                     onRight = { (byId[st.focusKey] as? GRow.Group)?.let { openRow(it); true } ?: false },
                     onLeft = { nav.back(); true },
-                    rowsWidth = .44f, title = "PRETORIAN / TV",  // i18n-ignore
+                    rowsWidth = if (Nd.on) .48f else .44f, title = "PRETORIAN / TV",  // i18n-ignore
                 ) { ri ->
                     val x = byId[ri.id]
                     val line = when (x) {
