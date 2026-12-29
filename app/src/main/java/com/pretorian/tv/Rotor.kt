@@ -484,9 +484,9 @@ private fun NdRotorList(
                     .then(if (it.shake) Modifier.shiver() else Modifier)
                     .ndGlass(on && focused, 10.dp)
                     .then(if (on && !focused) Modifier.clip(Rnd(10.dp)).border(1.dp, Color.White.copy(alpha = .3f), Rnd(10.dp)) else Modifier)
-                    .padding(horizontal = 14.dp),
+                    .padding(start = 6.dp, end = 12.dp),   // owner 29.12.: the focus bar starts right at the logo
                     verticalAlignment = Alignment.CenterVertically) {
-                    if (it.lead != null) { Box(Modifier.width(rowH * 1.1f).height(rowH * .8f), contentAlignment = Alignment.Center) { it.lead.invoke(rowH * .7f) }; Spacer(Modifier.width(12.dp)) }
+                    if (it.lead != null) { Box(Modifier.width(rowH * .95f).height(rowH * .8f), contentAlignment = Alignment.Center) { it.lead.invoke(rowH * .7f) }; Spacer(Modifier.width(10.dp)) }
                     else if (it.flag != null || it.icon != null || it.radio) { RotorGlyph(it, glyph); Spacer(Modifier.width(12.dp)) }
                     NdCutText(it.label, font, Color.White, modifier = Modifier.weight(1f))
                     if (it.badge) Box(Modifier.padding(end = 8.dp).size(8.dp).background(Nd.Red, CircleShape))

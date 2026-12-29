@@ -75,7 +75,7 @@ fun NdShell(top: Screen, nav: Nav, content: @Composable () -> Unit) {
                     NdBackground(bg)
                     Column(Modifier.fillMaxSize()) {
                         NdHeader(tr(ndCrumbOf(top)).let { if (Dawn.crumb.isNotEmpty()) "$it  ›  ${Dawn.crumb}" else it })
-                        Box(Modifier.weight(1f).fillMaxWidth().padding(start = 22.dp, end = 36.dp, top = 8.dp, bottom = 12.dp)) { content() }
+                        Box(Modifier.weight(1f).fillMaxWidth().padding(start = 14.dp, end = 20.dp, top = 8.dp, bottom = 12.dp)) { content() }
                     }
                 }
             }

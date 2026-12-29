@@ -1544,9 +1544,14 @@ fun NdTvSide(ch: Channel?) {
         val st by load(ch.url, EpgShift.rev) { Store.byId(ctx, ch.pid)?.let { Repo.epg(it, ch, 10) } ?: emptyList() }
         val now = System.currentTimeMillis()
         // owner 29.12.: now and the next two or three shows, not only one
-        val list = (st as? Load.Ok)?.value.orEmpty().filter { it.end > now }.sortedBy { it.start }.take(4)
-        if (list.isEmpty()) { T(if (st is Load.Loading) tr("Učitavam program…") else tr("Nema EPG-a za ovaj kanal"), 15.sp, Nd.Dim); return@Column }
+        // owner 29.12.: never a cut programme line — only as many shows as fit below the window (at most four)
+        val all = (st as? Load.Ok)?.value.orEmpty().filter { it.end > now }.sortedBy { it.start }.take(4)
+        if (all.isEmpty()) { T(if (st is Load.Loading) tr("Učitavam program…") else tr("Nema EPG-a za ovaj kanal"), 15.sp, Nd.Dim); return@Column }
         val hm = remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()) }
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+        val fit = ((maxHeight.value - 14f) / 42f).toInt().coerceIn(1, 4)
+        val list = all.take(fit)
+        Column {
         list.forEach { e ->
             val cur = e.start <= now
             Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
@@ -1558,6 +1563,8 @@ fun NdTvSide(ch: Channel?) {
                     Box(Modifier.fillMaxWidth(e.progress(now)).fillMaxHeight().background(Nd.Red))
                 }
             }
+        }
+        }
         }
     }
 }
