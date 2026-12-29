@@ -4,6 +4,16 @@
 - Player buttons: icon above the name, spread evenly over the width; the band a little darker for bright channels.
 - TV: closer to both edges, bigger preview, programme rows down to the last channel row.
 - EPG in the player: a more compact list, the description further right.
+- Stream log: periods, numbers, a bar per day and the channels that froze with their logos; details per channel; clear daily, weekly, monthly or after an export.
+- What's new as cards over the whole screen; explanations stand on the right everywhere.
+- Sport: new main screen with lists on the left, sport chips and one match per row with crests and score.
+- Settings: soft colour icons, green switches, white section names, the Updates page centred.
+- Playlist: every row shows its value and changes only itself.
+- Groups and channels: Add to favourites first, "all at once" rows, a clearer Quick group pick.
+- Movies and series: one row of three posters slides softly to the next.
+- Search: free movement from the field to the parts and the results.
+- TV: always three programme lines under the preview.
+- A small card bottom right tells when a new version is out.
 
 3.0.3.3 – clear channel logos
 
