@@ -1311,9 +1311,10 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 // the description in the middle on a see-through card, and room for the button bar below
                 val ndD = androidx.compose.ui.platform.LocalDensity.current
                 val ndBig = remember(ndD) { androidx.compose.ui.unit.Density(ndD.density * (if (Nd.on) 1.32f else 1f), ndD.fontScale) }
-                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides ndBig, LocalNdSideCard provides Nd.on) {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides ndBig, LocalNdSideCard provides false, LocalNdSidePlain provides true) {
                 Box(Modifier.fillMaxSize()
-                    .background(if (Nd.on) androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color(0xE6000000), .35f to Color(0xB3000000), .6f to Color(0x66000000), 1f to Color(0x33000000))
+                    // owner 29.12.: a dark "foil" over the whole picture (a little darker on the left), no boxes — the channel still shows through
+                    .background(if (Nd.on) androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color(0xD9000000), .45f to Color(0xA6000000), 1f to Color(0x8C000000))
                         else androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Rot.Bg1.copy(alpha = .90f), .38f to Rot.Bg1.copy(alpha = .72f), .62f to Color.Transparent))
                     .then(if (Nd.on) Modifier.padding(start = 22.dp, end = 32.dp, top = 22.dp, bottom = 84.dp)  /* the list ends above the bar, never under it */ else Modifier)
                     .trapFocus()) {
@@ -1514,7 +1515,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         "live" -> { lv = LiveUi.NONE; shiftFrom = 0L; loadMedia(items[index], null, 0L) }
                         "fav" -> ch?.let { c -> Toast.makeText(ctx, tr(if (Favs.flip(ctx, c)) "Dodano u favorite" else "Uklonjeno iz favorita"), Toast.LENGTH_SHORT).show() }
                         LiveUi.CATCHUP -> if (!catchupOk) Toast.makeText(ctx, tr("Catch-Up nije dostupan za ovaj kanal"), Toast.LENGTH_SHORT).show() else lv = id
-                        else -> { epgDirect = false; lv = id }
+                        // owner 29.12.: the same button again while its panel is still open → back into the panel (no extra Back / left-right)
+                        else -> { epgDirect = false; if (lv == id) playerScope.launch { delay(30); panelFr.tryFocus() } else lv = id }
                     }
                 }
             }
