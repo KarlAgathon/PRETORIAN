@@ -1,3 +1,10 @@
+3.0.3.1 – NEW DAWN layout
+
+- Choices (Design, clock format and others) open as a glass card with icons and a check on the chosen one.
+- Playlist: name, server, user, password (dots) and expiry right in the list; OK opens Edit.
+- EPG sources: one row per source with its state on the right; OK opens a menu (switch on/off, refresh, edit, default, move up/down, delete).
+- More icons in settings rows.
+
 3.0.3.0 – NEW DAWN additions
 
 - Playlists and EPG › Channels without EPG: suggestions with % match, accept all over 90 % (Undo available).

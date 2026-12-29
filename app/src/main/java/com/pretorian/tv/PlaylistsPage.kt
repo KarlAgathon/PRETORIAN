@@ -175,8 +175,23 @@ internal fun PlaylistDetail(nav: Nav, ses: SetSession, e: SetEntry) {
     var del by remember { mutableStateOf(false) }
     var pinDel by remember { mutableStateOf(false) }
     val rows = ArrayList<SetItem>()
+    // owner 29.12.: NEW DAWN like the approved picture — the source's data stand right in the list (name, server, user,
+    // password as dots, expiry), OK on any of them opens the edit form; no separate "source information" window
+    if (Nd.on) {
+        val edit = { EditPlaylist.target = p; nav.push(Screen.AddPlaylist) }
+        rows += SetItem("n") { fr -> SetNavRow("Ime liste", typeName(p.type), R.drawable.lc_list, value = p.name, focusRequester = fr) { edit() } }
+        if (p.server.isNotBlank()) rows += SetItem("s") { fr -> SetNavRow("Server", "Adresa servera od provajdera", R.drawable.lc_server,
+            value = Redact.text(p.server), focusRequester = fr) { edit() } }
+        if (p.url.isNotBlank() && p.server.isBlank()) rows += SetItem("u") { fr -> SetNavRow("Link", null, R.drawable.lc_link,
+            value = Redact.text(p.url), focusRequester = fr) { edit() } }
+        if (p.user.isNotBlank()) rows += SetItem("us") { fr -> SetNavRow("Korisničko ime", "Dobiješ ga od provajdera.", R.drawable.lc_user,
+            value = p.user, focusRequester = fr) { edit() } }
+        if (p.pass.isNotBlank()) rows += SetItem("pw") { fr -> SetNavRow("Lozinka", null, R.drawable.lc_key_round, value = "••••••••", focusRequester = fr) { edit() } }  // i18n-ignore
+        if (p.mac.isNotBlank()) rows += SetItem("mac") { fr -> SetNavRow("MAC", null, R.drawable.lc_hash, value = p.mac, focusRequester = fr) { edit() } }  // i18n-ignore
+        expiry(p)?.let { ex -> rows += SetItem("ex") { fr -> SetNavRow("Ističe", null, R.drawable.lc_calendar, value = ex, chevron = false, focusRequester = fr) { info = true } } }
+    } else
     rows += SetItem("info") { fr -> SetNavRow("Informacije o izvoru", typeName(p.type) + (expiry(p)?.let { " · " + trf("Ističe %s", it) } ?: ""), R.drawable.lc_info, focusRequester = fr) { info = true } }
-    rows += SetItem("edit") { fr -> SetNavRow("Uredi playlistu", "Naziv, adresa, korisnik, lozinka", R.drawable.lc_pencil, focusRequester = fr) {
+    if (!Nd.on) rows += SetItem("edit") { fr -> SetNavRow("Uredi playlistu", "Naziv, adresa, korisnik, lozinka", R.drawable.lc_pencil, focusRequester = fr) {
         EditPlaylist.target = p; nav.push(Screen.AddPlaylist) } }
     rows += SetItem("active") { fr -> Box(Modifier.focusRequesterOrNot(fr)) {
         SetSwitch(if (p.active) "Aktivna" else "Neaktivna", "Samo jedna playlista može biti aktivna", p.active) {
@@ -190,8 +205,7 @@ internal fun PlaylistDetail(nav: Nav, ses: SetSession, e: SetEntry) {
     rows += SetItem("del") { fr -> SetNavRow("Obriši", null, R.drawable.lc_trash_2, chevron = false, focusRequester = fr) {
         if (Prefs.bool("pin_delpl") && Lock.hasPin()) pinDel = true else del = true } }
     Column(Modifier.fillMaxSize()) {
-        if (Nd.on) T(p.name, 26.sp, Nd.Text, FontWeight.SemiBold, modifier = Modifier.padding(start = 14.dp, bottom = 14.dp))
-        else T(p.name, 22.sp, C.Text, FontWeight.Bold, modifier = Modifier.padding(start = 18.dp, bottom = 4.dp))
+        if (!Nd.on) T(p.name, 22.sp, C.Text, FontWeight.Bold, modifier = Modifier.padding(start = 18.dp, bottom = 4.dp))
         SetList(e, rows, Modifier.weight(1f))
     }
     if (info) {

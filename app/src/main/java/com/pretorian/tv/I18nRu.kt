@@ -3093,4 +3093,7 @@ Ukloni iz gledanja|Убрать из просмотра
 Uklonjeno iz gledanja|Убрано из просмотра
 Još titlova|Ещё субтитры
 Obriši pretragu|Очистить поиск
+Ime liste|Название списка
+Adresa servera od provajdera|Адрес сервера от провайдера
+Dobiješ ga od provajdera.|Его выдаёт провайдер.
 """.trimIndent()

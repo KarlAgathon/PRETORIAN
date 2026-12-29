@@ -3562,6 +3562,9 @@ Ukloni iz gledanja|Remove from watching|Aus „Weiterschauen“ entfernen|Ukloni
 Uklonjeno iz gledanja|Removed from watching|Aus „Weiterschauen“ entfernt|Uklonjeno iz gledanja|Уклоњено из гледања|Премахнато от гледани|Eliminat din vizionare|İzlemeden kaldırıldı|Rimosso dalla visione|تمت الإزالة من المشاهدة
 Još titlova|More subtitles|Weitere Untertitel|Još titlova|Још титлова|Още субтитри|Mai multe subtitrări|Daha fazla altyazı|Altri sottotitoli|مزيد من الترجمات
 Obriši pretragu|Clear search|Suche löschen|Obriši pretragu|Обриши претрагу|Изчисти търсенето|Șterge căutarea|Aramayı temizle|Cancella ricerca|مسح البحث
+Ime liste|List name|Name der Liste|Ime liste|Име листе|Име на списъка|Numele listei|Liste adı|Nome della lista|اسم القائمة
+Adresa servera od provajdera|Server address from the provider|Serveradresse vom Anbieter|Adresa poslužitelja od pružatelja|Адреса сервера од провајдера|Адрес на сървъра от доставчика|Adresa serverului de la furnizor|Sağlayıcıdan sunucu adresi|Indirizzo del server dal provider|عنوان الخادم من المزوّد
+Dobiješ ga od provajdera.|You get it from the provider.|Du bekommst ihn vom Anbieter.|Dobiješ ga od pružatelja.|Добијеш га од провајдера.|Получаваш го от доставчика.|Îl primești de la furnizor.|Sağlayıcıdan alırsın.|Lo ricevi dal provider.|تحصل عليه من المزوّد.
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {

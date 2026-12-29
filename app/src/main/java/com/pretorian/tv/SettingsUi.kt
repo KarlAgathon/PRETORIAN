@@ -121,6 +121,7 @@ private fun EpgSourcesBlock(pl: Playlist?) {
     val pls = remember { Store.playlists(ctx) }
     val all = remember(EpgSources.rev) { EpgSources.list() }
     val list = all.filter { pl == null || it.pid == null || it.pid == pl.id }
+    if (Nd.on) { NdEpgRows(pl, pls, list, updating, { updating = it }, { add = true }, { menu = it }) } else {
     T("XMLTV link (.xml ili .xml.gz) ili fajl. Redoslijed: zadani EPG, pa ostali uključeni, pa providerov.", 12.sp, C.Muted, maxLines = 1)
     // the provider's own guide: can be switched off too, but not edited or deleted
     (if (pl != null) listOf(pl) else pls).filter { it.type == SourceType.XTREAM }.forEach { p ->
@@ -150,6 +151,7 @@ private fun EpgSourcesBlock(pl: Playlist?) {
             scope.launch { list.forEach { try { EpgSources.refresh(it) } catch (_: Exception) {} }; Repo.clear(); updating = false }
         }
     }
+    }
     if (add) EpgForm(null, pl, onDismiss = { add = false }) { n, v, sh, ev, def ->
         add = false
         val s = EpgSources.add(v, null, n, def, sh, ev); scope.launch { EpgSources.refresh(s); Repo.clear() }
@@ -163,7 +165,18 @@ private fun EpgSourcesBlock(pl: Playlist?) {
             EpgSources.update(e); Repo.clear(); if (changed) scope.launch { EpgSources.refresh(e); Repo.clear() }
         }
     }
-    menu?.let { s ->
+    if (Nd.on) menu?.let { s ->
+        val i = list.indexOf(s)
+        NdActionMenu(s.name, listOf(
+            NdAction(if (s.on) R.drawable.lc_eye_off else R.drawable.lc_check, tr(if (s.on) "Ugasi" else "Uključi")) { EpgSources.update(s.copy(on = !s.on)); Repo.clear() },
+            NdAction(R.drawable.lc_refresh_cw, tr("Osvježi sada")) { scope.launch { EpgSources.refresh(s); Repo.clear() } },
+            NdAction(R.drawable.lc_pencil, tr("Uredi")) { edit = s },
+            NdAction(R.drawable.lc_star, tr("Zadani za…")) { defFor = s },
+            NdAction(R.drawable.lc_arrow_up, tr("Pomjeri gore"), enabled = i > 0) { EpgSources.move(s, -1) },
+            NdAction(R.drawable.lc_arrow_down, tr("Pomjeri dolje"), enabled = i in 0 until list.lastIndex) { EpgSources.move(s, 1) },
+            NdAction(R.drawable.lc_trash_2, tr("Obriši")) { EpgSources.delete(s); Repo.clear() },
+        )) { menu = null; SetFocus.tick++ }
+    } else menu?.let { s ->
         Popup(s.name, { menu = null; SetFocus.tick++ }) {
             T(s.url.removePrefix("file://"), 12.sp, C.Muted, maxLines = 2)
             OptionRow("⭐ Zadani za…", null, sub = tr("koje playliste ga koriste prvog")) { menu = null; defFor = s }  // i18n-ignore
@@ -579,5 +592,31 @@ fun ResetSection(name: String, keys: List<String>, onDone: () -> Unit) {
             android.widget.Toast.makeText(ctx, tr("Vraćeno na zadano"), android.widget.Toast.LENGTH_SHORT).show(); onDone()
         }
         OptionRow("Ne", R.drawable.lc_x) { ask = false; SetFocus.tick++ }
+    }
+}
+
+
+/** owner 29.12.: NEW DAWN EPG sources like the approved picture — icon, name, a short state on the right; OK = menu */
+@Composable
+private fun NdEpgRows(pl: Playlist?, pls: List<Playlist>, list: List<EpgSources.Src>, updating: Boolean, setUpdating: (Boolean) -> Unit,
+                      onAdd: () -> Unit, onMenu: (EpgSources.Src) -> Unit) {
+    val scope = rememberCoroutineScope()
+    (if (pl != null) listOf(pl) else pls).filter { it.type == SourceType.XTREAM }.forEach { p ->
+        SetSwitch(trf("%s · od providera", p.name), "ugrađeni program providera", EpgSources.providerOn(p.id)) {
+            EpgSources.setProvider(p.id, it); Repo.clear() }
+    }
+    list.forEach { s ->
+        val status = when {
+            s.error != null -> trf("Greška: %s", s.error)
+            s.channels >= 0 -> trf("%s kanala · osvježeno %s", s.channels, java.text.SimpleDateFormat("d. M. HH:mm", java.util.Locale.getDefault()).format(java.util.Date(s.at)))
+            else -> tr("Još nije provjeren")
+        }
+        SetRow(s.name, status, tr(if (s.error != null) "Greška" else if (s.on) "Uključen" else "Isključen"), "›",
+            valueColor = if (s.error != null) C.Danger else null,
+            onLong = { EpgSources.update(s.copy(on = !s.on)); Repo.clear() }) { onMenu(s) }
+    }
+    SetRow("Dodaj EPG", "XMLTV link (.xml ili .xml.gz) ili fajl. Redoslijed: zadani EPG, pa ostali uključeni, pa providerov.", "", "›") { onAdd() }
+    if (list.isNotEmpty()) SetRow("Osvježi sve EPG-ove", null, if (updating) tr("Osvježavam…") else "", "↺") {
+        if (!updating) { setUpdating(true); scope.launch { list.forEach { try { EpgSources.refresh(it) } catch (_: Exception) {} }; Repo.clear(); setUpdating(false) } }
     }
 }

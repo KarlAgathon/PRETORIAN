@@ -105,6 +105,7 @@ fun SetSection(t: String) {}
 /** owner 30.11.: every settings row has an icon and a short explanation on the right (rows without their own line get one here) */
 object SetMeta {
     private val ICONS = listOf(
+        listOf("od providera") to R.drawable.lc_calendar_clock, listOf("dodaj") to R.drawable.lc_plus, listOf("osvjež") to R.drawable.lc_refresh_cw,  // i18n-ignore
         listOf("titl") to R.drawable.lc_captions, listOf("zvuk", "audio", "dolby", "passthrough") to R.drawable.lc_volume,  // i18n-ignore
         listOf("format sata") to R.drawable.lc_clock, listOf("datum") to R.drawable.lc_calendar, listOf("pozadin") to R.drawable.lc_wallpaper,  // i18n-ignore
         listOf("kontrast") to R.drawable.lc_sun, listOf("animacij") to R.drawable.lc_sparkles, listOf("veličina teksta") to R.drawable.lc_type,  // i18n-ignore
@@ -181,7 +182,12 @@ fun SetDrop(title: String, sub: String? = null, options: List<String>, selected:
             valueColor: Color? = null, disabled: Set<Int> = emptySet(), onSelect: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     SetRow(title, sub, tr(options.getOrElse(selected) { options.first() }), "▼", valueColor, new) { open = true }
-    if (open) Popup(title, { open = false; SetFocus.tick++ }) {
+    // owner 29.12.: NEW DAWN — the choices open as a glass card with an icon per choice and a check on the chosen one
+    if (open && Nd.on) NdActionMenu(tr(title), options.mapIndexed { i, o ->
+        NdAction(if (i == selected) R.drawable.lc_circle_check else SetMeta.icon(title), tr(o) + if (i in disabled) " · " + tr("nije instalirano") else "",
+            enabled = i !in disabled) { open = false; onSelect(i); SetFocus.tick++ }
+    }, focus = selected) { open = false; SetFocus.tick++ }
+    else if (open) Popup(title, { open = false; SetFocus.tick++ }) {
         if (note != null) T(note, 12.sp, C.Soft, maxLines = 4)
         options.forEachIndexed { i, o ->
             // a choice that is not possible here (e.g. an app that is not installed) stays grey and does nothing

@@ -1,5 +1,8 @@
 package com.pretorian.tv
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -343,19 +346,22 @@ class NdAction(val icon: Int, val label: String, val enabled: Boolean = true, va
  * an action that does not apply right now stays in its place, grey, and does nothing. Back closes.
  */
 @Composable
-fun NdActionMenu(title: String, actions: List<NdAction>, onDismiss: () -> Unit) {
+fun NdActionMenu(title: String, actions: List<NdAction>, focus: Int = -1, onDismiss: () -> Unit) {
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         val fr = remember { FocusRequester() }
         LaunchedEffect(Unit) { fr.tryFocus() }
-        val first = actions.indexOfFirst { it.enabled }.coerceAtLeast(0)
+        val first = if (focus in actions.indices && actions[focus].enabled) focus else actions.indexOfFirst { it.enabled }.coerceAtLeast(0)
         Box(Modifier.fillMaxSize().background(Color(0x99000000)), contentAlignment = Alignment.Center) {
             Column(Modifier.width(460.dp).ndPanel(18.dp).padding(14.dp)) {
                 NdCutText(title, 20f, Nd.Text, FontWeight.SemiBold, Modifier.padding(start = 12.dp, top = 4.dp, bottom = 10.dp))
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Nd.Line))
                 Spacer(Modifier.height(8.dp))
-                actions.forEachIndexed { i, a ->
-                    NdRow(a.label, a.icon, dim = !a.enabled, height = 50.dp, focusRequester = if (i == first) fr else null) {
-                        if (a.enabled) { onDismiss(); a.run() } }
+                // a long list of choices scrolls inside the card (focus brings the row into view smoothly)
+                Column(Modifier.heightIn(max = 470.dp).verticalScroll(rememberScrollState())) {
+                    actions.forEachIndexed { i, a ->
+                        NdRow(a.label, a.icon, dim = !a.enabled, height = 50.dp, focusRequester = if (i == first) fr else null) {
+                            if (a.enabled) { onDismiss(); a.run() } }
+                    }
                 }
             }
         }
