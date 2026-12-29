@@ -223,7 +223,11 @@ fun SubsMenu(search: String, season: Int?, episode: Int?, online: Boolean, provi
         if (!Nd.on) l else l.map { r -> when {
             r.id.startsWith("h:") -> r
             r.id == "off" -> r.copy(icon = R.drawable.lc_x)
-            r.id.startsWith("p:") || r.id == "none" -> r.copy(icon = R.drawable.lc_captions)
+            // owner 29.12.: the stream's own subtitles carry their language flag too (when the app knows the language)
+            r.id.startsWith("p:") -> Langs.APP.firstOrNull { l -> r.label.substringBefore(" (").let { n -> n.equals(Langs.label(l.code), true) || n.equals(l.native, true) } }?.flag
+                ?.let { f -> r.copy(lead = { d -> androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(f), null,
+                    Modifier.size(d * 1.2f, d * .8f).clip(Rnd(3.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }) } ?: r.copy(icon = R.drawable.lc_captions)
+            r.id == "none" -> r.copy(icon = R.drawable.lc_captions)
             // owner 29.12.: online versions carry the flag of their language
             r.id.startsWith("o:") -> subFlag(lang)?.let { f -> r.copy(lead = { d -> androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(f), null,
                 Modifier.size(d * 1.2f, d * .8f).clip(Rnd(3.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }) } ?: r.copy(icon = R.drawable.lc_globe)

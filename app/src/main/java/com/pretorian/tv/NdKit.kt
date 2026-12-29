@@ -384,6 +384,6 @@ fun BoxScope.NdSheetFrame(content: @Composable BoxScope.() -> Unit) {
     val d = androidx.compose.ui.platform.LocalDensity.current
     val big = remember(d) { androidx.compose.ui.unit.Density(d.density * ND_SCALE, d.fontScale) }
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides big) {
-        Box(Modifier.fillMaxSize().padding(start = 56.dp, end = 48.dp, top = 36.dp, bottom = 32.dp), content = content)
+        Box(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 30.dp, bottom = 30.dp), content = content)   // owner 29.12.: the same margin as everywhere
     }
 }

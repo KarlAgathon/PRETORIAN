@@ -416,6 +416,7 @@ private fun NdRotorList(
             when {
                 index < first -> list.animateScrollToItem(index)
                 index > last -> list.animateScrollToItem((index - (vis.size - 2)).coerceAtLeast(0))
+                index == 0 -> list.animateScrollToItem(0)   // the very first row always whole, never cut at the top
                 index <= first && first > 0 -> list.animateScrollBy(-rowPx, androidx.compose.animation.core.tween(180))
                 index >= last - 1 && last < items.lastIndex -> list.animateScrollBy(rowPx, androidx.compose.animation.core.tween(180))
                 else -> {
