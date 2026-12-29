@@ -1459,9 +1459,10 @@ object TvFocus {
 @Composable
 fun TvSideEpg(ch: Channel?) {
     val ctx = LocalContext.current
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+    // owner 29.12.: one font size (programme rows ~25 % bigger, the channel name only a little bigger), further right
+    Column(Modifier.fillMaxSize().padding(start = if (Nd.on) 40.dp else 0.dp), verticalArrangement = Arrangement.Center) {
         if (ch == null) return@Column
-        FadeTitle(ch.name, 30.sp)
+        FadeTitle(ch.name, if (Nd.on) 22.sp else 30.sp)
         Spacer(Modifier.height(18.dp))
         val st by load(ch.url, EpgShift.rev) { Store.byId(ctx, ch.pid)?.let { Repo.epg(it, ch, 8) } ?: emptyList() }
         val now = System.currentTimeMillis()
@@ -1475,9 +1476,9 @@ fun TvSideEpg(ch: Channel?) {
             val cur = e.start <= now
             Column(Modifier.fillMaxWidth().padding(vertical = 9.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    T(hm.format(java.util.Date(e.start)) + " – " + hm.format(java.util.Date(e.end)), 16.sp,  // i18n-ignore
+                    T(hm.format(java.util.Date(e.start)) + " – " + hm.format(java.util.Date(e.end)), if (Nd.on) 20.sp else 16.sp,  // i18n-ignore
                         if (cur) Color.White else Rot.Soft, if (cur) FontWeight.SemiBold else FontWeight.Normal, modifier = Modifier.width(140.dp), maxLines = 1)
-                    T(e.title, 17.sp, if (cur) Color.White else Rot.Text.copy(alpha = .8f), if (cur) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
+                    T(e.title, if (Nd.on) 20.sp else 17.sp, if (cur) Color.White else Rot.Text.copy(alpha = .8f), if (cur) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
                         modifier = Modifier.weight(1f))
                 }
                 if (cur) Box(Modifier.padding(top = 7.dp).fillMaxWidth().height(3.dp).background(Color(0x33FFFFFF))) {
