@@ -78,7 +78,7 @@ fun GroupTwoPane(groups: List<PaneGroup>, mem: HashMap<String, Int>, memKey: Str
     }
     Row(Modifier.fillMaxSize()) {
         // owner 29.12.: in NEW DAWN the services list is narrower and the posters get the room (3 per row, bigger)
-        Box(Modifier.fillMaxWidth(if (Nd.on) .29f else .30f).fillMaxHeight()) { androidx.compose.runtime.CompositionLocalProvider(LocalWindowArc provides true) {
+        Box(Modifier.fillMaxWidth(if (Nd.on) .33f else .30f).fillMaxHeight()) { androidx.compose.runtime.CompositionLocalProvider(LocalWindowArc provides true) {
             Rotor(groups.map { x -> RotorItem(x.id, x.name, icon = if (x.svc == null) x.icon else null,
                     lead = x.svc?.let { s -> @Composable { d: Dp -> ServiceLogo(s, d * 1.1f) } }, value = x.line,
                     check = if (x.id == committed) true else null) },
