@@ -1433,13 +1433,13 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                                     }
                                 })
                         }
-                        LiveUi.MORE_SLEEP -> Rotor(listOf(RotorItem("0", tr("Isključen"), check = if (Sleep.until <= 0) true else null)) +
-                                listOf(30, 60, 90).map { m -> RotorItem("$m", trf("%s min", m)) },
+                        LiveUi.MORE_SLEEP -> Rotor(listOf(RotorItem("0", tr("Isključen"), if (Nd.on) R.drawable.lc_x else null, check = if (Sleep.until <= 0) true else null)) +
+                                listOf(30, 60, 90).map { m -> RotorItem("$m", trf("%s min", m), if (Nd.on) (if (m == 30) R.drawable.lc_clock else if (m == 60) R.drawable.lc_alarm_clock else R.drawable.lc_moon) else null) },
                             "0", onSelect = {}, rowsWidth = .36f, title = tr("Tajmer za spavanje"), focusRequester = panelFr,
                             onActivate = { a -> val m = a.id.toInt(); Sleep.until = if (m == 0) 0 else System.currentTimeMillis() + m * 60_000L; lv = LiveUi.MORE })
                         LiveUi.MORE_AUDIO -> {
                             val auds = tracksOf(player, MC.TRACK_TYPE_AUDIO)
-                            Rotor(auds.mapIndexed { k, t -> RotorItem("a:$k", t.label, check = if (t.selected) true else null) }.ifEmpty { info(tr("Nema")) },
+                            Rotor(auds.mapIndexed { k, t -> RotorItem("a:$k", t.label, if (Nd.on) R.drawable.lc_volume else null, check = if (t.selected) true else null) }.ifEmpty { info(tr("Nema")) },
                                 "a:" + auds.indexOfFirst { it.selected }.coerceAtLeast(0), onSelect = {}, rowsWidth = .42f, title = tr("Audio"), focusRequester = panelFr,
                                 onActivate = { a -> auds.getOrNull(a.id.removePrefix("a:").toIntOrNull() ?: -1)?.let { t ->
                                     player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setOverrideForType(TrackSelectionOverride(t.group.mediaTrackGroup, t.index)).build()
@@ -1450,7 +1450,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                             val off = player.trackSelectionParameters.disabledTrackTypes.contains(MC.TRACK_TYPE_TEXT) || subs.none { it.selected }
                             val names = subTrackNames(subs)
                             Rotor(listOf(RotorItem("off", tr("Isključeno"), check = if (off) true else null)) +
-                                    names.mapIndexed { i, nm -> RotorItem("s:$i", nm, check = if (!off && subs[i].selected) true else null) },
+                                    names.mapIndexed { i, nm -> RotorItem("s:$i", nm, if (Nd.on) R.drawable.lc_captions else null, check = if (!off && subs[i].selected) true else null) },
                                 if (off) "off" else "s:" + subs.indexOfFirst { it.selected }, onSelect = {}, rowsWidth = .42f, title = tr("Titlovi"), focusRequester = panelFr,
                                 onActivate = { a ->
                                     if (a.id == "off") player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, true).build()
