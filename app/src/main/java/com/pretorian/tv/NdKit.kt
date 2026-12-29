@@ -274,3 +274,37 @@ object NdBellPanel {
     var open by mutableStateOf(false)
     fun toggle() { open = !open }
 }
+
+/**
+ * NEW DAWN quick group pick (approved): every group starts unchosen; OK marks a group with its number (the order you
+ * pick is the order on top), OK again removes it; "Gotovo" puts the chosen groups on top and hides the rest.
+ * Nothing changes before Gotovo; afterwards a "Poništi" toast puts everything back.
+ */
+@Composable
+fun QuickGroupPick(groups: List<Pair<String, String>>, onDismiss: () -> Unit, onDone: (List<String>) -> Unit) {
+    val picked = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateListOf<String>() }
+    RotorSheet(onDismiss) {
+        Column(Modifier.fillMaxSize().padding(start = 58.dp, end = 58.dp, top = 40.dp, bottom = 24.dp)) {
+            T("Brzi izbor grupa", 30.sp, Nd.Text, FontWeight.SemiBold)
+            T("OK označi grupe redom kojim ih želiš na vrhu · ostale će biti sakrivene", 15.sp, Nd.Dim)
+            Spacer(Modifier.height(14.dp))
+            val fr = androidx.compose.runtime.remember { FocusRequester() }
+            androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f).fillMaxWidth(.6f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                item {
+                    NdRow(trf("Gotovo · %s izabrano", picked.size), R.drawable.lc_check, focusRequester = fr, dim = picked.isEmpty()) {
+                        if (picked.isNotEmpty()) onDone(picked.toList()) }
+                }
+                items(groups.size) { i ->
+                    val (id, name) = groups[i]
+                    val n = picked.indexOf(id)
+                    NdRow(name, trailing = {
+                        if (n >= 0) Box(Modifier.size(26.dp).clip(CircleShape).background(Nd.Text), contentAlignment = Alignment.Center) {
+                            T((n + 1).toString(), 13.sp, Nd.Ink, FontWeight.SemiBold) }
+                        else Box(Modifier.size(22.dp).border(1.5.dp, Nd.Dim, CircleShape))
+                    }) { if (n >= 0) picked.remove(id) else picked.add(id) }
+                }
+            }
+            LaunchedEffect(Unit) { fr.tryFocus() }
+        }
+    }
+}

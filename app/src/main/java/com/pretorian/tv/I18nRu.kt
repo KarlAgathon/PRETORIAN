@@ -3012,4 +3012,8 @@ Izaberi vrstu playliste. Podatke možeš upisati i s telefona.|Выберите 
 MAC adresa (00:1A:79:…)|MAC-адрес (00:1A:79:…)
 Na Početnoj: %s|На главной: %s
 TV i Postavke su uvijek na Početnoj|ТВ и Настройки всегда на главной
+Brzi izbor grupa|Быстрый выбор групп
+OK označi grupe redom kojim ih želiš na vrhu · ostale će biti sakrivene|OK отмечает группы в нужном порядке сверху · остальные будут скрыты
+Gotovo · %s izabrano|Готово · выбрано %s
+Izabrano grupa: %s · ostale su sakrivene|Выбрано групп: %s · остальные скрыты
 """.trimIndent()

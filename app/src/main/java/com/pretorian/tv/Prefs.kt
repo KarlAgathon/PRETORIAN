@@ -225,6 +225,20 @@ class Ovr(private val ctx: Context, private val pid: String) {
         setList("chOrder_$groupId", urls)
     }
 
+    /** NEW DAWN quick group pick: the groups chosen go on top in the order they were picked, every other group is hidden.
+     *  Returns what was there before, so "Poništi" can put it back exactly. */
+    fun quickPick(kind: String, picked: List<String>, all: List<String>): List<List<String>> {
+        val before = listOf(list("gOrder_$kind").toList(), list("gHidden_$kind").toList(), list("gAllow_$kind").toList())
+        val rest = all.filter { it !in picked }
+        setGroupOrder(kind, picked + rest)
+        setHidden(kind, rest, true)
+        setHidden(kind, picked, false)
+        return before
+    }
+    fun restorePick(kind: String, before: List<List<String>>) {
+        setList("gOrder_$kind", before[0]); setList("gHidden_$kind", before[1]); setList("gAllow_$kind", before[2])
+    }
+
     /** whole new order at once (after carrying a group or channel to its place) */
     fun setGroupOrder(kind: String, ids: List<String>) = setList("gOrder_$kind", ids)
     fun setChannelOrder(groupId: String, urls: List<String>) = setList("chOrder_$groupId", urls)

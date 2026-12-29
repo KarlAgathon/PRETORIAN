@@ -271,6 +271,7 @@ fun BulkEditor(nav: Nav) {
     var renameG by remember { mutableStateOf<Category?>(null) }
     var moveTo by remember { mutableStateOf<Channel?>(null) }
     var askAll by remember { mutableStateOf<String?>(null) }      // "g" or "c": hide all, asked first
+    var quick by remember { mutableStateOf(false) }               // NEW DAWN quick group pick
     var pinThen by remember { mutableStateOf<(() -> Unit)?>(null) }
     // carrying a row: its id (group id or channel url), the column, the order while it moves
     var moving by remember { mutableStateOf<String?>(null) }
@@ -334,7 +335,7 @@ fun BulkEditor(nav: Nav) {
     var level by remember { mutableIntStateOf(0) }
     androidx.activity.compose.BackHandler(enabled = level > 0) { level--; if (level < 2) cur = null }
     val rf = remember { FocusRequester() }
-    val anyDlg = menuG != null || menuC != null || moveDlg != null || renameC != null || renameG != null || askAll != null || moveTo != null || pinThen != null
+    val anyDlg = menuG != null || menuC != null || moveDlg != null || renameC != null || renameG != null || askAll != null || quick || moveTo != null || pinThen != null
     LaunchedEffect(anyDlg, level) { if (!anyDlg) { delay(80); rf.tryFocus() } }
     fun stIcon(hidden: Boolean, lk: Boolean, base: Int) = when { lk -> R.drawable.lc_lock; hidden -> R.drawable.lc_eye_off; else -> base }
     fun states(hidden: Boolean, lk: Boolean, byPar: Boolean) = listOfNotNull(
@@ -405,6 +406,7 @@ fun BulkEditor(nav: Nav) {
             OptionRow(if (hidden) "Prikaži" else "Sakrij", if (hidden) R.drawable.lc_eye else R.drawable.lc_eye_off) { ovr.setHidden(kind, listOf(g.id), !hidden); menuG = null; done(); refocus = g.id }
             OptionRow(if (lk) "Otključaj" else "Zaključaj PIN-om", if (lk) R.drawable.lc_lock_open else R.drawable.lc_lock) { menuG = null; locked { ovr.toggleLocked(kind, g.id); done(); refocus = g.id } }
             OptionRow("Preimenuj", R.drawable.lc_pencil) { menuG = null; renameG = g }
+            OptionRow("Brzi izbor grupa", R.drawable.lc_check) { menuG = null; quick = true }
             OptionRow("Sakrij sve", R.drawable.lc_eye_off) { menuG = null; askAll = "g" }
             OptionRow("Prikaži sve", R.drawable.lc_eye) { ovr.setHidden(kind, gIds, false); menuG = null; done(); refocus = g.id }
             if (g.id.startsWith("my_")) OptionRow("Obriši grupu", R.drawable.lc_trash_2, color = C.Danger) { ovr.deleteGroup(g.id); menuG = null; if (cur?.id == g.id) cur = null; done() }
@@ -423,6 +425,11 @@ fun BulkEditor(nav: Nav) {
             OptionRow("Sakrij sve", R.drawable.lc_eye_off) { menuC = null; askAll = "c" }
             OptionRow("Prikaži sve", R.drawable.lc_eye) { chans.forEach { if (ovr.isChHidden(it)) ovr.toggleChHidden(it) }; menuC = null; done(); refocus = c.url }
         }
+    }
+    if (quick) QuickGroupPick(groups.map { it.id to ovr.groupName(kind, it) }, onDismiss = { quick = false }) { picked ->
+        quick = false
+        val before = ovr.quickPick(kind, picked, gIds); done()
+        Nd.say(trf("Izabrano grupa: %s · ostale su sakrivene", picked.size)) { ovr.restorePick(kind, before); done() }
     }
     askAll?.let { col ->
         Popup(if (col == "g") "Sakriti sve grupe?" else "Sakriti sve kanale ove grupe?", { askAll = null }) {
