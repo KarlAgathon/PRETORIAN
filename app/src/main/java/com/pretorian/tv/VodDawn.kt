@@ -629,14 +629,14 @@ private fun StreamingTwoPane(p: Playlist, mem: HashMap<String, Int>, nav: Nav) {
     }
     Row(Modifier.fillMaxSize()) {
         // owner 30.11.: the arc from corner to corner of the TV, bigger service logos
-        Box(Modifier.fillMaxWidth(.30f).fillMaxHeight()) { androidx.compose.runtime.CompositionLocalProvider(LocalWindowArc provides true) {
+        Box(Modifier.fillMaxWidth(if (Nd.on) .25f else .30f).fillMaxHeight()) { androidx.compose.runtime.CompositionLocalProvider(LocalWindowArc provides true) {
             Rotor(SERVICES.map { s -> RotorItem(s.name, s.name, lead = { d -> ServiceLogo(s, d * 1.1f) }, check = if (s.name == committed) true else null) },
                 sel, onSelect = { sel = it.id; mem["st"] = SERVICES.indexOfFirst { s -> s.name == it.id } },
                 rowsWidth = .92f, focusRequester = rotorFr, scale = 1.08f,
                 onActivate = { a -> committed = a.id; mem["stc"] = SERVICES.indexOfFirst { s -> s.name == a.id }; ctl.idx = 0; ctl.page = 0 },
                 onRight = { if (sel == committed) enter() else false })
         } }
-        Column(Modifier.weight(1f).fillMaxHeight().padding(start = 24.dp, end = 12.dp, top = 4.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight().padding(start = if (Nd.on) 16.dp else 24.dp, end = if (Nd.on) 0.dp else 12.dp, top = 4.dp)) {
             if (svc == null) { T(tr("Izaberi servis i pritisni OK"), 18.sp, Rot.Soft); return@Column }
             val n = (items as? Load.Ok)?.value?.size
             T(svc.name + (n?.let { "  |  " + trf("Serije (%s)", it) } ?: ""), 28.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)  // i18n-ignore
@@ -645,7 +645,7 @@ private fun StreamingTwoPane(p: Playlist, mem: HashMap<String, Int>, nav: Nav) {
                 is Load.Loading -> T(tr("Učitavam…"), 15.sp, Rot.Soft)
                 is Load.Err -> T(tr("Nije se učitalo"), 15.sp, Rot.Soft)
                 is Load.Ok -> if (st.value.isEmpty()) T(tr(if (!Tmdb.enabled()) "Ova lista trenutno nije dostupna" else "U tvojoj playlisti nema serija ovog servisa"), 15.sp, Rot.Soft)
-                    else PosterPager(st.value, ctl, Modifier.fillMaxWidth().weight(1f),
+                    else PosterPager(st.value, ctl, Modifier.fillMaxWidth().weight(1f), cols = if (Nd.on) 3 else 4,
                         onLeftEdge = { inContent = false; scope.launch { delay(30); rotorFr.tryFocus() }; true }) { _, v -> v.open(nav) }
             }
         }
