@@ -1,3 +1,7 @@
+3.0.3.3 – clear channel logos
+
+- Channel logos fill their box in the channel lists (TV, player list, history), bigger and clearer.
+
 3.0.3.2 – NEW DAWN proportions
 
 - Same margin from every edge, one font size per screen, header text the size of the top bar.

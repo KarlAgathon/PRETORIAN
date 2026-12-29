@@ -817,7 +817,7 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                         val pid = ch.pid.ifBlank { g.pid ?: Store.active(ctx)?.id ?: "" }
                         val locked = ovrs.getOrPut(pid) { Ovr(ctx, pid) }.isChLocked(ch)
                         RotorItem(ch.url, "%02d   ".format(i + 1) + ch.name + if (ch.url in gone) " · " + tr("Uklonjeno · dugi OK vrati") else "",  // i18n-ignore
-                            lead = { d -> Box(Modifier.size(d), contentAlignment = Alignment.Center) { ChannelLogo(ch.logo, ch.name) } },
+                            lead = { d -> Box(if (Nd.on) Modifier.size(d * 1.4f, d * .9f) else Modifier.size(d), contentAlignment = Alignment.Center) { ChannelLogo(ch.logo, ch.name, fill = true) } },
                             value = listOfNotNull(qualityTag(ch.name), if (locked) "PIN" else null).joinToString(" ").ifBlank { null },  // i18n-ignore
                             badge = previewUrl == ch.url)
                       } + listOfNotNull(
@@ -1143,19 +1143,20 @@ fun EpgShiftPopup(ch: Channel, onDismiss: () -> Unit) {
 }
 
 @Composable
-fun ChannelLogo(url: String?, name: String) {
+fun ChannelLogo(url: String?, name: String, fill: Boolean = false) {
     val (w, h) = when (Look.rowSize) { 0 -> 50.dp to 30.dp; 2 -> 62.dp to 38.dp; else -> 56.dp to 34.dp }
     val src = rememberLogo(url, name, null)
     val clean = name.substringAfterLast('|').substringAfterLast(':').trim().ifBlank { name }
     val hue = (clean.hashCode() and 0x7fffffff) % 360
     val shown = src.url
-    Box(Modifier.width(w).height(h).clip(Rnd(8.dp))
+    // owner 29.12.: NEW DAWN — the logo fills its box (the box is the whole slot of the row), clear and big
+    Box((if (Nd.on && fill) Modifier.fillMaxSize() else Modifier.width(w).height(h)).clip(Rnd(8.dp))
         .background(if (shown != null) (if (C.IsLight) C.Text else Color(0xFF1C2230))
                     else Color.hsv(hue.toFloat(), 0.45f, if (C.IsLight) 0.85f else 0.38f)),
         contentAlignment = Alignment.Center) {
         if (shown != null) {
             AsyncImage(model = src.request, contentDescription = null, contentScale = ContentScale.Fit, onError = { src.failed(it.result.throwable) },
-                modifier = Modifier.fillMaxSize().padding(4.dp))
+                modifier = Modifier.fillMaxSize().padding(if (Nd.on && fill) 1.dp else 4.dp))
         } else {
             val words = clean.split(' ', '-', '.').filter { it.isNotBlank() && it.first().isLetterOrDigit() }
             val initials = (if (words.size >= 2) words.take(3).joinToString("") { it.first().toString() } else clean.filter { it.isLetterOrDigit() }.take(3)).uppercase()

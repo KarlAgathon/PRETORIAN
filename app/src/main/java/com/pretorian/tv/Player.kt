@@ -1368,7 +1368,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         LiveUi.HISTORY -> {
                             val hist = Recent.list().map { it.ch }.distinctBy { it.url }.take(20)
                             if (hist.isEmpty()) Rotor(info(tr("Još nema gledanih kanala.")), "x", {}, {}, focusRequester = panelFr, title = tr("Historija – zadnjih 10 kanala"))
-                            else Rotor(hist.mapIndexed { i, c -> RotorItem(c.url, "${i + 1}   " + c.name, lead = { d -> Box(Modifier.size(d * 1.25f, d)) { ChannelLogo(c.logo, c.name) } }) } +  // i18n-ignore
+                            else Rotor(hist.mapIndexed { i, c -> RotorItem(c.url, "${i + 1}   " + c.name, lead = { d -> Box(Modifier.size(d * 1.4f, d * .9f)) { ChannelLogo(c.logo, c.name, fill = true) } }) } +  // i18n-ignore
                                     RotorItem("clear", tr("Obriši historiju"), R.drawable.lc_trash_2),
                                 hist.firstOrNull { it.url == (ch?.url ?: item.url) }?.url ?: hist[0].url, onSelect = {}, rowsWidth = .36f,
                                 title = tr("Historija – zadnjih 10 kanala"), focusRequester = panelFr,
@@ -1946,7 +1946,7 @@ private fun SideLists(mode: String, sideGroup: GroupRef?, items: List<PlayItem>,
                         val cur = if (sideGroup == null) index else -1
                         val rows = remember(st.value, cur) { st.value.mapIndexed { i, c ->
                             RotorItem("$i|${c.url}", "%02d   ".format(i + 1) + c.name, value = qualityTag(c.name), badge = i == cur,  // i18n-ignore
-                                lead = { d -> Box(Modifier.size(d * 1.25f, d)) { ChannelLogo(c.logo, c.name) } })
+                                lead = { d -> Box(Modifier.size(d * 1.4f, d * .9f)) { ChannelLogo(c.logo, c.name, fill = true) } })
                         } }
                         Rotor(rows, rows[cur.coerceIn(0, rows.lastIndex)].id, onSelect = {}, rowsWidth = .90f, round = true,
                             title = sideGroup?.cat?.name ?: TvMemory.group?.cat?.name ?: tr("Kanali"), focusRequester = fr,
