@@ -181,7 +181,7 @@ fun OnyxMovieDetail(v: Vod, nav: Nav) {
             }
         }
         // owner 29.12.: in NEW DAWN the actions stand away from the TV's edge and in the middle from top to bottom
-        androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides Nd.on) { Rotor(actions, DetailMem.movie, onSelect = { DetailMem.movie = it.id }, focusRequester = playFr, rowsWidth = if (Nd.on) .38f else .27f, scale = if (Nd.on) 1.18f else 1f, modifier = NdDetailPad,
+        androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides Nd.on) { Rotor(actions, DetailMem.movie, onSelect = { DetailMem.movie = it.id }, focusRequester = playFr, rowsWidth = if (Nd.on) .38f else .27f, scale = 1f, modifier = NdDetailPad,
             title = listOfNotNull(tr("Filmovi"), vodCrumb(false) ?: VodMemory.catOf[v.id]).joinToString(" / "),
             onActivate = { a ->
                 when (a.id) {
@@ -192,7 +192,8 @@ fun OnyxMovieDetail(v: Vod, nav: Nav) {
                     else -> menu = a.id
                 }
             }) { _ ->
-            Column(Modifier.fillMaxWidth(0.66f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
+            // owner 29.12.: the description uses the whole right side (to half a cm from the edge), not a narrow column
+            Column(Modifier.fillMaxWidth(if (Nd.on) 1f else 0.66f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
                 T(title, 34.sp, Color.White, FontWeight.Bold, maxLines = 2)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     (i?.marks ?: emptyList()).filter { it == "4K" || it == "HDR" }.forEach {  // i18n-ignore
@@ -399,7 +400,7 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
         var inEps by remember { mutableStateOf(jump != null && jump.first == cur) }
         androidx.activity.compose.BackHandler(enabled = inEps) { inEps = false; scope2.launch { delay(60); playFr.tryFocus() } }
         if (!inEps) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides Nd.on) { Rotor(left, DetailMem.seriesLeft ?: "s:$cur", focusRequester = playFr, rowsWidth = if (Nd.on) .40f else .36f, scale = if (Nd.on) 1.18f else 1f, autoFocus = false, modifier = NdDetailPad,
+            androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides Nd.on) { Rotor(left, DetailMem.seriesLeft ?: "s:$cur", focusRequester = playFr, rowsWidth = if (Nd.on) .40f else .36f, scale = 1f, autoFocus = false, modifier = NdDetailPad,
                 title = listOfNotNull(tr("Serije"), title).joinToString(" / "),
                 onSelect = { a -> DetailMem.seriesLeft = a.id; a.id.removePrefix("s:").toIntOrNull()?.takeIf { a.id.startsWith("s:") }?.let { n -> if (all.any { it.season == n }) { season = n; SeriesJump.id = "" } } },
                 onActivate = { a ->
@@ -415,7 +416,7 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
                 onLong = { a -> a.id.removePrefix("s:").toIntOrNull()?.takeIf { a.id.startsWith("s:") }?.let { seasonMenu = it } },
                 onRight = { if ((DetailMem.seriesLeft ?: "").startsWith("s:")) { inEps = true; scope2.launch { delay(80); jumpFr.tryFocus() }; true } else false },
             ) { _ ->
-                Column(Modifier.fillMaxWidth(.85f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+                Column(Modifier.fillMaxWidth(if (Nd.on) 1f else .85f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
                     T(title, 32.sp, Color.White, FontWeight.Bold, maxLines = 2)
                     T(listOfNotNull((m?.year ?: fr?.year)?.take(4), if (seasons.size == 1) tr("1 sezona") else if (seasons.isNotEmpty()) trf("%s sezone", seasons.size) else null,
                         translated(m?.genres ?: fr?.genre)?.split(", ")?.take(3)?.joinToString(" · ")).joinToString("  •  "), 15.sp, Color(0xFFDDE1E6))  // i18n-ignore
@@ -434,7 +435,7 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
             if (epItems.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 T(when (eps) { is Load.Loading -> "Učitavam epizode…"; is Load.Err -> "Epizode se nisu učitale"; else -> "Nema epizoda" }, 15.sp, C.Soft)
             } else key(cur) {
-                androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides Nd.on) { Rotor(epItems, jumpId, focusRequester = jumpFr, rowsWidth = if (Nd.on) .44f else .40f, scale = if (Nd.on) 1.18f else 1f, autoFocus = true, modifier = NdDetailPad,
+                androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides Nd.on) { Rotor(epItems, jumpId, focusRequester = jumpFr, rowsWidth = if (Nd.on) .44f else .40f, scale = 1f, autoFocus = true, modifier = NdDetailPad,
                     title = listOfNotNull(title, trf("Sezona %s", cur)).joinToString(" / "),
                     onSelect = { a -> lastFocusNum = a.id.removePrefix("e:").toIntOrNull() ?: -1 },
                     onActivate = { a -> rows.firstOrNull { "e:${it.num}" == a.id }?.e?.let { playEp(it) } },
@@ -445,7 +446,7 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
                     onLeft = { inEps = false; scope2.launch { delay(60); playFr.tryFocus() }; true },
                 ) { a ->
                     val r = rows.firstOrNull { "e:${it.num}" == a.id }
-                    Column(Modifier.fillMaxWidth(.9f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+                    Column(Modifier.fillMaxWidth(if (Nd.on) 1f else .9f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
                         if (r != null) {
                             T(trf("Sezona %s", r.season) + " · " + trf("Epizoda %s", r.num), 14.sp, Silver.TextSoft)
                             T(r.e?.let { episodeTitle(it.title, it.num) } ?: r.t?.name ?: trf("Epizoda %s", r.num), 28.sp, Color.White, FontWeight.Bold, maxLines = 2)
@@ -729,4 +730,4 @@ internal val NdDetailPad: androidx.compose.ui.Modifier get() =
     // owner 29.12.: half a centimetre from the left edge, and a soft dark foil over the whole picture instead of a box behind the text
     if (Nd.on) androidx.compose.ui.Modifier
         .background(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to androidx.compose.ui.graphics.Color(0xCC000000), .5f to androidx.compose.ui.graphics.Color(0x99000000), 1f to androidx.compose.ui.graphics.Color(0x73000000)))
-        .padding(start = 26.dp, end = 40.dp, top = 40.dp, bottom = 40.dp) else androidx.compose.ui.Modifier
+        .padding(start = 22.dp, end = 22.dp, top = 30.dp, bottom = 30.dp) else androidx.compose.ui.Modifier   // the same margin on every side
