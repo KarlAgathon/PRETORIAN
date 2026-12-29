@@ -3091,4 +3091,5 @@ Brzina · zadnjih 6 sati|Скорость · последние 6 часов
 Još nema dovoljno podataka.|Пока недостаточно данных.
 Ukloni iz gledanja|Убрать из просмотра
 Uklonjeno iz gledanja|Убрано из просмотра
+Još titlova|Ещё субтитры
 """.trimIndent()

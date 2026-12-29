@@ -217,6 +217,18 @@ fun SubsMenu(search: String, season: Int?, episode: Int?, online: Boolean, provi
         add(RotorItem("size", tr("Veličina titla"), chevron = true))
         if (shift != null) add(RotorItem("shift", tr("Pomak titla (sync)"), chevron = true))
         else if (onShift != null) add(RotorItem("shift", tr("Pomak titla"), chevron = shiftOk))
+    }.let { l ->
+        // NEW DAWN (owner 29.12.): every row has its icon; "Više" is a row that loads more, not a heading
+        if (!Nd.on) l else l.map { r -> when {
+            r.id.startsWith("h:") -> r
+            r.id == "off" -> r.copy(icon = R.drawable.lc_x)
+            r.id.startsWith("p:") || r.id == "none" -> r.copy(icon = R.drawable.lc_captions)
+            r.id.startsWith("o:") || r.id == "wait" || r.id == "na" -> r.copy(icon = R.drawable.lc_globe)
+            r.id == "more" -> r.copy(icon = R.drawable.lc_plus, label = tr("Još titlova"))
+            r.id == "size" -> r.copy(icon = R.drawable.lc_type)
+            r.id == "shift" -> r.copy(icon = R.drawable.lc_clock)
+            else -> r
+        } }
     }
     val first = remember { androidx.compose.ui.focus.FocusRequester() }
     var page by remember { mutableStateOf("") }

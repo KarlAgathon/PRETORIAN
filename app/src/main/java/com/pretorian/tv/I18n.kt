@@ -3560,6 +3560,7 @@ Brzina · zadnjih 6 sati|Speed · last 6 hours|Geschwindigkeit · letzte 6 Stund
 Još nema dovoljno podataka.|Not enough data yet.|Noch nicht genug Daten.|Još nema dovoljno podataka.|Још нема довољно података.|Все още няма достатъчно данни.|Încă nu sunt destule date.|Henüz yeterli veri yok.|Non ci sono ancora abbastanza dati.|لا توجد بيانات كافية بعد.
 Ukloni iz gledanja|Remove from watching|Aus „Weiterschauen“ entfernen|Ukloni iz gledanja|Уклони из гледања|Премахни от гледани|Elimină din vizionare|İzlemeden kaldır|Rimuovi dalla visione|إزالة من المشاهدة
 Uklonjeno iz gledanja|Removed from watching|Aus „Weiterschauen“ entfernt|Uklonjeno iz gledanja|Уклоњено из гледања|Премахнато от гледани|Eliminat din vizionare|İzlemeden kaldırıldı|Rimosso dalla visione|تمت الإزالة من المشاهدة
+Još titlova|More subtitles|Weitere Untertitel|Još titlova|Још титлова|Още субтитри|Mai multe subtitrări|Daha fazla altyazı|Altri sottotitoli|مزيد من الترجمات
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {
