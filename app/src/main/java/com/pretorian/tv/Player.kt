@@ -1350,7 +1350,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                             val arch by load(ch?.url) { if (p != null && ch != null) cuArchive(p, ch) else emptyList() }
                             LiveCatchupRotor(ch, p, ch?.name ?: item.title, arch, { e -> playArchive(e) }, panelFr)
                         }
-                        LiveUi.PICTURE -> Rotor(PICTURE_MODES.map { (i, label) -> RotorItem("p:$i", tr(label), check = if (resize == i) true else null) },
+                        LiveUi.PICTURE -> Rotor(PICTURE_MODES.map { (i, label) -> RotorItem("p:$i", tr(label), if (Nd.on) R.drawable.lc_rectangle_horizontal else null, check = if (resize == i) true else null) },
                             "p:$resize", onSelect = {}, rowsWidth = .36f, title = tr("Slika"), focusRequester = panelFr,
                             onActivate = { a -> val i = a.id.removePrefix("p:").toInt(); resize = i; ch?.let { Prefs.put("fmt_v2_" + it.url.hashCode(), i.toLong()) }; PreviewFmt.rev++ })
                         LiveUi.HISTORY -> {
@@ -1465,7 +1465,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                                 tr("Bafer") to trf("%s s", (player.totalBufferedDuration / 1000).coerceAtLeast(0)),
                                 tr("Stanje") to tr(if (buffering) "Učitava se" else if (player.isPlaying) "Reprodukcija" else "Pauzirano"),
                             )
-                            Rotor(rows.mapIndexed { i, (k, v2) -> RotorItem("i:$i", k, value = v2) }, "i:0", onSelect = {}, onActivate = {}, rowsWidth = .46f,
+                            Rotor(rows.mapIndexed { i, (k, v2) -> RotorItem("i:$i", k, if (Nd.on) R.drawable.lc_info else null, value = v2) }, "i:0", onSelect = {}, onActivate = {}, rowsWidth = .46f,
                                 title = tr("Informacije o streamu"), focusRequester = panelFr)
                         }
                         else -> {}
