@@ -69,12 +69,12 @@ fun NdLiveInfo(item: PlayItem, quality: String?, epg: List<EpgItem>?, shiftFrom:
     val next = epg?.firstOrNull { it.start > now }
     val hm = remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()) }
     // owner 29.12.: the bar sits at the very bottom on a dark band, so the white letters stay readable on bright pictures
-    Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0xB3000000), Color(0xE6000000))))
+    Row(Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color(0x8C000000), Color(0xA6000000))))   // owner 29.12.: lighter, and it runs on under the buttons
         .padding(start = 58.dp, end = 58.dp, top = 40.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
         item.channel?.let { ChannelLogo(it, 64.dp) }
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                T(item.title, 24.sp, Nd.Text, FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                T(item.title, 22.sp, Nd.Text, FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
                 if (shiftFrom > 0L) T(trf("%s min iza uživo", ((now - shiftFrom) / 60_000).coerceAtLeast(1)), 14.sp, Nd.Yellow)
                 else Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Nd.Red)); Spacer(Modifier.width(6.dp))
@@ -84,14 +84,14 @@ fun NdLiveInfo(item: PlayItem, quality: String?, epg: List<EpgItem>?, shiftFrom:
             }
             if (cur != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 4.dp)) {
-                    T(hm.format(java.util.Date(cur.start)) + " – " + hm.format(java.util.Date(cur.end)), 15.sp, Nd.Soft)  // i18n-ignore
+                    T(hm.format(java.util.Date(cur.start)) + " – " + hm.format(java.util.Date(cur.end)), 17.sp, Nd.Soft)  // i18n-ignore
                     T(cur.title, 17.sp, Nd.Text, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
                 }
                 Box(Modifier.padding(top = 6.dp).width(420.dp).height(3.dp).clip(Rnd(2.dp)).background(Color(0x33FFFFFF))) {
                     Box(Modifier.fillMaxHeight().fillMaxWidth(cur.progress(now)).background(Nd.Red))
                 }
             } else T("Nema EPG-a za ovaj kanal", 15.sp, Nd.Dim)
-            next?.let { T(trf("Zatim %s", hm.format(java.util.Date(it.start)) + "  " + it.title), 14.sp, Nd.Dim, maxLines = 1, modifier = Modifier.padding(top = 6.dp)) }  // i18n-ignore
+            next?.let { T(trf("Zatim %s", hm.format(java.util.Date(it.start)) + "  " + it.title), 17.sp, Nd.Soft, maxLines = 1, modifier = Modifier.padding(top = 6.dp)) }  // i18n-ignore
         }
     }
 }

@@ -167,7 +167,7 @@ fun LiveActionBar(fav: Boolean, catchupOk: Boolean, frs: Map<String, FocusReques
         else if (id == LiveUi.CATCHUP) RotorItem(id, tr(label), icon, badge = catchupOk)
         else RotorItem(id, tr(label), icon)
     }
-    Box(Modifier.reveal().fillMaxWidth().background((if (Nd.on) /* owner 29.12.: see-through buttons on a soft dark fade, not a solid black band */ androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, .45f to Color(0x66000000), 1f to Color(0xA6000000))
+    Box(Modifier.reveal().fillMaxWidth().background((if (Nd.on) /* owner 29.12.: see-through buttons on a soft dark fade, not a solid black band */ androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color(0xA6000000), 1f to Color(0xB3000000))  /* the same soft band as the channel info above, so the buttons read on any picture */
         else androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 1f to Rot.Bg2.copy(alpha = .92f))))) {
         RotorBar(items, LiveBarMem.sel?.takeIf { k -> items.any { it.id == k } } ?: "pause", onSelect = { LiveBarMem.sel = it.id }, onActivate = { onAction(it.id) },
             focusRequester = frs.values.firstOrNull())

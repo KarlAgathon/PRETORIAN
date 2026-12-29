@@ -753,7 +753,7 @@ fun RotorBar(
         .focusable()) {
         if (Nd.on) {
             // NEW DAWN: one straight row of buttons (icon + name), the chosen one in glass; no arc
-            Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(22.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 items.forEachIndexed { i, it ->
                     val on = i == index
