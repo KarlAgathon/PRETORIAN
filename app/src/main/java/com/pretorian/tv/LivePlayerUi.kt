@@ -156,7 +156,7 @@ fun LiveInfoOverlay(item: PlayItem, number: Int, quality: String?, epg: List<Epg
 
 /** STATE C: the six small actions, grouped and centred (not stretched across the screen). */
 @Composable
-fun LiveActionBar(fav: Boolean, catchupOk: Boolean, frs: Map<String, FocusRequester>, playing: Boolean = true, behind: Boolean = false, onAction: (String) -> Unit) {
+fun LiveActionBar(fav: Boolean, catchupOk: Boolean, frs: Map<String, FocusRequester>, playing: Boolean = true, behind: Boolean = false, band: Boolean = true, onAction: (String) -> Unit) {
     // ROTARY 2027 (owner 29.11., reference CH_OPT): the live actions are the horizontal rotor at the bottom, Pause in the middle first
     // NEW DAWN: Od početka only with archive (unsupported buttons are hidden), "Uživo" while behind live
     val lead = if (!Nd.on) emptyList() else listOfNotNull(
@@ -169,7 +169,7 @@ fun LiveActionBar(fav: Boolean, catchupOk: Boolean, frs: Map<String, FocusReques
         else if (id == LiveUi.CATCHUP) RotorItem(id, tr(label), icon, badge = catchupOk)
         else RotorItem(id, tr(label), icon)
     }
-    Box(Modifier.reveal().fillMaxWidth().background((if (Nd.on) /* owner 29.12.: see-through buttons on a soft dark fade, not a solid black band */ androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color(0xA6000000), 1f to Color(0xB3000000))  /* the same soft band as the channel info above, so the buttons read on any picture */
+    Box(Modifier.reveal().fillMaxWidth().background((if (Nd.on) /* owner 29.12.: see-through buttons on a soft dark fade, not a solid black band */ androidx.compose.ui.graphics.Brush.verticalGradient(if (band) listOf(Color(0xA6000000), Color(0xB3000000)) else listOf(Color.Transparent, Color.Transparent))  /* the same soft band as the channel info above, so the buttons read on any picture */
         else androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 1f to Rot.Bg2.copy(alpha = .92f))))) {
         RotorBar(items, LiveBarMem.sel?.takeIf { k -> items.any { it.id == k } } ?: "pause", onSelect = { LiveBarMem.sel = it.id }, onActivate = { onAction(it.id) },
             focusRequester = frs.values.firstOrNull())

@@ -1510,7 +1510,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 if (lv != LiveUi.OPTIONS && !epgDirect) Spacer(Modifier.height(if (Nd.on) 4.dp else 14.dp))
                 @Suppress("UNUSED_VARIABLE") val favRev = Favs.rev
                 if (Nd.on && lv == LiveUi.OPTIONS) NdLiveInfo(item, if (videoH > 0) qualityLabel(videoH) else null, liveEpg, shiftFrom)
-                if (!(lv == LiveUi.EPG && epgDirect)) LiveActionBar(fav = ch != null && Favs.inAny(ctx, ch), catchupOk = catchupOk, frs = liveFrs, playing = playing, behind = shiftFrom > 0L) { id ->
+                if (!(lv == LiveUi.EPG && epgDirect)) LiveActionBar(fav = ch != null && Favs.inAny(ctx, ch), catchupOk = catchupOk, frs = liveFrs, playing = playing, behind = shiftFrom > 0L,
+                    band = !(Nd.on && lv in LIVE_ROTOR_PAGES)) { id ->   // owner 29.12.: with a panel open the one foil is enough
                     lastAct = id
                     when (id) {
                         "pause" -> if (player.isPlaying) player.pause() else player.play()

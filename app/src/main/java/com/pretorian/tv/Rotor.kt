@@ -411,6 +411,12 @@ private fun NdRotorList(
                 index > last -> list.animateScrollToItem((index - (vis.size - 2)).coerceAtLeast(0))
                 index <= first && first > 0 -> list.animateScrollBy(-rowPx, androidx.compose.animation.core.tween(180))
                 index >= last - 1 && last < items.lastIndex -> list.animateScrollBy(rowPx, androidx.compose.animation.core.tween(180))
+                else -> {
+                    // owner 29.12.: the focused row (also the very last one) is always shown whole, never cut by the edge
+                    val it = vis.firstOrNull { v -> v.index == index }
+                    val over = if (it == null) 0 else it.offset + it.size - list.layoutInfo.viewportEndOffset
+                    if (over > 0) list.animateScrollBy(over.toFloat() + 4f, androidx.compose.animation.core.tween(180))
+                }
             }
         } else if (index <= first || index >= last) list.animateScrollToItem((index - 3).coerceAtLeast(0))
     }
