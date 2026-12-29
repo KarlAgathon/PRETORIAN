@@ -1,5 +1,6 @@
 package com.pretorian.tv
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.heightIn
@@ -355,7 +356,8 @@ fun NdActionMenu(title: String, actions: List<NdAction>, focus: Int = -1, onDism
         LaunchedEffect(Unit) { fr.tryFocus() }
         val first = if (focus in actions.indices && actions[focus].enabled) focus else actions.indexOfFirst { it.enabled }.coerceAtLeast(0)
         Box(Modifier.fillMaxSize().background(Color(0x99000000)), contentAlignment = Alignment.Center) {
-            Column(Modifier.width(460.dp).ndPanel(18.dp).padding(14.dp)) {
+            // owner 29.12.: wide enough that every option reads whole (about 60 % of the screen), not a narrow column
+            Column(Modifier.fillMaxWidth(.62f).widthIn(min = 460.dp, max = 820.dp).ndPanel(18.dp).padding(horizontal = 18.dp, vertical = 14.dp)) {
                 NdCutText(title, 20f, Nd.Text, FontWeight.SemiBold, Modifier.padding(start = 12.dp, top = 4.dp, bottom = 10.dp))
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Nd.Line))
                 Spacer(Modifier.height(8.dp))

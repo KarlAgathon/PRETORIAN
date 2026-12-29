@@ -332,7 +332,7 @@ fun Popup(title: String, onDismiss: () -> Unit, width: Dp = 560.dp, content: @Co
             // NEW DAWN (owner 29.12.): a hold-OK menu is a small glass card over the dimmed screen (the list stays visible
             // behind it), title on top, every choice with its icon — not a separate full-screen page
             if (Nd.on) NdSheetFrame {
-                Column(Modifier.align(Alignment.Center).widthIn(max = 620.dp).fillMaxWidth(.5f).heightIn(max = 520.dp).ndPanel(18.dp).padding(14.dp)) {
+                Column(Modifier.align(Alignment.Center).widthIn(min = 460.dp, max = 860.dp).fillMaxWidth(.66f).heightIn(max = 560.dp).ndPanel(18.dp).padding(14.dp)) {
                     NdCutText(title, 20f, Nd.Text, FontWeight.SemiBold, Modifier.padding(start = 12.dp, top = 4.dp, bottom = 10.dp))
                     Box(Modifier.fillMaxWidth().height(1.dp).background(Nd.Line))
                     Spacer(Modifier.height(6.dp))
