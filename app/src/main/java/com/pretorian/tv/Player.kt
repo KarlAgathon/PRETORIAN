@@ -1316,7 +1316,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                     // owner 29.12.: a dark "foil" over the whole picture (a little darker on the left), no boxes — the channel still shows through
                     .background(if (Nd.on) androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color(0xD9000000), .45f to Color(0xA6000000), 1f to Color(0x8C000000))
                         else androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Rot.Bg1.copy(alpha = .90f), .38f to Rot.Bg1.copy(alpha = .72f), .62f to Color.Transparent))
-                    .then(if (Nd.on) Modifier.padding(start = 22.dp, end = 32.dp, top = 22.dp, bottom = 84.dp)  /* the list ends above the bar, never under it */ else Modifier)
+                    .then(if (Nd.on) Modifier.padding(start = 10.dp, end = 24.dp, top = 22.dp, bottom = 80.dp)  /* the list ends above the bar, never under it */ else Modifier)
                     .trapFocus()) {
                     val nowT = System.currentTimeMillis()
                     val hm = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
@@ -1339,12 +1339,12 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                                         // NOW only for the programme that really runs now — never for the focused one
                                         if (e.start <= nowT && e.end > nowT) T(tr("Sada").uppercase(), 13.sp, Color.White, FontWeight.Bold)
                                         // owner 29.12.: the name in one line, the time below it, then the description
-                                        if (Nd.on) NdCutText(e.title, 26f, Color.White, FontWeight.SemiBold) else T(e.title, 26.sp, Color.White, FontWeight.SemiBold, maxLines = 2)
+                                        if (Nd.on) NdCutText(e.title, 24f, Color.White, FontWeight.SemiBold) else T(e.title, 26.sp, Color.White, FontWeight.SemiBold, maxLines = 2)
                                         T(hm.format(Date(e.start)) + " – " + hm.format(Date(e.end)) + "  ·  " + dm.format(Date(e.start)), 15.sp, Rot.Soft, maxLines = 1)  // i18n-ignore
                                         if (e.end > nowT && e.start <= nowT) Box(Modifier.fillMaxWidth(.8f).height(3.dp).clip(Rnd(2.dp)).background(Color(0x33FFFFFF))) {
                                             Box(Modifier.fillMaxWidth(((nowT - e.start).toFloat() / (e.end - e.start).coerceAtLeast(1)).coerceIn(0f, 1f)).fillMaxHeight().background(Nd.Red)) }
                                         else Box(Modifier.fillMaxWidth(.8f).height(1.dp).background(Color(0x33FFFFFF)))
-                                        T(e.desc?.ifBlank { null } ?: tr("Opis nije dostupan."), 16.sp, Color(0xFFDDE1E6), maxLines = 8)
+                                        T(e.desc?.ifBlank { null } ?: tr("Opis nije dostupan."), 15.sp, Color(0xFFDDE1E6), maxLines = 8)
                                         if (canStart(e)) T(tr("OK · Gledaj od početka"), 13.sp, Rot.Soft)
                                     }
                                 }
@@ -1501,7 +1501,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 }
             }
             if (lv == LiveUi.INFO) LiveInfoOverlay(item, index + 1, if (videoH > 0) qualityLabel(videoH) else null, liveEpg)
-            else Column(Modifier.fillMaxSize().padding(bottom = if (Nd.on && lv == LiveUi.OPTIONS) 0.dp else 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+            else Column(Modifier.fillMaxSize().padding(bottom = if (Nd.on) 0.dp else 28.dp)   /* owner 29.12.: the bar sits on the very bottom, no light strip below */, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
                 key(lv) {
                     when (lv) {
                         else -> {}
