@@ -1338,10 +1338,13 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                                     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
                                         // NOW only for the programme that really runs now — never for the focused one
                                         if (e.start <= nowT && e.end > nowT) T(tr("Sada").uppercase(), 13.sp, Color.White, FontWeight.Bold)
-                                        T(e.title, 26.sp, Color.White, FontWeight.SemiBold, maxLines = 2)
-                                        T(hm.format(Date(e.start)) + " – " + hm.format(Date(e.end)) + "  ·  " + dm.format(Date(e.start)), 15.sp, Rot.Soft)  // i18n-ignore
-                                        Box(Modifier.fillMaxWidth(.8f).height(1.dp).background(Color(0x33FFFFFF)))
-                                        T(e.desc?.ifBlank { null } ?: tr("Opis nije dostupan."), 15.sp, Color(0xFFDDE1E6), maxLines = 8)
+                                        // owner 29.12.: the name in one line, the time below it, then the description
+                                        if (Nd.on) NdCutText(e.title, 26f, Color.White, FontWeight.SemiBold) else T(e.title, 26.sp, Color.White, FontWeight.SemiBold, maxLines = 2)
+                                        T(hm.format(Date(e.start)) + " – " + hm.format(Date(e.end)) + "  ·  " + dm.format(Date(e.start)), 15.sp, Rot.Soft, maxLines = 1)  // i18n-ignore
+                                        if (e.end > nowT && e.start <= nowT) Box(Modifier.fillMaxWidth(.8f).height(3.dp).clip(Rnd(2.dp)).background(Color(0x33FFFFFF))) {
+                                            Box(Modifier.fillMaxWidth(((nowT - e.start).toFloat() / (e.end - e.start).coerceAtLeast(1)).coerceIn(0f, 1f)).fillMaxHeight().background(Nd.Red)) }
+                                        else Box(Modifier.fillMaxWidth(.8f).height(1.dp).background(Color(0x33FFFFFF)))
+                                        T(e.desc?.ifBlank { null } ?: tr("Opis nije dostupan."), 16.sp, Color(0xFFDDE1E6), maxLines = 8)
                                         if (canStart(e)) T(tr("OK · Gledaj od početka"), 13.sp, Rot.Soft)
                                     }
                                 }
