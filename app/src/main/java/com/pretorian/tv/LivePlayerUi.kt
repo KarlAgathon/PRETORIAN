@@ -390,6 +390,24 @@ object SameEvent {
 fun SameEventPanel(list: List<Channel>, playingUrl: String, fr: FocusRequester? = null, onPick: (Channel) -> Unit) {
     // ROTOR 09 + owner 30.11.: the mirrored rotor on the right, sitting higher on the screen (above the control bar);
     // UP from the control bar enters it, OK switches to the channel, Back returns to the bar
+    if (Nd.on) {
+        // owner 29.12.: NEW DAWN — top right, no box: logo (filling its box) and the full channel name, one under the other;
+        // UP from the bar reaches it, OK switches
+        Box(Modifier.reveal().fillMaxSize()
+            .background(androidx.compose.ui.graphics.Brush.horizontalGradient(.55f to Color.Transparent, 1f to Color(0x8C000000)))) {
+            T(tr("Isti događaj").uppercase(), 13.sp, Color(0xFFDDE1E6), FontWeight.SemiBold, modifier = Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 28.dp))
+            Box(Modifier.fillMaxWidth().fillMaxHeight(.62f).align(Alignment.TopCenter).padding(top = 44.dp, end = 12.dp)) {
+                androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides true) {
+                Rotor(list.map { c ->
+                        RotorItem(c.url, c.name, lead = { d -> Box(Modifier.size(d * 1.4f, d * .9f)) { ChannelLogo(c.logo, c.name, fill = true) } },
+                            badge = c.url == playingUrl)
+                    }, playingUrl, onSelect = {}, rowsWidth = .36f, autoFocus = false, mirror = true, focusRequester = fr,
+                    onActivate = { a -> if (a.id != playingUrl) list.firstOrNull { it.url == a.id }?.let(onPick) })
+                }
+            }
+        }
+        return
+    }
     Box(Modifier.reveal().fillMaxSize()
         .background(androidx.compose.ui.graphics.Brush.horizontalGradient(.45f to Color.Transparent, 1f to Rot.Bg1.copy(alpha = .85f)))) {
         T(tr("Isti događaj").uppercase(), 13.sp, Color(0xFFDDE1E6), FontWeight.SemiBold, modifier = Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 40.dp))
