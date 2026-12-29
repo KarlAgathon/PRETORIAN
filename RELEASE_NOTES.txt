@@ -1,3 +1,9 @@
+3.0.3.0 – NEW DAWN additions
+
+- Playlists and EPG › Channels without EPG: suggestions with % match, accept all over 90 % (Undo available).
+- Usage statistics: speed graph of the last 6 hours with VPN drops marked.
+- Live player › More › Follow match: the match on this channel is followed (goal card bottom right).
+
 3.0.2.9 – NEW DAWN
 
 - New look NEW DAWN is the default: glass lists, photos, one design everywhere. NAVY SKY stays in Settings › Appearance › Design.

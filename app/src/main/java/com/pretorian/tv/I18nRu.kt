@@ -3087,4 +3087,6 @@ Prihvati sve preko 90 %% (%s)|Принять все выше 90 %% (%s)
 Povezano kanala: %s|Связано каналов: %s
 nema prijedloga|нет предложения
 prijedlozi s % sličnosti · prihvati sve preko 90 %|предложения с % сходства · принять все выше 90 %
+Brzina · zadnjih 6 sati|Скорость · последние 6 часов
+Još nema dovoljno podataka.|Пока недостаточно данных.
 """.trimIndent()

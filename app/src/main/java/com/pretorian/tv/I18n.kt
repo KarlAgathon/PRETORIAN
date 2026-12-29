@@ -3556,6 +3556,8 @@ Prihvati sve preko 90 %% (%s)|Accept all over 90 %% (%s)|Alle über 90 %% übern
 Povezano kanala: %s|Channels linked: %s|Sender verknüpft: %s|Povezano kanala: %s|Повезано канала: %s|Свързани канали: %s|Canale legate: %s|Bağlanan kanal: %s|Canali collegati: %s|القنوات المرتبطة: %s
 nema prijedloga|no suggestion|kein Vorschlag|nema prijedloga|нема приједлога|няма предложение|nicio propunere|öneri yok|nessun suggerimento|لا اقتراح
 prijedlozi s % sličnosti · prihvati sve preko 90 %|suggestions with % match · accept all over 90 %|Vorschläge mit % Übereinstimmung · alle über 90 % übernehmen|prijedlozi s % sličnosti · prihvati sve iznad 90 %|приједлози с % сличности · прихвати све преко 90 %|предложения с % съвпадение · приеми всички над 90 %|propuneri cu % potrivire · acceptă toate peste 90 %|% benzerlikle öneriler · %90 üzerini kabul et|suggerimenti con % di somiglianza · accetta tutti sopra il 90 %|اقتراحات بنسبة تطابق · اقبل كل ما فوق 90 %
+Brzina · zadnjih 6 sati|Speed · last 6 hours|Geschwindigkeit · letzte 6 Stunden|Brzina · zadnjih 6 sati|Брзина · задњих 6 сати|Скорост · последните 6 часа|Viteză · ultimele 6 ore|Hız · son 6 saat|Velocità · ultime 6 ore|السرعة · آخر 6 ساعات
+Još nema dovoljno podataka.|Not enough data yet.|Noch nicht genug Daten.|Još nema dovoljno podataka.|Још нема довољно података.|Все още няма достатъчно данни.|Încă nu sunt destule date.|Henüz yeterli veri yok.|Non ci sono ancora abbastanza dati.|لا توجد بيانات كافية بعد.
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {

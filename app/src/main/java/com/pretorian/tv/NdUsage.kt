@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,7 +61,24 @@ object Traffic {
             r.keys().asSequence().filter { it.length == 8 && it < cut }.toList().forEach { r.remove(it) }
             Prefs.put("traffic", r.toString())
         }
+        // speed graph: one point per minute, the last 6 hours (average Mbit/s × 10); a VPN drop marks its minute
+        if (lastRx >= 0 && rx >= lastRx) { minBytes += rx - lastRx; minMs += now - lastAt }
+        if (lastVpn == true && !vpn) minMark = true
+        if (minMs >= 60_000) {
+            val v = (minBytes * 8 * 10 / 1000 / minMs).coerceIn(0, 100_000)   // tenths of Mbit/s
+            val l = (Prefs.str("spd").split(',').mapNotNull { it.toLongOrNull() } + v).takeLast(360)
+            val m = (Prefs.str("spdmark").split(',').mapNotNull { it.toLongOrNull() } + (if (minMark) 1L else 0L)).takeLast(360)
+            Prefs.put("spd", l.joinToString(",")); Prefs.put("spdmark", m.joinToString(","))
+            minBytes = 0; minMs = 0; minMark = false
+        }
         lastRx = rx; lastTx = tx; lastAt = now; lastVpn = vpn
+    }
+    private var minBytes = 0L; private var minMs = 0L; private var minMark = false
+    /** the last 6 hours, one value per minute: (Mbit/s, VPN dropped in that minute) */
+    fun speeds(): List<Pair<Float, Boolean>> {
+        val l = Prefs.str("spd").split(',').mapNotNull { it.toLongOrNull() }
+        val m = Prefs.str("spdmark").split(',').mapNotNull { it.toLongOrNull() }
+        return l.mapIndexed { i, v -> v / 10f to (m.getOrNull(i) == 1L) }
     }
 
     fun vpnOn(ctx: Context): Boolean = try {
@@ -94,7 +113,7 @@ object Traffic {
             days.maxOfOrNull { it.optLong("max") } ?: 0L)
     }
     fun drops(): List<Long> = root().optJSONArray("drops")?.let { a -> (0 until a.length()).map { a.optLong(it) } }?.reversed() ?: emptyList()
-    fun reset() = Prefs.put("traffic", "{}")
+    fun reset() { Prefs.put("traffic", "{}"); Prefs.put("spd", ""); Prefs.put("spdmark", "") }
 }
 
 private fun mbit(bps: Long) = if (bps <= 0) "—" else String.format(java.util.Locale.US, "%.1f Mbit/s", bps / 1_000_000.0)  // i18n-ignore
@@ -147,9 +166,32 @@ fun NdUsagePage() {
             val df = remember { java.text.SimpleDateFormat("dd.MM. HH:mm", java.util.Locale.getDefault()) }  // i18n-ignore
             SetRow("VPN pao", if (drops.isEmpty()) tr("nije zabilježeno") else drops.take(5).joinToString(" · ") { df.format(java.util.Date(it)) }, drops.size.toString(), arrow = "") {}
             SetSection("Kvalitet")
+            NdSpeedGraph(Traffic.speeds())
             SetRow("Zastoji slike", null, fmtDur(u_stall), arrow = "") {}
             SetRow("Sam popravio", tr("koliko puta se kanal sam ponovo spojio"), u_rec.toString(), arrow = "") {}
             SetRow("Obriši statistiku prometa", null, "↺", arrow = "") { Traffic.reset(); rev++ }
         }
+    }
+}
+
+/** the speed of the last 6 hours as a thin line; red ticks where the VPN dropped (data only from this box) */
+@Composable
+fun NdSpeedGraph(points: List<Pair<Float, Boolean>>) {
+    Column(Modifier.padding(start = 14.dp, top = 6.dp, bottom = 10.dp)) {
+        T(tr("Brzina · zadnjih 6 sati"), 14.sp, Nd.Dim)
+        if (points.size < 2) { T(tr("Još nema dovoljno podataka."), 14.sp, Nd.Faint); return@Column }
+        val max = (points.maxOf { it.first }).coerceAtLeast(1f)
+        androidx.compose.foundation.Canvas(Modifier.width(560.dp).height(110.dp).padding(top = 6.dp)) {
+            val w = size.width; val h = size.height; val n = points.size
+            val path = androidx.compose.ui.graphics.Path()
+            points.forEachIndexed { i, (v, mark) ->
+                val x = w * i / (n - 1); val y = h - h * (v / max)
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                if (mark) drawLine(Nd.Red, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, h), 2.dp.toPx())
+            }
+            drawLine(Nd.Line, androidx.compose.ui.geometry.Offset(0f, h), androidx.compose.ui.geometry.Offset(w, h), 1.dp.toPx())
+            drawPath(path, Nd.Text, style = androidx.compose.ui.graphics.drawscope.Stroke(1.6.dp.toPx()))
+        }
+        T(String.format(java.util.Locale.US, "max %.1f Mbit/s", max), 12.sp, Nd.Faint)  // i18n-ignore
     }
 }
