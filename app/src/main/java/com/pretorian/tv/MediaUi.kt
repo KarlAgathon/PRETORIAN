@@ -1,5 +1,6 @@
 package com.pretorian.tv
 
+import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -222,31 +223,37 @@ fun PictureModeSide(mode: Int) {
     // owner 29.12.: the drawing at the right edge, the sentence right under it in the same width
     androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize(), horizontalAlignment = androidx.compose.ui.Alignment.End,
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
-    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth(.82f)) {
+    // owner 29.12.: smaller, inside the height of the list on the left; text never cut
+    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth(.66f)) {
         androidx.compose.foundation.layout.BoxWithConstraints(androidx.compose.ui.Modifier.fillMaxWidth().aspectRatio(16f / 9f)
             .clip(Rnd(10.dp)).background(androidx.compose.ui.graphics.Color.Black).border(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = .5f), Rnd(10.dp)),
             contentAlignment = androidx.compose.ui.Alignment.Center) {
             // the "film": a 2.35:1 picture for fit/fill/stretch, 4:3 for 4:3
-            val pic = androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFF6E8FB8), androidx.compose.ui.graphics.Color(0xFFCFA36A)))
+            // a dark picture with a white outline and an arrow sign for what the mode does (not a bright block)
+            val pic = androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFF2A3140), androidx.compose.ui.graphics.Color(0xFF3B4456)))
             val m = when (mode) {
                 6, 0 -> androidx.compose.ui.Modifier.fillMaxWidth().aspectRatio(2.35f)
                 5 -> androidx.compose.ui.Modifier.fillMaxSize()
                 4 -> androidx.compose.ui.Modifier.fillMaxSize()
                 else -> androidx.compose.ui.Modifier.fillMaxHeight().aspectRatio(4f / 3f)
             }
-            androidx.compose.foundation.layout.Box(m.background(pic))
+            androidx.compose.foundation.layout.Box(m.background(pic).border(1.5.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = .8f)), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                androidx.compose.foundation.layout.Box(if (mode == 4) androidx.compose.ui.Modifier.rotate(90f) else androidx.compose.ui.Modifier) {
+                    Ico(when (mode) { 5 -> R.drawable.lc_maximize; 4 -> R.drawable.lc_move_vertical; 1 -> R.drawable.lc_square; 6 -> R.drawable.lc_rectangle_horizontal; else -> R.drawable.lc_monitor },
+                        32.dp, androidx.compose.ui.graphics.Color.White) }
+            }
             if (mode == 5) T(tr("rubovi se odsijeku"), 13.sp, androidx.compose.ui.graphics.Color.White, modifier = androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(6.dp))
         }
-        androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(16.dp))
+        androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(10.dp))
         T(tr(when (mode) {
             0 -> "Kako šalje kanal."
             6 -> "Cijela slika se vidi, gore i dolje mogu biti crne trake."
             5 -> "Bez crnih traka, rubovi slike se malo odsijeku."
             4 -> "Slika se razvuče preko cijelog ekrana, ljudi mogu izgledati širi."
             else -> "Stari format 4:3, sa crnim trakama lijevo i desno."
-        }), 18.sp, androidx.compose.ui.graphics.Color.White, maxLines = 3)
+        }), 16.sp, androidx.compose.ui.graphics.Color.White, maxLines = 3)
         androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(6.dp))
-        T(tr("Slika se već mijenja dok biraš · OK zadrži · Nazad vrati"), 14.sp, androidx.compose.ui.graphics.Color.White.copy(alpha = .7f), maxLines = 2)
+        T(tr("Slika se već mijenja dok biraš · OK zadrži · Nazad vrati"), 13.sp, androidx.compose.ui.graphics.Color.White.copy(alpha = .7f), maxLines = 2)
     }
     }
 }

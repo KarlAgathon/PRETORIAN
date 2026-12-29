@@ -518,7 +518,7 @@ private fun NdRotorList(
             }
             SideMore(sideScroll, inSide)
         }
-        title?.let { T(it.uppercase(), 13.sp, Nd.Dim, modifier = Modifier.align(Alignment.TopEnd)) }
+        if (!leaveDown) title?.let { T(it.uppercase(), 13.sp, Nd.Dim, modifier = Modifier.align(Alignment.TopEnd)) }   // owner 29.12.: no faint title over the picture in the player
         hint?.let { T(it, 13.sp, Nd.Dim, modifier = Modifier.align(Alignment.BottomStart), maxLines = 1) }
     }
 }
