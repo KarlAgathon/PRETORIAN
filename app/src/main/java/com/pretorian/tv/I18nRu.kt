@@ -3076,4 +3076,7 @@ Kanal koji stane sam se ponovo spoji ili prebaci na isti kanal iz drugog izvora.
 Vraćanje s telefona preko QR koda; PIN nikad ne ide u backup.|Восстановление с телефона по QR-коду; PIN никогда не попадает в резервную копию.
 Noćna brava i zaključavanje grupa i kanala preko pretrage.|Ночная блокировка и блокировка групп и каналов через поиск.
 Sistem › Statistika korištenja: gledanje, promet i VPN.|Система › Статистика использования: просмотр, трафик и VPN.
+Na ovom kanalu nije pronađena utakmica|На этом канале матч не найден
+Pratim: %s|Слежу: %s
+Praćenje isključeno|Отслеживание выключено
 """.trimIndent()

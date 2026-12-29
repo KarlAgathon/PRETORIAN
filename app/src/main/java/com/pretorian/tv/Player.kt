@@ -1371,6 +1371,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                                 RotorItem("info", tr("Informacije o streamu"), R.drawable.lc_info),
                                 if (Nd.on) RotorItem("picture", tr("Slika"), R.drawable.lc_monitor) else null,
                                 if (Nd.on) RotorItem("history", tr("Historija"), R.drawable.lc_history) else null,
+                                if (Nd.on) RotorItem("follow", tr("Prati utakmicu"), R.drawable.lc_trophy) else null,
                             )
                             Rotor(rows, MoreMem.sel ?: "audio", onSelect = { MoreMem.sel = it.id }, rowsWidth = .42f, title = tr("Više"), focusRequester = panelFr,
                                 onActivate = { a ->
@@ -1380,6 +1381,21 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                                         "sleep" -> lv = LiveUi.MORE_SLEEP
                                         "picture" -> lv = LiveUi.PICTURE
                                         "history" -> lv = LiveUi.HISTORY
+                                        "follow" -> {
+                                            lv = LiveUi.NONE
+                                            // the match on this channel: by the channel the score feed lists, else by both team names
+                                            // in the programme now on; only the public score feed is asked, nothing about you is sent
+                                            val nowTitle = liveEpg?.firstOrNull { it.start <= System.currentTimeMillis() && it.end > System.currentTimeMillis() }?.title.orEmpty()
+                                            playerScope.launch {
+                                                val evs = try { Sports.day(0) } catch (_: Exception) { emptyList() }
+                                                val t = Sports.norm(nowTitle)
+                                                val ev = evs.firstOrNull { e -> e.state != "post" && e.channels.any { it.url == chUrl } }
+                                                    ?: evs.firstOrNull { e -> e.state != "post" && e.home != null && e.away != null && t.isNotBlank() &&
+                                                        t.contains(Sports.norm(e.home.name).substringBefore(' ')) && t.contains(Sports.norm(e.away.name).substringBefore(' ')) }
+                                                if (ev == null) Toast.makeText(ctx, tr("Na ovom kanalu nije pronađena utakmica"), Toast.LENGTH_SHORT).show()
+                                                else Toast.makeText(ctx, if (MatchFollow.toggle(ev.id)) trf("Pratim: %s", listOfNotNull(ev.home?.name, ev.away?.name).joinToString(" – ")) else tr("Praćenje isključeno"), Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
                                         "reload" -> { lv = LiveUi.NONE; error = null; reconnect = 0; gaveUp = false; frozenMsg = false; loadMedia(items[index], subFile, 0L) }
                                         "broken" -> { ChannelHealth.mark(chUrl, false); lv = LiveUi.NONE; Toast.makeText(ctx, tr("Kanal označen: trenutno ne radi"), Toast.LENGTH_SHORT).show() }
                                         "check" -> {
