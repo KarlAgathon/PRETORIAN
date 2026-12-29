@@ -17,7 +17,7 @@ Zoom|Масштаб
 Zadano / automatski|По умолчанию / автоматически
 Nema gledanih kanala.|Нет просмотренных каналов.
 Lista posljednjih gledanih kanala bit će obrisana.|Список недавно просмотренных каналов будет очищен.
-Historija · %s/10|История · %s/10
+Historija · %s/20|История · %s/20
 Izvorno|Оригинал
 Početna|Главная
 TV|ТВ
@@ -2982,4 +2982,7 @@ Serije, sezone i nove epizode koje pratiš.|Сериалы, сезоны и но
 Utakmice uživo, tvoji timovi i gdje ih gledati.|Матчи в прямом эфире, ваши команды и где их смотреть.
 Kanali, filmovi, serije, sport i postavke na jednom mjestu.|Каналы, фильмы, сериалы, спорт и настройки в одном месте.
 Liste, reprodukcija, izgled, roditeljska kontrola i sistem.|Списки, воспроизведение, внешний вид, родительский контроль и система.
+OK pušta kanal ovdje|OK включает канал здесь
+OK · Preko cijelog ekrana|OK · Во весь экран
+Nema EPG-a za ovaj kanal|Нет телегида для этого канала
 """.trimIndent()

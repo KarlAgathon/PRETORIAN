@@ -268,7 +268,7 @@ private object PlayerChannelHistory {
         }
     } catch (_: Exception) { emptyList() }
     fun add(ch: Channel) {
-        val updated = (list().filterNot { it.url == ch.url }.let { listOf(ch) + it }).take(10)
+        val updated = (list().filterNot { it.url == ch.url }.let { listOf(ch) + it }).take(20)
         val a = org.json.JSONArray()
         updated.forEach { c -> a.put(org.json.JSONObject().put("id", c.id).put("num", c.num)
             .put("name", c.name).put("logo", c.logo ?: "").put("group", c.group).put("url", c.url)
@@ -1292,7 +1292,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                             "p:$resize", onSelect = {}, rowsWidth = .36f, title = tr("Slika"), focusRequester = panelFr,
                             onActivate = { a -> val i = a.id.removePrefix("p:").toInt(); resize = i; ch?.let { Prefs.put("fmt_v2_" + it.url.hashCode(), i.toLong()) }; PreviewFmt.rev++ })
                         LiveUi.HISTORY -> {
-                            val hist = Recent.list().map { it.ch }.distinctBy { it.url }.take(10)
+                            val hist = Recent.list().map { it.ch }.distinctBy { it.url }.take(20)
                             if (hist.isEmpty()) Rotor(info(tr("Još nema gledanih kanala.")), "x", {}, {}, focusRequester = panelFr, title = tr("Historija – zadnjih 10 kanala"))
                             else Rotor(hist.mapIndexed { i, c -> RotorItem(c.url, "${i + 1}   " + c.name, lead = { d -> Box(Modifier.size(d * 1.25f, d)) { ChannelLogo(c.logo, c.name) } }) } +  // i18n-ignore
                                     RotorItem("clear", tr("Obriši historiju"), R.drawable.lc_trash_2),
@@ -1602,7 +1602,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         "recent" -> {
             @Suppress("UNUSED_VARIABLE") val historyRev = PlayerChannelHistory.rev
             val history = PlayerChannelHistory.list()
-            Popup(trf("Historija · %s/10", history.size), onDismiss = { dialog = null }, width = 700.dp) {
+            Popup(trf("Historija · %s/20", history.size), onDismiss = { dialog = null }, width = 700.dp) {
                 if (history.isEmpty()) T(tr("Nema gledanih kanala."), 14.sp, C.Muted)
                 history.forEach { c ->
                     OptionRow("${c.num}. ${c.name}", R.drawable.lc_history, sub = c.group.takeIf { it.isNotBlank() },

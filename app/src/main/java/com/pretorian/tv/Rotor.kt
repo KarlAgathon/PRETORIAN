@@ -197,7 +197,7 @@ fun Rotor(
 ) {
     if (items.isEmpty()) return
     // NEW DAWN (owner 29.12.2026): the same items, keys and side panel, drawn as a straight glass list (no arc)
-    if (Nd.on && !round) { NdRotorList(items, selectedId, onSelect, onActivate, modifier, title, hint, focusRequester, autoFocus, onLong, onRight, onLeft, side); return }
+    if (Nd.on) { NdRotorList(items, selectedId, onSelect, onActivate, modifier, title, hint, focusRequester, autoFocus, onLong, onRight, onLeft, side, rowsWidth, mirror, scale); return }
     // owner 30.11. (general rule): inside Settings the arc runs corner to corner of the whole TV, the focus sits at half the screen
     val win = LocalWindowArc.current
     if (mirror) {
@@ -380,6 +380,7 @@ private fun NdRotorList(
     modifier: Modifier, title: String?, hint: String?, focusRequester: FocusRequester?, autoFocus: Boolean,
     onLong: ((RotorItem) -> Unit)?, onRight: (() -> Boolean)?, onLeft: (() -> Boolean)?,
     side: (@Composable BoxScope.(RotorItem) -> Unit)?,
+    rowsWidth: Float = .46f, mirror: Boolean = false, scale: Float = 1f,
 ) {
     var cur by remember(selectedId) { mutableStateOf(selectedId ?: items[0].id) }
     if (items.none { it.id == cur }) cur = items[0].id
@@ -445,11 +446,14 @@ private fun NdRotorList(
         .semantics { contentDescription = items[index].label }
         .focusable()) {
         val W = maxWidth; val H = maxHeight
-        val rowH = (H.value * .085f).coerceIn(40f, 64f).dp
-        val font = (rowH.value * .4f).coerceIn(15f, 24f)
+        val rowH = ((H.value * .085f).coerceIn(40f, 64f) * scale.coerceIn(.75f, 1.3f)).dp
+        val font = (rowH.value * .36f).coerceIn(14f, 24f)
         val glyph = rowH * .5f
-        val listW = W * .46f
-        androidx.compose.foundation.lazy.LazyColumn(Modifier.width(listW).fillMaxSize().padding(top = H * .02f), state = list,
+        // NEW DAWN: the list keeps the caller's width (narrow panels in the player stay narrow); with a side panel at most half
+        val listW = W * (if (side != null) rowsWidth.coerceIn(.3f, .5f) else rowsWidth.coerceIn(.3f, 1f))
+        val listX = if (mirror) W - listW else 0.dp
+        val sideX = if (mirror) 0.dp else listW + W * .05f
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.offset(listX, 0.dp).width(listW).fillMaxSize().padding(top = H * .02f), state = list,
             userScrollEnabled = false) {
             items(items.size, key = { items[it].id }) { i ->
                 val it = items[i]; val on = i == index
@@ -459,7 +463,8 @@ private fun NdRotorList(
                     .then(if (on && !focused) Modifier.clip(Rnd(10.dp)).border(1.dp, Color.White.copy(alpha = .3f), Rnd(10.dp)) else Modifier)
                     .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    if (it.lead != null || it.flag != null || it.icon != null || it.radio) { RotorGlyph(it, glyph); Spacer(Modifier.width(12.dp)) }
+                    if (it.lead != null) { Box(Modifier.width(rowH * 1.1f).height(rowH * .8f), contentAlignment = Alignment.Center) { it.lead.invoke(rowH * .7f) }; Spacer(Modifier.width(12.dp)) }
+                    else if (it.flag != null || it.icon != null || it.radio) { RotorGlyph(it, glyph); Spacer(Modifier.width(12.dp)) }
                     T(it.label, font.sp, Color.White, modifier = Modifier.weight(1f))
                     if (it.badge) Box(Modifier.padding(end = 8.dp).size(8.dp).background(Nd.Red, CircleShape))
                     if (it.value != null || it.check != null || it.chevron) Spacer(Modifier.width(10.dp))
@@ -467,7 +472,7 @@ private fun NdRotorList(
                 }
             }
         }
-        if (side != null) Box(Modifier.offset(listW + W * .05f, 0.dp).width(W - listW - W * .05f).fillMaxSize()
+        if (side != null) Box(Modifier.offset(sideX, 0.dp).width(W - listW - W * .05f).fillMaxSize()
             .padding(top = H * .02f, bottom = H * .04f)
             .then(if (inSide) Modifier.border(1.dp, Color.White.copy(alpha = .35f), Rnd(6.dp)).padding(start = 10.dp) else Modifier)) {
             androidx.compose.runtime.CompositionLocalProvider(LocalSideScroll provides sideScroll) { side(items[index]) }

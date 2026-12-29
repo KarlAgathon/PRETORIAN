@@ -559,7 +559,7 @@ private fun TvList(nav: Nav) {
                         is GRow.Group -> {
                             val g = x.ref
                             val locked = g.pid?.let { ovrs.getOrPut(it) { Ovr(ctx, it) }.isLocked("live", g.cat.id) } ?: false
-                            RotorItem(x.id, g.cat.name, when { locked -> R.drawable.lc_lock; g.pid == null && g.cat.id == RECENT_GROUP -> R.drawable.lc_history; g.pid == null -> R.drawable.lc_star; else -> R.drawable.lc_tv }, chevron = true)
+                            RotorItem(x.id, if (Nd.on) ndGroupLabel(g.cat.name) else g.cat.name, when { locked -> R.drawable.lc_lock; g.pid == null && g.cat.id == RECENT_GROUP -> R.drawable.lc_history; g.pid == null -> R.drawable.lc_star; else -> R.drawable.lc_tv }, chevron = true)
                         }
                         is GRow.Header -> RotorItem(x.id, x.p.name, if (x.open) R.drawable.lc_chevron_down else R.drawable.lc_chevron_right, value = expiryText(x.p.exp)?.first)
                         is GRow.NewFav -> RotorItem(x.id, tr("Nova lista favorita"), R.drawable.lc_plus)
@@ -608,7 +608,7 @@ private fun TvList(nav: Nav) {
                     side = { c ->
                         // ROTOR 02 (owner 30.11.): the channel name ONCE, on ONE line (15 characters, then it fades), under it the
                         // vertical programme schedule — no group label (the top bar has it), no second name, no hint
-                        TvSideEpg(c)
+                        if (Nd.on) NdTvSide(c) else TvSideEpg(c)
                     })
             }
         }
@@ -840,8 +840,14 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                             if (ch.url in gone) return@Rotor
                             if (edit) { if (list.size > 1) { menuUrl = ch.url; favMove = ch }; return@Rotor }
                             val ovr = Ovr(ctx, ch.pid.ifBlank { g.pid ?: Store.active(ctx)?.id ?: "" })
+                            // NEW DAWN (approved): the first OK plays in the small window, moving never switches it, OK on the
+                            // channel that already plays opens it full screen. One connection: the preview is closed before.
+                            if (Nd.on && PreviewSel.ch?.url != ch.url) {
+                                gate.run("c:${ch.url}", ovr.isChLocked(ch)) { PreviewSel.ch = ch; ovr.countWatch(ch) }
+                                return@Rotor
+                            }
                             gate.run("c:${ch.url}", ovr.isChLocked(ch)) {
-                                ovr.countWatch(ch)
+                                if (!Nd.on) ovr.countWatch(ch)
                                 TvMemory.channel = i; TvMemory.group = g
                                 // owner reference (LISTA KANALA – FINAL): OK watches the channel full screen at once
                                 TvMemory.restore = true
@@ -1499,5 +1505,59 @@ fun FadeTitle(text: String, fs: androidx.compose.ui.unit.TextUnit) {
                     if (fades) drawRect(androidx.compose.ui.graphics.Brush.horizontalGradient(.86f to Color.Black, 1f to Color.Transparent,
                         startX = 0f, endX = size.width), blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
                 })
+    }
+}
+
+/** NEW DAWN group names (approved): UPPERCASE, a long name is cut at about 14 characters with "." */
+fun ndGroupLabel(name: String, max: Int = 14): String {
+    val u = name.trim().uppercase()
+    return if (u.length <= max) u else u.take(max - 1).trimEnd() + "."
+}
+
+/** NEW DAWN right side of the channel list: the small window (after the first OK), the focused channel's name with its
+ *  quality, and its programme — at most three rows; without EPG one calm line. Focus never loads a stream. */
+@Composable
+fun NdTvSide(ch: Channel?) {
+    val ctx = LocalContext.current
+    Column(Modifier.fillMaxSize()) {
+        val playing = PreviewSel.ch
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).ndGlass(false, 12.dp).background(Color(0x99000000)), contentAlignment = Alignment.Center) {
+            if (playing != null) PreviewBox(playing, Modifier.fillMaxSize().clip(Rnd(12.dp)))
+            else Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                NdIcon(R.drawable.lc_play, 44.dp, Nd.Soft)
+                Spacer(Modifier.height(8.dp))
+                T("OK pušta kanal ovdje", 15.sp, Nd.Dim)
+            }
+            if (playing != null) Row(Modifier.align(Alignment.TopStart).padding(10.dp).clip(Rnd(6.dp)).background(Color(0x99000000)).padding(horizontal = 8.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(Nd.Red)); Spacer(Modifier.width(6.dp))
+                T(tr("UŽIVO") + " · " + playing.name, 12.sp, Nd.Text, maxLines = 1)
+            }
+        }
+        if (ch == null) return@Column
+        Spacer(Modifier.height(16.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            T(ch.name, 24.sp, Nd.Text, FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+            qualityTag(ch.name)?.let { Box(Modifier.border(1.dp, Nd.Line, Rnd(5.dp)).padding(horizontal = 7.dp, vertical = 1.dp)) { T(it, 12.sp, Nd.Soft) } }
+        }
+        if (playing?.url == ch.url) T("OK · Preko cijelog ekrana", 13.sp, Nd.Dim)
+        Spacer(Modifier.height(10.dp))
+        val st by load(ch.url, EpgShift.rev) { Store.byId(ctx, ch.pid)?.let { Repo.epg(it, ch, 4) } ?: emptyList() }
+        val now = System.currentTimeMillis()
+        val list = (st as? Load.Ok)?.value.orEmpty().filter { it.end > now }.sortedBy { it.start }.take(3)
+        if (list.isEmpty()) { T(if (st is Load.Loading) tr("Učitavam program…") else tr("Nema EPG-a za ovaj kanal"), 15.sp, Nd.Dim); return@Column }
+        val hm = remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()) }
+        list.forEach { e ->
+            val cur = e.start <= now
+            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                Row {
+                    T(hm.format(java.util.Date(e.start)), 15.sp, if (cur) Nd.Text else Nd.Dim, modifier = Modifier.width(64.dp))
+                    T(e.title, 16.sp, if (cur) Nd.Text else Nd.Soft, if (cur) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, modifier = Modifier.weight(1f))
+                }
+                if (cur) Box(Modifier.padding(top = 5.dp, start = 64.dp).fillMaxWidth().height(3.dp).clip(Rnd(2.dp)).background(Color(0x33FFFFFF))) {
+                    Box(Modifier.fillMaxWidth(e.progress(now)).fillMaxHeight().background(Nd.Red))
+                }
+            }
+        }
     }
 }

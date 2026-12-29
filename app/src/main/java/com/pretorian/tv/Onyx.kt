@@ -203,7 +203,7 @@ object Recent {
         }
     } catch (e: Exception) { emptyList() }
     fun add(c: Channel, pid: String?, catId: String, catName: String) {
-        val keep = list().filter { it.ch.url != c.url }.take(9)
+        val keep = list().filter { it.ch.url != c.url }.take(19)
         val a = JSONArray()
         (listOf(Item(c, pid, catId, catName)) + keep).forEach { i ->
             a.put(JSONObject().put("id", i.ch.id).put("num", i.ch.num).put("n", i.ch.name).put("l", i.ch.logo ?: "").put("g", i.ch.group).put("u", i.ch.url)
