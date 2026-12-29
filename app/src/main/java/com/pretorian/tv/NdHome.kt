@@ -1,5 +1,8 @@
 package com.pretorian.tv
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -114,25 +117,28 @@ fun NdHome(nav: Nav) {
             NdHeader("", extra = {
                 Store.actives(ctx).firstOrNull()?.let { p -> NdPlaylistBadge(p, now) { PlEdit.id = p.id; SettingsNav.section = "pldetail"; nav.root(Screen.Settings) }; Spacer(Modifier.width(14.dp)) }
             })
-            Row(Modifier.fillMaxSize().padding(start = 58.dp, end = 58.dp)) {
-                Column(Modifier.width(460.dp).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
+            // owner 29.12.: Home list right at the left edge, rows close together, a slim focus bar — all six rows
+            // (Settings too) always fit on the TV; the column scrolls if the text size is raised
+            Row(Modifier.fillMaxSize().padding(start = 0.dp, end = 40.dp)) {
+                Column(Modifier.fillMaxWidth(.36f).widthIn(max = 330.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
                     items.forEachIndexed { i, it ->
-                        NdRow(tr(it.label), it.icon, height = 64.dp, focusRequester = frs[i],
+                        NdRow(tr(it.label), it.icon, height = 48.dp, focusRequester = frs[i],
                             onFocus = { sel = i; NdHomeMem.sel = i },
                             trailing = { if (it.badge > 0) Box(Modifier.size(22.dp).clip(CircleShape).background(Nd.Red), contentAlignment = Alignment.Center) {
                                 T(if (it.badge > 99) "99" else it.badge.toString(), 11.sp, Nd.Text, FontWeight.SemiBold) } }) {
                             if (it.screen == Screen.Search) { SearchSession.reset(); SearchOnly.only = null; SearchMem.q = "" }
                             Dawn.last = it.screen; nav.root(it.screen)
                         }
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(3.dp))
                     }
                 }
-                Spacer(Modifier.width(60.dp))
+                Spacer(Modifier.width(56.dp))
+                // owner 29.12.: the explanation uses all the free space on the right — never cut with "…"
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
                     items.getOrNull(sel)?.let {
-                        T(tr(it.label), 46.sp, Nd.Text, FontWeight.SemiBold)
+                        T(tr(it.label), 40.sp, Nd.Text, FontWeight.SemiBold, maxLines = 1)
                         Spacer(Modifier.height(10.dp))
-                        T(tr(it.desc), 21.sp, Nd.Soft, maxLines = 3)
+                        T(tr(it.desc), 20.sp, Nd.Soft, maxLines = 4)
                     }
                 }
             }
