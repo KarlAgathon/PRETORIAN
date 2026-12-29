@@ -86,6 +86,11 @@ object LiveUi {
         EPG, PICTURE, CATCHUP, HISTORY, MORE -> OPTIONS
         else -> NONE
     }
+    /** NEW DAWN bar (approved): Od početka · Pauza · Favorit · EPG · Arhiva · Tajmer · Više — Slika and Historija live in Više */
+    val ND_ACTIONS = listOf(
+        Triple("fav", R.drawable.lc_star, "Favorit"), Triple(EPG, R.drawable.lc_calendar, "EPG"), Triple(CATCHUP, R.drawable.lc_rotate_ccw, "Arhiva"),
+        Triple(MORE_SLEEP, R.drawable.lc_moon, "Tajmer"), Triple(MORE, R.drawable.lc_more_horizontal, "Više"),
+    )
     val ACTIONS = listOf(
         Triple("fav", R.drawable.lc_star, "Favoriti"), Triple(EPG, R.drawable.lc_calendar, "EPG"), Triple(CATCHUP, R.drawable.lc_rotate_ccw, "Catch-up"),
         Triple(PICTURE, R.drawable.lc_monitor, "Slika"),
@@ -149,17 +154,21 @@ fun LiveInfoOverlay(item: PlayItem, number: Int, quality: String?, epg: List<Epg
 
 /** STATE C: the six small actions, grouped and centred (not stretched across the screen). */
 @Composable
-fun LiveActionBar(fav: Boolean, catchupOk: Boolean, frs: Map<String, FocusRequester>, playing: Boolean = true, onAction: (String) -> Unit) {
+fun LiveActionBar(fav: Boolean, catchupOk: Boolean, frs: Map<String, FocusRequester>, playing: Boolean = true, behind: Boolean = false, onAction: (String) -> Unit) {
     // ROTARY 2027 (owner 29.11., reference CH_OPT): the live actions are the horizontal rotor at the bottom, Pause in the middle first
-    val items = listOf(RotorItem("pause", tr(if (playing) "Pauza" else "Pusti"), if (playing) R.drawable.lc_pause else R.drawable.lc_play)) + LiveUi.ACTIONS.map { (id, icon, label) ->
+    // NEW DAWN: Od početka only with archive (unsupported buttons are hidden), "Uživo" while behind live
+    val lead = if (!Nd.on) emptyList() else listOfNotNull(
+        if (behind) RotorItem("live", tr("Uživo"), R.drawable.lc_radio) else if (catchupOk) RotorItem("start", tr("Od početka"), R.drawable.lc_rotate_ccw) else null)
+    val acts = if (Nd.on) LiveUi.ND_ACTIONS.filter { it.first != LiveUi.CATCHUP || catchupOk } else LiveUi.ACTIONS
+    val items = lead + listOf(RotorItem("pause", tr(if (playing) "Pauza" else "Pusti"), if (playing) R.drawable.lc_pause else R.drawable.lc_play)) + acts.map { (id, icon, label) ->
         // ROTOR 03: the star itself shows the state — filled gold = in Favourites, empty white outline = not (no white dot)
         if (id == "fav") RotorItem(id, tr(label), if (fav) R.drawable.lc_star_filled else R.drawable.lc_star, keepColor = fav)
         // owner 30.11.: Catch-up is always in the bar (no detour through Settings); a channel without archive says so on OK
         else if (id == LiveUi.CATCHUP) RotorItem(id, tr(label), icon, badge = catchupOk)
         else RotorItem(id, tr(label), icon)
     }
-    Box(Modifier.reveal().fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 1f to Rot.Bg2.copy(alpha = .92f)))) {
-        RotorBar(items, LiveBarMem.sel ?: "pause", onSelect = { LiveBarMem.sel = it.id }, onActivate = { onAction(it.id) },
+    Box(Modifier.reveal().fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, 1f to (if (Nd.on) Color(0xE6000000) else Rot.Bg2.copy(alpha = .92f))))) {
+        RotorBar(items, LiveBarMem.sel?.takeIf { k -> items.any { it.id == k } } ?: "pause", onSelect = { LiveBarMem.sel = it.id }, onActivate = { onAction(it.id) },
             focusRequester = frs.values.firstOrNull())
     }
 }

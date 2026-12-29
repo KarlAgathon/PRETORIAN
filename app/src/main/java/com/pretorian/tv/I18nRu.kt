@@ -3002,4 +3002,7 @@ mala oznaka gore desno dok se kanal ponovo spaja|маленькая метка �
 Sam prebaci|Переключать самому
 Samo ponudi|Только предлагать
 Samo javi|Только сообщать
+Tajmer|Таймер
+%s min iza uživo|%s мин позади эфира
+Zatim %s|Далее %s
 """.trimIndent()

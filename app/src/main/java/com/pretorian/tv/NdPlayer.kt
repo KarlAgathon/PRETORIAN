@@ -7,6 +7,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -52,3 +59,39 @@ fun BoxScope.NdSwitchCard(o: NdOffer, onNow: () -> Unit, onMore: () -> Unit, onS
         }
     }
 }
+
+/** NEW DAWN live bar, above the buttons: logo, name, ● UŽIVO (or "N min iza uživo"), quality, the show with its progress, Zatim */
+@Composable
+fun NdLiveInfo(item: PlayItem, quality: String?, epg: List<EpgItem>?, shiftFrom: Long) {
+    var now by remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { delay(15_000); now = System.currentTimeMillis() } }
+    val cur = epg?.firstOrNull { it.start <= now && it.end > now }
+    val next = epg?.firstOrNull { it.start > now }
+    val hm = remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()) }
+    Row(Modifier.padding(horizontal = 58.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        item.channel?.let { ChannelLogo(it, 64.dp) }
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                T(item.title, 24.sp, Nd.Text, FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                if (shiftFrom > 0L) T(trf("%s min iza uživo", ((now - shiftFrom) / 60_000).coerceAtLeast(1)), 14.sp, Nd.Yellow)
+                else Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Nd.Red)); Spacer(Modifier.width(6.dp))
+                    T("UŽIVO", 14.sp, Nd.Text, FontWeight.SemiBold)
+                }
+                quality?.let { Box(Modifier.border(1.dp, Nd.Line, Rnd(5.dp)).padding(horizontal = 6.dp, vertical = 1.dp)) { T(it, 12.sp, Nd.Soft) } }
+            }
+            if (cur != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 4.dp)) {
+                    T(hm.format(java.util.Date(cur.start)) + " – " + hm.format(java.util.Date(cur.end)), 15.sp, Nd.Soft)  // i18n-ignore
+                    T(cur.title, 17.sp, Nd.Text, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                }
+                Box(Modifier.padding(top = 6.dp).width(420.dp).height(3.dp).clip(Rnd(2.dp)).background(Color(0x33FFFFFF))) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(cur.progress(now)).background(Nd.Red))
+                }
+            } else T("Nema EPG-a za ovaj kanal", 15.sp, Nd.Dim)
+            next?.let { T(trf("Zatim %s", hm.format(java.util.Date(it.start)) + "  " + it.title), 14.sp, Nd.Dim, maxLines = 1, modifier = Modifier.padding(top = 6.dp)) }  // i18n-ignore
+        }
+    }
+}
+
+private fun Modifier.fillMaxWidth() = this.then(androidx.compose.foundation.layout.fillMaxWidth().let { Modifier.fillMaxWidth() })

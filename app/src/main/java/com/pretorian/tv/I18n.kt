@@ -3471,6 +3471,9 @@ mala oznaka gore desno dok se kanal ponovo spaja|a small label top right while t
 Sam prebaci|Switch by itself|Selbst wechseln|Sam prebaci|Сам пребаци|Превключи сам|Comută singur|Kendisi geçsin|Passa da solo|التبديل تلقائياً
 Samo ponudi|Only offer|Nur anbieten|Samo ponudi|Само понуди|Само предложи|Doar propune|Sadece öner|Solo proponi|اقترح فقط
 Samo javi|Only tell|Nur melden|Samo javi|Само јави|Само съобщи|Doar anunță|Sadece bildir|Solo avvisa|أبلغ فقط
+Tajmer|Timer|Timer|Tajmer|Тајмер|Таймер|Temporizator|Zamanlayıcı|Timer|المؤقت
+%s min iza uživo|%s min behind live|%s Min. hinter live|%s min iza uživo|%s мин иза уживо|%s мин след живо|%s min în urma live|Canlıdan %s dk geride|%s min dietro la diretta|متأخر %s د عن البث المباشر
+Zatim %s|Next %s|Danach %s|Zatim %s|Затим %s|След това %s|Urmează %s|Sonra %s|Dopo %s|التالي %s
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {

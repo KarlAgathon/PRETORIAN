@@ -456,6 +456,18 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         Watch.save(ctx, current, next, background)
     }
 
+    /** NEW DAWN "Od početka": the current programme from its start, through the provider's archive (only shown with archive) */
+    fun liveFromStart(epg: List<EpgItem>?) {
+        val cur = items.getOrNull(index) ?: return
+        val ch = cur.channel ?: return
+        val now = System.currentTimeMillis()
+        val show = epg?.firstOrNull { it.start <= now && it.end > now }
+        if (show == null || !Catchups.has(p, ch)) { Toast.makeText(ctx, tr("Ovaj kanal nema arhivu za premotavanje"), Toast.LENGTH_SHORT).show(); return }
+        val u = Catchups.url(p, ch, EpgItem(show.title, null, show.start, now + 3 * 3600_000L)) ?: return
+        shiftFrom = show.start
+        loadMedia(cur.copy(url = u), null, 0L)
+    }
+
     /** ◀◀ / ▶▶ on a live channel with archive: 5 minutes per press through the provider's archive; past "now" = live again */
     fun liveShift(dir: Int) {
         val cur = items.getOrNull(index) ?: return
@@ -1212,6 +1224,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                             when (a.id) {
                                 "back" -> player.seekTo((player.currentPosition - bwd).coerceAtLeast(0))
                                 "pause" -> if (player.isPlaying) player.pause() else player.play()
+                        "start" -> { lv = LiveUi.NONE; liveFromStart(liveEpg) }
+                        "live" -> { lv = LiveUi.NONE; shiftFrom = 0L; loadMedia(items[index], null, 0L) }
                                 "fwd" -> player.seekTo(player.currentPosition + fwd)
                                 else -> vmenu = a.id
                             }
@@ -1339,6 +1353,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                                 RotorItem("check", tr("Provjeri ovaj kanal"), R.drawable.lc_wifi),
                                 if (item.channel != null && p != null) RotorItem("epgmap", tr("Dodijeli EPG"), R.drawable.lc_calendar, value = EpgMap.of(p.id, chUrl)?.let { "✓" }) else null,
                                 RotorItem("info", tr("Informacije o streamu"), R.drawable.lc_info),
+                                if (Nd.on) RotorItem("picture", tr("Slika"), R.drawable.lc_monitor) else null,
+                                if (Nd.on) RotorItem("history", tr("Historija"), R.drawable.lc_history) else null,
                             )
                             Rotor(rows, MoreMem.sel ?: "audio", onSelect = { MoreMem.sel = it.id }, rowsWidth = .42f, title = tr("Više"), focusRequester = panelFr,
                                 onActivate = { a ->
@@ -1346,6 +1362,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                                         "audio" -> if (auds.size > 1) lv = LiveUi.MORE_AUDIO
                                         "subs" -> if (subs.isNotEmpty()) lv = LiveUi.MORE_SUBS
                                         "sleep" -> lv = LiveUi.MORE_SLEEP
+                                        "picture" -> lv = LiveUi.PICTURE
+                                        "history" -> lv = LiveUi.HISTORY
                                         "reload" -> { lv = LiveUi.NONE; error = null; reconnect = 0; gaveUp = false; frozenMsg = false; loadMedia(items[index], subFile, 0L) }
                                         "broken" -> { ChannelHealth.mark(chUrl, false); lv = LiveUi.NONE; Toast.makeText(ctx, tr("Kanal označen: trenutno ne radi"), Toast.LENGTH_SHORT).show() }
                                         "check" -> {
@@ -1424,7 +1442,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 }
                 if (lv != LiveUi.OPTIONS && !epgDirect) Spacer(Modifier.height(14.dp))
                 @Suppress("UNUSED_VARIABLE") val favRev = Favs.rev
-                if (!(lv == LiveUi.EPG && epgDirect)) LiveActionBar(fav = ch != null && Favs.inAny(ctx, ch), catchupOk = catchupOk, frs = liveFrs, playing = playing) { id ->
+                if (Nd.on && lv == LiveUi.OPTIONS) NdLiveInfo(item, if (videoH > 0) qualityLabel(videoH) else null, liveEpg, shiftFrom)
+                if (!(lv == LiveUi.EPG && epgDirect)) LiveActionBar(fav = ch != null && Favs.inAny(ctx, ch), catchupOk = catchupOk, frs = liveFrs, playing = playing, behind = shiftFrom > 0L) { id ->
                     lastAct = id
                     when (id) {
                         "pause" -> if (player.isPlaying) player.pause() else player.play()

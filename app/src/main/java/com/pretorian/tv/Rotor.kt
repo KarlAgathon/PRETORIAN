@@ -719,6 +719,23 @@ fun RotorBar(
             }
         }
         .focusable()) {
+        if (Nd.on) {
+            // NEW DAWN: one straight row of buttons (icon + name), the chosen one in glass; no arc
+            Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                items.forEachIndexed { i, it ->
+                    val on = i == index
+                    Row(Modifier.height(52.dp).ndGlass(on && focused, 12.dp)
+                        .then(if (on && !focused) Modifier.border(1.dp, Color.White.copy(alpha = .3f), Rnd(12.dp)) else Modifier)
+                        .padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        it.icon?.let { ic -> if (it.keepColor) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(ic), null, Modifier.size(22.dp)) else Ico(ic, 22.dp, Color.White) }
+                        T(it.label, 16.sp, Color.White, maxLines = 1)
+                        if (it.badge) Box(Modifier.size(6.dp).background(Nd.Red, CircleShape))
+                    }
+                }
+            }
+            return@BoxWithConstraints
+        }
         val W = maxWidth
         val cx = W / 2; val cy = 56.dp
         val step = 112.dp; val depth = 26.dp
