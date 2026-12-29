@@ -94,6 +94,8 @@ val LocalNdBg = androidx.compose.runtime.compositionLocalOf { R.drawable.nd_bg_s
 val LocalNdSideCard = androidx.compose.runtime.compositionLocalOf { false }
 /** owner 29.12.: the TV channel list keeps its right side plain (big window + programme, no dark card behind) */
 val LocalNdSidePlain = androidx.compose.runtime.compositionLocalOf { false }
+/** player panels: DOWN on the last row may leave the list to the button bar */
+val LocalNdLeaveDown = androidx.compose.runtime.compositionLocalOf { false }
 
 /** glass focus: subtle translucent fill and a thin white border; nothing when not focused */
 fun Modifier.ndGlass(focused: Boolean, r: Dp = 12.dp): Modifier =

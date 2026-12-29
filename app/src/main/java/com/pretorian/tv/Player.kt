@@ -1311,13 +1311,13 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 // the description in the middle on a see-through card, and room for the button bar below
                 val ndD = androidx.compose.ui.platform.LocalDensity.current
                 val ndBig = remember(ndD) { androidx.compose.ui.unit.Density(ndD.density * (if (Nd.on) 1.32f else 1f), ndD.fontScale) }
-                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides ndBig, LocalNdSideCard provides false, LocalNdSidePlain provides true) {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides ndBig, LocalNdSideCard provides false, LocalNdSidePlain provides true, LocalNdLeaveDown provides Nd.on) {
                 Box(Modifier.fillMaxSize()
                     // owner 29.12.: a dark "foil" over the whole picture (a little darker on the left), no boxes — the channel still shows through
                     .background(if (Nd.on) androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color(0xD9000000), .45f to Color(0xA6000000), 1f to Color(0x8C000000))
                         else androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Rot.Bg1.copy(alpha = .90f), .38f to Rot.Bg1.copy(alpha = .72f), .62f to Color.Transparent))
                     .then(if (Nd.on) Modifier.padding(start = 10.dp, end = 24.dp, top = 22.dp, bottom = 80.dp)  /* the list ends above the bar, never under it */ else Modifier)
-                    .trapFocus()) {
+                    .then(if (Nd.on) Modifier else Modifier.trapFocus())) {   // NEW DAWN: DOWN from a panel reaches the bar
                     val nowT = System.currentTimeMillis()
                     val hm = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
                     val dm = remember { SimpleDateFormat("EEEE, d.M.", appLocale()) }  // i18n-ignore

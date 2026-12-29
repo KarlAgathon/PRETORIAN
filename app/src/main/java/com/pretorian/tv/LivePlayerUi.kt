@@ -82,7 +82,9 @@ object LiveUi {
     fun iconOf(state: String) = when (state) { MORE_AUDIO, MORE_SUBS, MORE_INFO, MORE_SLEEP -> MORE; else -> state }
     /** one step back: nested More pages → More, a panel → the actions, the actions / info → clean picture */
     fun back(state: String) = when (state) {
-        MORE_AUDIO, MORE_SUBS, MORE_INFO, MORE_SLEEP -> MORE
+        // NEW DAWN: the Timer has its own button in the bar, so Back from it goes straight to the bar
+        MORE_SLEEP -> if (Nd.on) OPTIONS else MORE
+        MORE_AUDIO, MORE_SUBS, MORE_INFO -> MORE
         EPG, PICTURE, CATCHUP, HISTORY, MORE -> OPTIONS
         else -> NONE
     }

@@ -398,6 +398,7 @@ private fun NdRotorList(
     var inSide by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (index - 3).coerceAtLeast(0))
+    val leaveDown = LocalNdLeaveDown.current
     LaunchedEffect(index) {
         inSide = false; sideScroll.scrollTo(0)
         val vis = list.layoutInfo.visibleItemsInfo
@@ -435,6 +436,8 @@ private fun NdRotorList(
                     var t = i + step
                     while (t in items.indices && head(t)) t += step
                     if (n.keyCode == AKey.KEYCODE_DPAD_UP && t < 0) return@onPreviewKeyEvent false
+                    // owner 29.12.: DOWN on the last row leaves the list (in the player: down to the button bar)
+                    if (n.keyCode == AKey.KEYCODE_DPAD_DOWN && t > items.lastIndex && leaveDown) return@onPreviewKeyEvent false
                     if (down && t in items.indices && t != i) { cur = items[t].id; onSelect(items[t]) }
                     true
                 }
