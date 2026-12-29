@@ -382,8 +382,8 @@ private fun VodGalleryBody(title: String, icon: Int, items: Load<List<VItem>>, m
             }
         }
         Column(Modifier.weight(1f).fillMaxHeight().padding(start = 12.dp, end = 12.dp, top = 4.dp)) {
-            T(title + " (" + list.size + ")", 28.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)  // i18n-ignore
-            Spacer(Modifier.height(14.dp))
+            T(title + " (" + list.size + ")", if (Nd.on) 20.sp else 28.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)  // i18n-ignore — owner 29.12.: the size of the header crumb
+            Spacer(Modifier.height(if (Nd.on) 6.dp else 14.dp))
             PosterPager(list, ctl, Modifier.fillMaxWidth().weight(1f), entry = fr,
                 onFocusIdx = { i -> mem[key] = i; focusIdx = i },
                 onLong = if (my) { _, v -> ctxMenu = v } else null) { i, v ->
