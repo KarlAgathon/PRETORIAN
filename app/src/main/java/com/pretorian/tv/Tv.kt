@@ -1550,12 +1550,12 @@ fun NdTvSide(ch: Channel?) {
         if (all.isEmpty()) { T(if (st is Load.Loading) tr("Učitavam program…") else tr("Nema EPG-a za ovaj kanal"), 15.sp, Nd.Dim); return@Column }
         val hm = remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()) }
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-        val fit = ((maxHeight.value - 14f) / 42f).toInt().coerceIn(1, 4)
+        val fit = ((maxHeight.value - 6f) / 34f).toInt().coerceIn(1, 4)   // owner 29.12.: fill down to the last channel row
         val list = all.take(fit)
         Column {
         list.forEach { e ->
             val cur = e.start <= now
-            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Row {
                     T(hm.format(java.util.Date(e.start)), 16.sp, if (cur) Nd.Text else Nd.Dim, modifier = Modifier.width(64.dp))
                     T(e.title, 17.sp, if (cur) Nd.Text else Nd.Soft, if (cur) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, modifier = Modifier.weight(1f))
