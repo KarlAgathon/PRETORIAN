@@ -447,6 +447,8 @@ internal fun GeneralV2() {
 @Composable
 internal fun ParentalV2() {
     var open by remember { mutableStateOf(false) }
+    var lockSearch by remember { mutableStateOf(false) }
+    if (lockSearch) NdLockSearch { lockSearch = false }
     var ask by remember { mutableStateOf(true) }
     var rev by remember { mutableIntStateOf(0) }
     if (!open) {
@@ -467,6 +469,7 @@ internal fun ParentalV2() {
                 lim.indexOf(WatchLimit.limitMin).coerceAtLeast(0),
                 note = tr("Kad vrijeme istekne, plejer stane i traži PIN. Treba postaviti PIN.")) { Prefs.put("watch_limit", lim[it].toString()); rev++ }
             if (Nd.on) {
+                SetRow("Zaključaj grupe i kanale", "pretraga po imenu · OK zaključa ili otključa", "›") { lockSearch = true }
                 // the page is already behind the PIN: OK gives 30 more minutes today, long OK the rest of the day
                 if (WatchLimit.limitMin > 0) SetRow("Danas gledano", trf("%s od %s min", WatchLimit.usedToday(), WatchLimit.limitMin) + " · " + tr("dugi OK: ostatak dana"), "+30",
                     onLong = { WatchLimit.allowToday(); Nd.say(tr("Gledanje dozvoljeno do kraja dana")); rev++ }) {

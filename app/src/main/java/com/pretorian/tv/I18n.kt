@@ -3493,6 +3493,11 @@ Još 30 minuta danas|30 more minutes today|Heute 30 Minuten mehr|Još 30 minuta 
 Noćna brava|Night lock|Nachtsperre|Noćna brava|Ноћна брава|Нощно заключване|Blocare de noapte|Gece kilidi|Blocco notturno|قفل ليلي
 u ovo vrijeme gledanje traži PIN|at this time watching asks for the PIN|in dieser Zeit fragt das Schauen nach der PIN|u ovo vrijeme gledanje traži PIN|у ово вријеме гледање тражи ПИН|по това време гледането изисква ПИН|în acest interval vizionarea cere PIN|bu saatlerde izlemek PIN ister|in questo orario la visione chiede il PIN|في هذا الوقت تتطلب المشاهدة رمز PIN
 Treba postaviti PIN.|A PIN must be set.|Eine PIN muss festgelegt sein.|Treba postaviti PIN.|Треба поставити ПИН.|Трябва да зададеш ПИН.|Trebuie setat un PIN.|PIN belirlenmelidir.|Serve impostare un PIN.|يجب تعيين رمز PIN.
+Zaključaj grupe i kanale|Lock groups and channels|Gruppen und Sender sperren|Zaključaj grupe i kanale|Закључај групе и канале|Заключи групи и канали|Blochează grupuri și canale|Grupları ve kanalları kilitle|Blocca gruppi e canali|قفل المجموعات والقنوات
+Upiši 2–3 slova · OK zaključa ili otključa|Type 2–3 letters · OK locks or unlocks|2–3 Buchstaben eingeben · OK sperrt oder entsperrt|Upiši 2–3 slova · OK zaključa ili otključa|Упиши 2–3 слова · ОК закључа или откључа|Въведи 2–3 букви · OK заключва или отключва|Scrie 2–3 litere · OK blochează sau deblochează|2–3 harf yaz · OK kilitler veya açar|Scrivi 2–3 lettere · OK blocca o sblocca|اكتب 2–3 أحرف · OK يقفل أو يفتح
+TV grupa|TV group|TV-Gruppe|TV grupa|ТВ група|ТВ група|Grup TV|TV grubu|Gruppo TV|مجموعة تلفاز
+Ništa nije pronađeno.|Nothing found.|Nichts gefunden.|Ništa nije pronađeno.|Ништа није пронађено.|Нищо не е намерено.|Nu s-a găsit nimic.|Hiçbir şey bulunamadı.|Nessun risultato.|لم يتم العثور على شيء.
+pretraga po imenu · OK zaključa ili otključa|search by name · OK locks or unlocks|Suche nach Namen · OK sperrt oder entsperrt|pretraga po imenu · OK zaključa ili otključa|претрага по имену · ОК закључа или откључа|търсене по име · OK заключва или отключва|căutare după nume · OK blochează sau deblochează|ada göre ara · OK kilitler veya açar|cerca per nome · OK blocca o sblocca|بحث بالاسم · OK يقفل أو يفتح
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {

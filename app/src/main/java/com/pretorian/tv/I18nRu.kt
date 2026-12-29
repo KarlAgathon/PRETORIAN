@@ -3024,4 +3024,9 @@ Još 30 minuta danas|Ещё 30 минут сегодня
 Noćna brava|Ночная блокировка
 u ovo vrijeme gledanje traži PIN|в это время просмотр требует PIN
 Treba postaviti PIN.|Нужно задать PIN.
+Zaključaj grupe i kanale|Заблокировать группы и каналы
+Upiši 2–3 slova · OK zaključa ili otključa|Введите 2–3 буквы · OK блокирует или разблокирует
+TV grupa|ТВ-группа
+Ništa nije pronađeno.|Ничего не найдено.
+pretraga po imenu · OK zaključa ili otključa|поиск по имени · OK блокирует или разблокирует
 """.trimIndent()
