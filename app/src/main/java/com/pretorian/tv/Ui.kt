@@ -324,12 +324,21 @@ fun Popup(title: String, onDismiss: () -> Unit, width: Dp = 560.dp, content: @Co
         ) {
             // ROTARY 2027 (owner 29.11.): every menu window is the same rotary sheet — navy surface, the arc,
             // the focused choice in the middle, the others fading; the title in small capitals top-right
-            Box(Modifier.fillMaxSize().background(if (Nd.on) androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xF5080A10), Color(0xE6080A10)))
+            Box(Modifier.fillMaxSize().background(if (Nd.on) androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0x99000000), Color(0x99000000)))
                 else androidx.compose.ui.graphics.Brush.linearGradient(listOf(Rot.Bg1.copy(alpha = .97f), Rot.Bg2.copy(alpha = .97f)))))
             val frame: @Composable () -> Unit = { RotaryFrame(title = tr(title), widthFraction = .60f) { pad ->
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(pad), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
             } }
-            if (Nd.on) NdSheetFrame { frame() } else frame()
+            // NEW DAWN (owner 29.12.): a hold-OK menu is a small glass card over the dimmed screen (the list stays visible
+            // behind it), title on top, every choice with its icon — not a separate full-screen page
+            if (Nd.on) NdSheetFrame {
+                Column(Modifier.align(Alignment.Center).widthIn(max = 620.dp).fillMaxWidth(.5f).heightIn(max = 520.dp).ndPanel(18.dp).padding(14.dp)) {
+                    NdCutText(title, 20f, Nd.Text, FontWeight.SemiBold, Modifier.padding(start = 12.dp, top = 4.dp, bottom = 10.dp))
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(Nd.Line))
+                    Spacer(Modifier.height(6.dp))
+                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
+                }
+            } else frame()
             @Suppress("UNUSED_VARIABLE") val w = width
         }
     }

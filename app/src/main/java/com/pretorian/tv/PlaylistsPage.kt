@@ -190,7 +190,8 @@ internal fun PlaylistDetail(nav: Nav, ses: SetSession, e: SetEntry) {
     rows += SetItem("del") { fr -> SetNavRow("Obriši", null, R.drawable.lc_trash_2, chevron = false, focusRequester = fr) {
         if (Prefs.bool("pin_delpl") && Lock.hasPin()) pinDel = true else del = true } }
     Column(Modifier.fillMaxSize()) {
-        T(p.name, 22.sp, C.Text, FontWeight.Bold, modifier = Modifier.padding(start = 18.dp, bottom = 4.dp))
+        if (Nd.on) T(p.name, 26.sp, Nd.Text, FontWeight.SemiBold, modifier = Modifier.padding(start = 14.dp, bottom = 14.dp))
+        else T(p.name, 22.sp, C.Text, FontWeight.Bold, modifier = Modifier.padding(start = 18.dp, bottom = 4.dp))
         SetList(e, rows, Modifier.weight(1f))
     }
     if (info) {

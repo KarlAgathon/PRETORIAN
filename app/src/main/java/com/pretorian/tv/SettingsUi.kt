@@ -456,7 +456,8 @@ fun SettingsScreen(nav: Nav) {
         val dims = if (maxHeight < 540.dp) SetDimsCompact else SetDimsNormal
         val pageScroll = remember(top) { androidx.compose.foundation.ScrollState(0) }
         CompositionLocalProvider(LocalSetDims provides dims, LocalWindowArc provides true, LocalSetScroll provides pageScroll) {
-            Column(Modifier.fillMaxSize().padding(start = dims.pad + 12.dp, end = dims.pad + 12.dp, top = 4.dp)) {
+            // owner 29.12.: in NEW DAWN the list starts near the left edge (the shell already keeps the margin)
+            Column(Modifier.fillMaxSize().padding(start = if (Nd.on) 0.dp else dims.pad + 12.dp, end = if (Nd.on) 0.dp else dims.pad + 12.dp, top = 4.dp)) {
                 // breadcrumb: where you are, nothing to click
                 val crumb = (listOf(tr("Postavke")) + ses.stack.drop(1).map { tr(pageTitle(it.id)) }).distinct().joinToString("  ›  ")
                 // NEW DAWN: the path stands in the header (logo | POSTAVKE › …), not twice

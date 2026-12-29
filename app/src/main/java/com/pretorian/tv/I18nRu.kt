@@ -3092,4 +3092,5 @@ Još nema dovoljno podataka.|Пока недостаточно данных.
 Ukloni iz gledanja|Убрать из просмотра
 Uklonjeno iz gledanja|Убрано из просмотра
 Još titlova|Ещё субтитры
+Obriši pretragu|Очистить поиск
 """.trimIndent()

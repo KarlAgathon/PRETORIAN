@@ -3561,6 +3561,7 @@ Još nema dovoljno podataka.|Not enough data yet.|Noch nicht genug Daten.|Još n
 Ukloni iz gledanja|Remove from watching|Aus „Weiterschauen“ entfernen|Ukloni iz gledanja|Уклони из гледања|Премахни от гледани|Elimină din vizionare|İzlemeden kaldır|Rimuovi dalla visione|إزالة من المشاهدة
 Uklonjeno iz gledanja|Removed from watching|Aus „Weiterschauen“ entfernt|Uklonjeno iz gledanja|Уклоњено из гледања|Премахнато от гледани|Eliminat din vizionare|İzlemeden kaldırıldı|Rimosso dalla visione|تمت الإزالة من المشاهدة
 Još titlova|More subtitles|Weitere Untertitel|Još titlova|Још титлова|Още субтитри|Mai multe subtitrări|Daha fazla altyazı|Altri sottotitoli|مزيد من الترجمات
+Obriši pretragu|Clear search|Suche löschen|Obriši pretragu|Обриши претрагу|Изчисти търсенето|Șterge căutarea|Aramayı temizle|Cancella ricerca|مسح البحث
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {

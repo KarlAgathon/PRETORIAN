@@ -465,7 +465,7 @@ fun Header(title: String, subtitle: String? = null, extra: (@Composable () -> Un
             if (subtitle != null) T(subtitle, 14.sp, C.Muted, modifier = Modifier.padding(bottom = 4.dp))
         }
         extra?.invoke()
-        Clock()
+        if (!Nd.on) Clock()   // NEW DAWN: the clock is already in the header above
     }
 }
 

@@ -225,11 +225,14 @@ fun SetSwitch(title: String, sub: String? = null, on: Boolean, new: Boolean = fa
     var ask by remember { mutableStateOf(false) }
     // owner 30.11.: OK does not switch at once (that confused people) — it opens Uključeno / Isključeno with a ✓ on the current one
     Focusable(modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = rotRowH()),
-        onClick = { SetFocus.last = id; ask = true }, onMenu = onLong,
+        // NEW DAWN (owner 29.12.): OK switches at once and the switch on the right shows it — no extra window
+        onClick = { SetFocus.last = id; if (Nd.on) { cur = !cur; info(cur); onChange(cur) } else ask = true }, onMenu = onLong,
         onFocus = { SetFocus.last = id; info(cur) }, focusRequester = fr,
         shape = Rnd(if (Nd.on) 10.dp else 3.dp), normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color.Transparent, focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f) { f ->
-        Row(Modifier.fillMaxWidth().padding(start = ARC_ROW_START, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = if (Nd.on) 14.dp else ARC_ROW_START, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (Nd.on) { Ico(SetMeta.icon(title), LocalSetDims.current.icon, Color.White); Spacer(Modifier.width(14.dp)) }
             SetName(title, f, Modifier.weight(1f))
+            if (Nd.on) NdToggle(cur)
         }
     }
     if (ask) Popup(title, { ask = false; SetFocus.pending = true; SetFocus.tick++ }) {

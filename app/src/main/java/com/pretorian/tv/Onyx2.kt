@@ -146,12 +146,16 @@ fun OnyxSearch(nav: Nav) {
     val sScope = androidx.compose.runtime.rememberCoroutineScope()
     // ROTARY 2027 Smart Search (spec 06/06c): the five categories on the shared rotor on the left (not inside a section search)
     Row(Modifier.fillMaxSize()) {
-    if (only == null) Box(Modifier.fillMaxWidth(.27f).fillMaxHeight()) {
-        val scopes = listOf(RotorItem("tv", tr("TV"), R.drawable.lc_tv), RotorItem("vod", tr("Filmovi"), R.drawable.lc_film),
-            RotorItem("series", tr("Serije"), R.drawable.lc_layers), RotorItem("sport", tr("Sport"), R.drawable.lc_trophy),
-            RotorItem("settings", tr("Postavke"), R.drawable.lc_settings))
-        Rotor(scopes, SearchScope.cur, onSelect = { SearchScope.cur = it.id; SearchMem.open = it.id }, autoFocus = false, rowsWidth = .80f,
-            onActivate = { sScope.launch { fr.tryFocus() } }, onRight = { sScope.launch { fr.tryFocus() }; true })
+    if (only == null) Box(Modifier.fillMaxWidth(if (Nd.on) .30f else .27f).fillMaxHeight()) {
+        // NEW DAWN (owner 29.12.): how many were found stands beside each part, and "Obriši pretragu" is reachable here
+        fun n(x: Int) = if (Nd.on && query.isNotEmpty()) (if (x >= 30) "30+" else x.toString()) else null  // i18n-ignore
+        val scopes = listOf(RotorItem("tv", tr("TV"), R.drawable.lc_tv, value = n(chHits.size)), RotorItem("vod", tr("Filmovi"), R.drawable.lc_film, value = n(vodHits.size)),
+            RotorItem("series", tr("Serije"), R.drawable.lc_layers, value = n(serHits.size)), RotorItem("sport", tr("Sport"), R.drawable.lc_trophy),
+            RotorItem("settings", tr("Postavke"), R.drawable.lc_settings)) +
+            (if (Nd.on && q.isNotEmpty()) listOf(RotorItem("clear", tr("Obriši pretragu"), R.drawable.lc_x)) else emptyList())
+        Rotor(scopes, SearchScope.cur, onSelect = { if (it.id != "clear") { SearchScope.cur = it.id; SearchMem.open = it.id } }, autoFocus = false, rowsWidth = .80f,
+            onActivate = { a -> if (a.id == "clear") { SearchHistory.add(q); q = ""; query = ""; SearchMem.clear() }; sScope.launch { fr.tryFocus() } },
+            onRight = { sScope.launch { fr.tryFocus() }; true })
     }
     // owner 29.12.: in NEW DAWN the search uses the width of the screen (less margin, so the posters can be bigger)
     Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = if (Nd.on) 4.dp else 28.dp), verticalArrangement = Arrangement.spacedBy(if (Nd.on) 6.dp else 10.dp)) {
@@ -292,7 +296,14 @@ fun BulkEditor(nav: Nav) {
     // 3.0.0.9 (owner): moving a group or channel here uses the same "Moving:" window as the TV list, so the carried row
     // and its neighbours are always in view (before, the row could go above the top of the list and out of sight)
     var moveDlg by remember { mutableStateOf<Pair<String, String>?>(null) }
-    fun startMove(col: String, id: String) { moveDlg = col to id }
+    // NEW DAWN (owner 29.12.): "Pomjeri" carries the row right in the list (it shivers): ▲▼ move, ◀ top, ▶ bottom, OK saves, Back cancels
+    val gRearr = remember { Rearrange() }
+    val cRearr = remember { Rearrange() }
+    fun startMove(col: String, id: String) {
+        if (!Nd.on) { moveDlg = col to id; return }
+        if (col == "g") gRearr.start("g:$id", gIds.map { "g:$it" }) { o -> ovr.setGroupOrder(kind, o.map { it.removePrefix("g:") }); done() }
+        else cRearr.start("c:$id", cIds.map { "c:$it" }) { o -> cur?.let { ovr.setChannelOrder(it.id, o.map { u -> u.removePrefix("c:") }) }; done() }
+    }
     fun place(col: String, id: String, top: Boolean) {
         val l = (if (col == "g") gIds else cIds).toMutableList(); if (!l.remove(id)) return
         if (top) l.add(0, id) else l.add(id)
@@ -355,8 +366,8 @@ fun BulkEditor(nav: Nav) {
             1 -> {
                 if (st is Load.Loading && groups.isEmpty()) Loading("")
                 else if (groups.isEmpty()) Message("Nema grupa", "")
-                else Rotor(groups.map { g -> val h = ovr.hiddenNow(kind, g); RotorItem("g:" + g.id, g.name, stIcon(h, ovr.isLocked(kind, g.id), R.drawable.lc_folder), chevron = kind == "live") },
-                    BulkMem.g?.let { "g:$it" }, onSelect = { BulkMem.g = it.id.removePrefix("g:") },
+                else Rotor(gRearr.apply(groups.map { g -> val h = ovr.hiddenNow(kind, g); RotorItem("g:" + g.id, g.name, stIcon(h, ovr.isLocked(kind, g.id), R.drawable.lc_folder), chevron = kind == "live") }),
+                    gRearr.id ?: BulkMem.g?.let { "g:$it" }, onSelect = { BulkMem.g = it.id.removePrefix("g:") }, modifier = gRearr.keys(),
                     title = trf("Grupe · %s", groups.size), rowsWidth = .44f, focusRequester = rf,
                     onActivate = { ri -> val g = groups.firstOrNull { "g:" + it.id == ri.id } ?: return@Rotor
                         if (kind == "live") { cur = g; BulkMem.c = null; level = 2 } else menuG = g },
@@ -373,8 +384,8 @@ fun BulkEditor(nav: Nav) {
                 if (g == null) LaunchedEffect(Unit) { level = 1 }
                 else if (chSt is Load.Loading && chans.isEmpty()) Loading("")
                 else if (chans.isEmpty()) Message("Nema kanala", "")
-                else Rotor(chans.map { c -> RotorItem("c:" + c.url, ovr.chName(c), stIcon(ovr.isChHidden(c), ovr.isChLocked(c), R.drawable.lc_tv)) },
-                    BulkMem.c?.let { "c:$it" }, onSelect = { BulkMem.c = it.id.removePrefix("c:") },
+                else Rotor(cRearr.apply(chans.map { c -> RotorItem("c:" + c.url, ovr.chName(c), stIcon(ovr.isChHidden(c), ovr.isChLocked(c), R.drawable.lc_tv)) }),
+                    cRearr.id ?: BulkMem.c?.let { "c:$it" }, onSelect = { BulkMem.c = it.id.removePrefix("c:") }, modifier = cRearr.keys(),
                     title = trf("Kanali · %s", g.name), rowsWidth = .44f, focusRequester = rf,
                     onActivate = { ri -> chans.firstOrNull { "c:" + it.url == ri.id }?.let { menuC = it } },
                     onLong = { ri -> chans.firstOrNull { "c:" + it.url == ri.id }?.let { menuC = it } },

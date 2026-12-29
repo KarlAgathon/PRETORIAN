@@ -213,7 +213,8 @@ fun AddPlaylistScreen(nav: Nav) {
                 else Button("Nazad", R.drawable.lc_x) { Welcome.tab = -1 }
             }
         }
-        Column(Modifier.width(290.dp).padding(top = 4.dp).clip(Rnd(16.dp)).background(Color(0x14FFFFFF)).border(1.dp, Silver.Border, Rnd(16.dp)).padding(18.dp),
+        // owner 29.12.: the phone card in the middle of the right side, top to bottom
+        Column(Modifier.width(if (Nd.on) 320.dp else 290.dp).then(if (Nd.on) Modifier.align(Alignment.CenterVertically) else Modifier).padding(top = 4.dp).clip(Rnd(16.dp)).background(Color(0x14FFFFFF)).border(1.dp, Silver.Border, Rnd(16.dp)).padding(18.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             T(if (phoneGot) "✓ Primljeno s telefona" else "Unesi s telefona", 17.sp, if (phoneGot) C.Green else C.Text, FontWeight.SemiBold)
             if (qr != null) androidx.compose.foundation.Image(qr, null, Modifier.size(200.dp).clip(Rnd(12.dp)).background(Color.White).padding(6.dp))
