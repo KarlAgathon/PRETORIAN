@@ -59,6 +59,9 @@ fun OnboardingScreen(nav: Nav) {
     var step by remember { mutableIntStateOf(if (first) 3 else Onboard.step.coerceIn(0, 3)) }
     // an existing user without a playlist who already finished setup gets the name step once, nothing else
     LaunchedEffect(step) { Onboard.step = step; if (!first) Prefs.put("onboard_step", step.toLong()) }
+    // NEW DAWN first run (approved): legal notice with a language row → language list → how to begin; the device name
+    // is not part of the first run any more (Postavke › O aplikaciji › Uređaj)
+    if (Nd.on) { NdOnboarding(nav, first || Onboard.legalOk, showSkip = !Onboard.done(ctx)); return }
     if (first && !DeviceIdentity.hasName()) { Box(Modifier.fillMaxSize().background(Color(0x99000000)), contentAlignment = Alignment.Center) {
         Column(Modifier.widthIn(max = 900.dp).fillMaxWidth(0.78f).dawnGlass(22.dp).verticalScroll(rememberScrollState()).padding(horizontal = 36.dp, vertical = 26.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) { DeviceIdentityStep { } } }; return }
@@ -231,3 +234,86 @@ private fun SetupSourceRotor(nav: Nav, showSkip: Boolean) {
 private const val SETUP_TITLE = "PRETORIAN"  // i18n-ignore
 
 private fun Modifier.clip12(): Modifier = this.then(Modifier.background(Color(0x14FFFFFF), Rnd(12.dp)))
+
+@Composable
+private fun NdOnboarding(nav: Nav, legalDone: Boolean, showSkip: Boolean) {
+    val ctx = LocalContext.current
+    var page by remember { mutableStateOf(if (legalDone) "source" else "legal") }
+    var rev by remember { mutableIntStateOf(0) }
+    BackHandler(enabled = page == "lang") { page = "legal" }
+    BackHandler(enabled = page == "source" && !legalDone) { page = "legal" }
+    Box(Modifier.fillMaxSize()) {
+        NdBackground(when (page) { "legal", "lang" -> R.drawable.nd_bg_onb_remote; else -> R.drawable.nd_bg_onb_box })
+        key(rev, page) {
+            when (page) {
+                "legal" -> Column(Modifier.fillMaxSize().padding(start = 80.dp, top = 70.dp, end = 80.dp, bottom = 40.dp)) {
+                    PretorianLogo(Modifier.height(64.dp))
+                    Spacer(Modifier.height(28.dp))
+                    Column(Modifier.widthIn(max = 760.dp)) {
+                        T("Pravna napomena", 34.sp, Nd.Text, FontWeight.SemiBold)
+                        Spacer(Modifier.height(12.dp))
+                        listOf(
+                            "Ovaj softver je media plejer namijenjen zakonitoj upotrebi.",
+                            "Programer ne pruža, ne hostuje, ne prodaje, ne distribuira niti podržava neovlaštene streamove, sadržaj zaštićen autorskim pravima distribuiran bez dozvole ili nezakonite streaming usluge.",
+                            "Korisnici su odgovorni da sadržaj, playliste i streaming usluge kojima pristupaju budu zakonito odobreni za njihovu upotrebu.",
+                        ).forEach { T(it, 17.sp, Nd.Soft, maxLines = 5, modifier = Modifier.padding(bottom = 8.dp)) }
+                        Spacer(Modifier.height(18.dp))
+                        val now = Langs.APP.firstOrNull { it.code == Look.code } ?: Langs.APP.first()
+                        val fr = remember { FocusRequester() }
+                        NdRow(tr("Jezik"), R.drawable.lc_globe, value = now.native, chevron = true, height = 54.dp) { page = "lang" }
+                        Spacer(Modifier.height(8.dp))
+                        NdRow(tr("Razumijem i nastavljam"), R.drawable.lc_check, height = 54.dp, focusRequester = fr) {
+                            Prefs.put("legal_ack_v", Onboard.LEGAL_VERSION.toLong()); page = "source"
+                        }
+                        LaunchedEffect(Unit) { fr.tryFocus() }
+                    }
+                }
+                "lang" -> {
+                    val langs = remember { Langs.APP.sortedBy { when (it.code) { "en" -> 0; "de" -> 1; else -> 2 } } }
+                    Column(Modifier.fillMaxSize().padding(start = 80.dp, top = 60.dp, end = 80.dp, bottom = 30.dp)) {
+                        T("Jezik", 30.sp, Nd.Text, FontWeight.SemiBold)
+                        Spacer(Modifier.height(14.dp))
+                        Rotor(langs.map { l -> RotorItem(l.code, l.native, lead = { d -> androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(l.flag), null,
+                                Modifier.size(d * 1.2f, d * .8f).clip(Rnd(3.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop) },
+                                check = l.code == Look.code) },
+                            Look.code, onSelect = {}, rowsWidth = .44f,
+                            // the language applies at once (the whole screen is translated) and the notice comes back
+                            onActivate = { ri -> if (ri.id != Look.code) setAppLang(ctx, ri.id); page = "legal"; rev++ })
+                    }
+                }
+                else -> Column(Modifier.fillMaxSize().padding(start = 80.dp, top = 60.dp, end = 80.dp, bottom = 30.dp)) {
+                    T("Kako želite početi?", 34.sp, Nd.Text, FontWeight.SemiBold)
+                    Spacer(Modifier.height(6.dp))
+                    T("Izaberi vrstu playliste. Podatke možeš upisati i s telefona.", 17.sp, Nd.Soft)
+                    Spacer(Modifier.height(22.dp))
+                    val fr = remember { FocusRequester() }
+                    Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        listOf(Triple("Xtream Codes", "Server · korisničko ime · lozinka", R.drawable.lc_server),
+                            Triple("M3U playlista", "Link playliste · EPG po želji", R.drawable.lc_list),
+                            Triple("Stalker portal", "Adresa portala · MAC adresa", R.drawable.lc_tv)).forEachIndexed { i, (t, sub, ic) ->
+                            Focusable(onClick = { Welcome.tab = i }, focusRequester = if (i == 0) fr else null, shape = Rnd(16.dp), zoom = 1f,
+                                normal = Color(0x14FFFFFF), focused = Nd.GlassFill, focusBorderColor = Nd.GlassBorder,
+                                modifier = Modifier.width(300.dp).height(190.dp)) { _ ->
+                                Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                                    NdIcon(ic, 34.dp)
+                                    Column {
+                                        T(tr(t), 21.sp, Nd.Text, FontWeight.SemiBold)
+                                        T(tr(sub), 14.sp, Nd.Dim, maxLines = 2)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    LaunchedEffect(Unit) { fr.tryFocus() }
+                    if (showSkip) {
+                        Spacer(Modifier.height(26.dp))
+                        Box(Modifier.width(420.dp)) {
+                            NdRow(tr("Preskoči za sada"), R.drawable.lc_chevron_right, sub = tr("Playlistu možeš dodati kasnije u Postavke › Playliste."), height = 58.dp) {
+                                Onboard.finish(); nav.root(Screen.Home) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -154,7 +154,7 @@ fun SetRow(title: String, sub: String? = null, value: String? = null, arrow: Str
     Focusable(modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = rotRowH()),
         onClick = { SetFocus.last = id; SetFocus.pending = true; onClick() }, onMenu = onLong,
         onFocus = { SetFocus.last = id; SetInfo.show(SetMeta.icon(title), tr(title), sub?.let { tr(it) } ?: SetMeta.desc(title), listOfNotNull(value?.takeIf { it.isNotBlank() && it != "›" && it != "↺" }?.let { tr(it) })) },
-        focusRequester = fr, shape = Rnd(3.dp), normal = Color.Transparent, focused = Color.Transparent, focusBorderColor = Color.White, zoom = 1f) { f ->
+        focusRequester = fr, shape = Rnd(if (Nd.on) 10.dp else 3.dp), normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color.Transparent, focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f) { f ->
         Row(Modifier.fillMaxWidth().padding(start = ARC_ROW_START, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             SetName(title, f, Modifier.weight(1f))
         }
@@ -227,7 +227,7 @@ fun SetSwitch(title: String, sub: String? = null, on: Boolean, new: Boolean = fa
     Focusable(modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = rotRowH()),
         onClick = { SetFocus.last = id; ask = true }, onMenu = onLong,
         onFocus = { SetFocus.last = id; info(cur) }, focusRequester = fr,
-        shape = Rnd(3.dp), normal = Color.Transparent, focused = Color.Transparent, focusBorderColor = Color.White, zoom = 1f) { f ->
+        shape = Rnd(if (Nd.on) 10.dp else 3.dp), normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color.Transparent, focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f) { f ->
         Row(Modifier.fillMaxWidth().padding(start = ARC_ROW_START, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             SetName(title, f, Modifier.weight(1f))
         }
@@ -262,7 +262,7 @@ fun SetSlider(title: String, sub: String?, value: Int, min: Int, max: Int, step:
     }
     Focusable(modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = rotRowH()),
         onClick = { SetFocus.last = id; SliderOpen.id = "sl:$title" }, onFocus = { SetFocus.last = id; SetInfo.show(SetMeta.icon(title), tr(title), sub?.let { tr(it) } ?: SetMeta.desc(title), listOf(fmt(cur))) }, focusRequester = fr,
-        shape = Rnd(3.dp), normal = Color.Transparent, focused = Color.Transparent, focusBorderColor = Color.White, zoom = 1f) { f ->
+        shape = Rnd(if (Nd.on) 10.dp else 3.dp), normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color.Transparent, focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f) { f ->
         Row(Modifier.fillMaxWidth().padding(start = ARC_ROW_START, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             SetName(title, f, Modifier.weight(1f))
         }
@@ -369,7 +369,7 @@ fun SetNavRow(title: String, sub: String? = null, icon: Int? = null, value: Stri
     val d = LocalSetDims.current
     Focusable(modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = rotRowH()), onClick = onClick, focusRequester = focusRequester,
         onFocus = { SetInfo.show(icon, tr(title), sub?.let { tr(it) }, listOfNotNull(value)) },
-        shape = Rnd(3.dp), normal = Color.Transparent, focused = Color.Transparent, focusBorderColor = Color.White, zoom = 1f) { f ->
+        shape = Rnd(if (Nd.on) 10.dp else 3.dp), normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color.Transparent, focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f) { f ->
         val fg = if (f) Color.White else C.Text
         Row(Modifier.fillMaxWidth().heightIn(min = rotRowH()).padding(start = ARC_ROW_START, end = 18.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {

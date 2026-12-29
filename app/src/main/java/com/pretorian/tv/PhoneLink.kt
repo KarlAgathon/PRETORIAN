@@ -16,7 +16,7 @@ import java.security.SecureRandom
  * Nothing leaves the home network, the form exists only while that screen is open, and without the key nothing is accepted.
  */
 object PhoneLink {
-    class Data(val type: Int, val name: String, val server: String, val user: String, val pass: String, val url: String, val epg: String)
+    class Data(val type: Int, val name: String, val server: String, val user: String, val pass: String, val url: String, val epg: String, val mac: String = "")
 
     /**
      * 2.8.0: every QR code is its own session — its own key, socket, expiry and mode (playlist form or one file).
@@ -128,7 +128,7 @@ object PhoneLink {
             if (!ses.used.compareAndSet(false, true)) { send("403 Forbidden", page(tr("Ovaj QR kod više ne važi."), null)); return }
             val f = parse(String(body, Charsets.UTF_8))
             val d = Data((f["type"] ?: "0").toIntOrNull()?.coerceIn(0, 2) ?: 0, f["name"].orEmpty().trim(), f["server"].orEmpty().trim(),
-                f["user"].orEmpty().trim(), f["pass"].orEmpty(), f["url"].orEmpty().trim(), f["epg"].orEmpty().trim())
+                f["user"].orEmpty().trim(), f["pass"].orEmpty(), f["url"].orEmpty().trim(), f["epg"].orEmpty().trim(), cleanMac(f["mac"].orEmpty()))
             ses.onData?.let { cb -> main.post { if (cur === ses) cb(d) } }
             send("200 OK", page(tr("✓ Poslano na TV. Provjeri podatke na TV-u i pritisni „Sačuvaj“."), null)) // i18n-ignore
         } else send("200 OK", page(null, ses.token))
@@ -170,6 +170,12 @@ object PhoneLink {
         val i = kv.indexOf('='); if (i <= 0) null else try { URLDecoder.decode(kv.substring(0, i), "UTF-8") to URLDecoder.decode(kv.substring(i + 1), "UTF-8") } catch (e: Exception) { null } // i18n-ignore
     }.toMap()
 
+    /** "001a79aabbcc", "00-1A-79-AA-BB-CC" … → "00:1A:79:AA:BB:CC"; anything that is not a MAC → "" */
+    internal fun cleanMac(s: String): String {
+        val h = s.uppercase().filter { it in '0'..'9' || it in 'A'..'F' }
+        return if (h.length == 12) h.chunked(2).joinToString(":") else ""
+    }
+
     private fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;") // i18n-ignore
 
     /** the phone page: plain, large fields, works in any phone browser */
@@ -181,10 +187,11 @@ object PhoneLink {
 <div id="x"><label>${esc(tr("Server adresa (http://server:port)"))}<input name="server" inputmode="url" autocapitalize="off" autocomplete="off"></label>
 <label id="u">${esc(tr("Korisničko ime"))}<input name="user" autocapitalize="off" autocomplete="off"></label>
 <label id="p">${esc(tr("Lozinka"))}<input name="pass" autocapitalize="off" autocomplete="off"></label></div>
+<label id="mac" style="display:none">${esc(tr("MAC adresa (00:1A:79:…)"))}<input name="mac" autocapitalize="characters" autocomplete="off"></label>
 <div id="m" style="display:none"><label>${esc(tr("M3U link"))}<input name="url" inputmode="url" autocapitalize="off" autocomplete="off"></label></div>
 <label>${esc(tr("EPG link (nije obavezno)"))}<input name="epg" inputmode="url" autocapitalize="off" autocomplete="off"></label>
 <button>${esc(tr("Pošalji na TV"))}</button></form>
-<script>function sw(){var t=document.querySelector('input[name=type]:checked').value;document.getElementById('x').style.display=t=='1'?'none':'';document.getElementById('m').style.display=t=='1'?'':'none';document.getElementById('u').style.display=t=='2'?'none':'';document.getElementById('p').style.display=t=='2'?'none':''}</script>"""
+<script>function sw(){var t=document.querySelector('input[name=type]:checked').value;document.getElementById('x').style.display=t=='1'?'none':'';document.getElementById('m').style.display=t=='1'?'':'none';document.getElementById('u').style.display=t=='2'?'none':'';document.getElementById('p').style.display=t=='2'?'none':'';document.getElementById('mac').style.display=t=='2'?'':'none'}</script>"""
         return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PRETORIAN</title>
 <style>body{font-family:system-ui,sans-serif;background:#0a0a0b;color:#f2f3f5;margin:0;padding:20px}h1{font-size:20px;letter-spacing:3px}
 label{display:block;margin:14px 0 4px;color:#9aa1ad;font-size:14px}input{width:100%;box-sizing:border-box;padding:14px;margin-top:6px;border-radius:12px;border:1px solid #3a3a3e;background:#161618;color:#fff;font-size:17px}

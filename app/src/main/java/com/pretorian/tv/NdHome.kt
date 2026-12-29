@@ -57,12 +57,14 @@ private fun ndCrumbOf(top: Screen): String = when (top) {
  */
 @Composable
 fun NdShell(top: Screen, nav: Nav, content: @Composable () -> Unit) {
-    val bg = ndBgOf(top)
+    val bg = NdBgOverride.res?.takeIf { top == Screen.Settings } ?: ndBgOf(top)
     CompositionLocalProvider(LocalNdBg provides bg) {
         Box(Modifier.fillMaxSize().background(Nd.Ink)) {
             when {
                 top == Screen.Home -> NdHome(nav)
                 top is Screen.MovieDetail || top is Screen.SeriesDetail || top == Screen.Sports -> content()
+                // the first run draws its own full screen (no header yet)
+                top == Screen.AddPlaylist && Store.playlists(LocalContext.current).isEmpty() && Welcome.tab < 0 -> content()
                 else -> {
                     NdBackground(bg)
                     Column(Modifier.fillMaxSize()) {
@@ -200,4 +202,24 @@ fun NdNoteCenter(nav: Nav, onDismiss: () -> Unit) {
 fun ndAgo(t: Long): String {
     val m = (System.currentTimeMillis() - t) / 60_000
     return when { m < 1 -> tr("upravo"); m < 60 -> trf("prije %s min", m); m < 24 * 60 -> trf("prije %s h", m / 60); else -> trf("prije %s dana", m / 1440) }
+}
+
+/** a screen can choose its own photo (Settings: one per section, approved mockups) */
+object NdBgOverride { var res by androidx.compose.runtime.mutableStateOf<Int?>(null) }
+
+fun ndSettingsBg(page: String): Int? = when (page) {
+    "diagnostics" -> R.drawable.nd_bg_set_board
+    "backup" -> R.drawable.nd_bg_set_tablet
+    "about", "device", "update" -> R.drawable.nd_bg_set_manual
+    "storage" -> R.drawable.nd_bg_set_device
+    else -> when (SettingsTree.sectionOf(page)) {
+        "sources" -> R.drawable.nd_bg_set_records
+        "playback" -> R.drawable.nd_bg_set_vhs
+        "appearance" -> R.drawable.nd_bg_set_cards
+        "privacy" -> R.drawable.nd_bg_set_drawer
+        "sportscenter" -> R.drawable.nd_bg_set_stadium
+        "system" -> R.drawable.nd_bg_set_device
+        "notify" -> R.drawable.nd_bg_set_glass
+        else -> null
+    }
 }

@@ -449,7 +449,8 @@ fun SettingsScreen(nav: Nav) {
         if (ses.pop()) SetFocus.pending = true else nav.back()
     }
     val top = ses.top
-    LaunchedEffect(top.id) { SettingsTree.sectionOf(top.id)?.let { SettingsNav.last = it } }
+    LaunchedEffect(top.id) { SettingsTree.sectionOf(top.id)?.let { SettingsNav.last = it }; NdBgOverride.res = ndSettingsBg(top.id) }
+    DisposableEffect(Unit) { onDispose { NdBgOverride.res = null; if (Nd.on) Dawn.crumb = "" } }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         val dims = if (maxHeight < 540.dp) SetDimsCompact else SetDimsNormal
         val pageScroll = remember(top) { androidx.compose.foundation.ScrollState(0) }
@@ -457,7 +458,9 @@ fun SettingsScreen(nav: Nav) {
             Column(Modifier.fillMaxSize().padding(start = dims.pad + 12.dp, end = dims.pad + 12.dp, top = 4.dp)) {
                 // breadcrumb: where you are, nothing to click
                 val crumb = (listOf(tr("Postavke")) + ses.stack.drop(1).map { tr(pageTitle(it.id)) }).distinct().joinToString("  ›  ")
-                T(crumb, dims.sub, C.Muted, FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(bottom = 6.dp))
+                // NEW DAWN: the path stands in the header (logo | POSTAVKE › …), not twice
+                if (Nd.on) LaunchedEffect(crumb) { Dawn.crumb = ses.stack.drop(1).map { tr(pageTitle(it.id)) }.distinct().joinToString("  ›  ") }
+                else T(crumb, dims.sub, C.Muted, FontWeight.SemiBold, maxLines = 1, modifier = Modifier.padding(bottom = 6.dp))
                 Box(Modifier.fillMaxSize()) {
                     key(top) { SettingsPage(nav, ses, top) }
                 }

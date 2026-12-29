@@ -61,7 +61,7 @@ fun MenuHead(t: String) {
 /** A row of a floating menu: the focus is the pill, the active choice has a ✓. OK applies at once (no Save / Cancel). */
 @Composable
 fun MenuRow(label: String, on: Boolean = false, sub: String? = null, fr: FocusRequester? = null, onClick: () -> Unit) {
-    Focusable(onClick = onClick, focusRequester = fr, shape = Rnd(3.dp), normal = Color.Transparent, focused = Color.Transparent, focusBorderColor = Color.White, zoom = 1f,
+    Focusable(onClick = onClick, focusRequester = fr, shape = Rnd(if (Nd.on) 10.dp else 3.dp), normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color.Transparent, focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f,
         modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = rotRowH())) { f ->
         Row(Modifier.fillMaxWidth().fillMaxHeight().padding(start = ARC_ROW_START, end = 14.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {

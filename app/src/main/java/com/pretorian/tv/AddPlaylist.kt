@@ -109,6 +109,7 @@ fun AddPlaylistScreen(nav: Nav) {
             if (d.pass.isNotBlank()) pass = d.pass
             if (d.url.isNotBlank()) url = d.url
             if (d.epg.isNotBlank()) epg = d.epg
+            if (d.mac.isNotBlank()) mac = d.mac
             phoneGot = true
         }
         onDispose { PhoneLink.stop() }

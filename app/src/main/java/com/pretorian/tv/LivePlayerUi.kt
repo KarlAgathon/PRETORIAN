@@ -198,7 +198,7 @@ fun LivePanel(title: String, icon: Int?, wide: Boolean, first: FocusRequester, c
 @Composable
 fun LiveRow(label: String, on: Boolean = false, sub: String? = null, value: String? = null, fr: FocusRequester? = null, icon: Int? = null,
             dimValue: Boolean = false, onClick: () -> Unit) {
-    Focusable(onClick = onClick, focusRequester = fr, shape = Rnd(3.dp), normal = Color.Transparent, focused = Color.Transparent, focusBorderColor = Color.White, zoom = 1f,
+    Focusable(onClick = onClick, focusRequester = fr, shape = Rnd(if (Nd.on) 10.dp else 3.dp), normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color.Transparent, focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f,
         modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = rotRowH())) { f ->
         Row(Modifier.fillMaxWidth().padding(start = ARC_ROW_START, end = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {

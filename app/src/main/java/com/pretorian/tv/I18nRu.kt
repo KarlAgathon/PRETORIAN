@@ -3008,4 +3008,6 @@ Zatim %s|Далее %s
 Jezik i titlovi|Язык и субтитры
 Titlovi uključeni|Субтитры включены
 Titlovi isključeni|Субтитры выключены
+Izaberi vrstu playliste. Podatke možeš upisati i s telefona.|Выберите тип плейлиста. Данные можно ввести и с телефона.
+MAC adresa (00:1A:79:…)|MAC-адрес (00:1A:79:…)
 """.trimIndent()

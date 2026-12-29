@@ -3477,6 +3477,8 @@ Zatim %s|Next %s|Danach %s|Zatim %s|Затим %s|След това %s|Urmează 
 Jezik i titlovi|Language and subtitles|Sprache und Untertitel|Jezik i titlovi|Језик и титлови|Език и субтитри|Limbă și subtitrări|Dil ve altyazılar|Lingua e sottotitoli|اللغة والترجمة
 Titlovi uključeni|Subtitles on|Untertitel an|Titlovi uključeni|Титлови укључени|Субтитрите са включени|Subtitrări activate|Altyazılar açık|Sottotitoli attivi|الترجمة مفعّلة
 Titlovi isključeni|Subtitles off|Untertitel aus|Titlovi isključeni|Титлови искључени|Субтитрите са изключени|Subtitrări dezactivate|Altyazılar kapalı|Sottotitoli disattivati|الترجمة متوقفة
+Izaberi vrstu playliste. Podatke možeš upisati i s telefona.|Choose the playlist type. You can also enter the details from your phone.|Wähle den Playlist-Typ. Die Daten kannst du auch am Handy eingeben.|Odaberi vrstu playliste. Podatke možeš upisati i s mobitela.|Изабери врсту плејлисте. Податке можеш уписати и с телефона.|Избери вида плейлист. Данните можеш да въведеш и от телефона.|Alege tipul listei. Poți introduce datele și de pe telefon.|Çalma listesi türünü seç. Bilgileri telefondan da girebilirsin.|Scegli il tipo di playlist. Puoi inserire i dati anche dal telefono.|اختر نوع القائمة. يمكنك إدخال البيانات من هاتفك أيضاً.
+MAC adresa (00:1A:79:…)|MAC address (00:1A:79:…)|MAC-Adresse (00:1A:79:…)|MAC adresa (00:1A:79:…)|МАЦ адреса (00:1A:79:…)|MAC адрес (00:1A:79:…)|Adresă MAC (00:1A:79:…)|MAC adresi (00:1A:79:…)|Indirizzo MAC (00:1A:79:…)|عنوان MAC (00:1A:79:…)
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {

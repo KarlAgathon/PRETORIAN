@@ -41,3 +41,15 @@ class NewDawnTest {
         NdHomeItems.setHidden("sport", false)
     }
 }
+
+class NewDawnPlainTest {
+    @org.junit.Test fun macFromPhoneIsCleaned() {
+        org.junit.Assert.assertEquals("00:1A:79:AA:BB:CC", PhoneLink.cleanMac("001a79aabbcc"))
+        org.junit.Assert.assertEquals("00:1A:79:AA:BB:CC", PhoneLink.cleanMac(" 00-1A-79-AA-BB-CC "))
+        org.junit.Assert.assertEquals("", PhoneLink.cleanMac("hello"))
+    }
+    @org.junit.Test fun groupLabelsAreCut() {
+        org.junit.Assert.assertEquals("SPORT", ndGroupLabel("Sport"))
+        org.junit.Assert.assertEquals("EX-YU FILMSKI.", ndGroupLabel("Ex-Yu filmski kanali HD"))
+    }
+}

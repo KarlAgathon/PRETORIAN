@@ -360,7 +360,7 @@ fun OptionRow(label: String, icon: Int? = null, sub: String? = null, value: Stri
         onMenu = onLong,
         focusRequester = focusRequester,
         // ROTARY 2027: one look — transparent rows, the navy selector with the silver line, silver-white text and icons
-        shape = Rnd(3.dp), normal = Color.Transparent, focused = Color.Transparent, focusBorderColor = Color.White,
+        shape = Rnd(if (Nd.on) 10.dp else 3.dp), normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color.Transparent, focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White,
         zoom = 1f,
     ) { f ->
         @Suppress("UNUSED_VARIABLE") val unusedColor = color
