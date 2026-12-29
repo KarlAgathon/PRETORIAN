@@ -496,7 +496,7 @@ private fun NdRotorList(
             }
         }
         // owner 29.12.: in NEW DAWN the right text always sits on a dark glass card, never straight on the photo
-        val card = LocalNdSideCard.current || (Nd.on && !LocalNdSidePlain.current)
+        val card = LocalNdSideCard.current
         val inPlayer = LocalNdSideCard.current
         if (side != null) Box(Modifier.offset(sideX, 0.dp).width(W - listW - gap).fillMaxSize()
             .padding(top = if (inPlayer) H * .14f else if (card) H * .05f else H * .02f, bottom = if (inPlayer) H * .14f else if (card) H * .05f else H * .02f)
@@ -596,10 +596,8 @@ fun RotaryFrame(modifier: Modifier = Modifier, title: String? = null, widthFract
                 content(androidx.compose.foundation.layout.PaddingValues(top = H * .02f, bottom = H * .25f))
             }
             if (info) Box(Modifier.absoluteOffset(W * (wf + .05f), 0.dp).width(W * (1f - wf - .05f)).fillMaxSize()
-                .padding(top = H * .06f, bottom = H * .06f)
-                // owner 29.12.: the explanation stands on a dark glass card, never straight on the photo
-                .clip(Rnd(16.dp)).background(Color(0xA6000000)).border(1.dp, Color.White.copy(alpha = .10f), Rnd(16.dp))
-                .padding(horizontal = 26.dp, vertical = 22.dp)) { SetInfoPanel() }
+                // owner 29.12.: no box — the photo behind is veiled enough that the text reads on it
+                .padding(top = H * .06f, bottom = H * .06f)) { SetInfoPanel() }
         }
         return
     }

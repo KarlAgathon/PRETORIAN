@@ -111,7 +111,8 @@ fun NdBackground(res: Int, veil: Float = 1f) {
             Image(painterResource(res), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
             0f to Color(0xF505070B).copy(alpha = 0.96f * veil), 0.42f to Color(0xE605070B).copy(alpha = 0.9f * veil),
-            0.66f to Color(0x8C05070B).copy(alpha = 0.55f * veil), 1f to Color(0x3305070B).copy(alpha = 0.2f * veil))))
+            // owner 29.12.: the photo less see-through on the right too, so text reads on it without any box
+            0.66f to Color(0x8C05070B).copy(alpha = 0.74f * veil), 1f to Color(0x3305070B).copy(alpha = 0.58f * veil))))
         Box(Modifier.fillMaxWidth().height(140.dp).background(Brush.verticalGradient(listOf(Color(0xD905070B), Color(0x0005070B)))))
     }
 }
