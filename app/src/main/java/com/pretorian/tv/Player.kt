@@ -1224,8 +1224,6 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                             when (a.id) {
                                 "back" -> player.seekTo((player.currentPosition - bwd).coerceAtLeast(0))
                                 "pause" -> if (player.isPlaying) player.pause() else player.play()
-                        "start" -> { lv = LiveUi.NONE; liveFromStart(liveEpg) }
-                        "live" -> { lv = LiveUi.NONE; shiftFrom = 0L; loadMedia(items[index], null, 0L) }
                                 "fwd" -> player.seekTo(player.currentPosition + fwd)
                                 else -> vmenu = a.id
                             }
@@ -1262,7 +1260,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 if (lv == LiveUi.INFO) { delay(5000); lv = LiveUi.NONE }
                 else if (lv == LiveUi.OPTIONS) { delay(8000); lv = LiveUi.NONE }
             }
-            val liveEpg by androidx.compose.runtime.produceState<List<EpgItem>?>(null, item.url, lv == LiveUi.INFO || lv == LiveUi.EPG) {
+            val liveEpg by androidx.compose.runtime.produceState<List<EpgItem>?>(null, item.url, lv == LiveUi.INFO || lv == LiveUi.EPG || (Nd.on && lv == LiveUi.OPTIONS)) {
                 value = if (p != null && ch != null) try { Repo.epg(p, ch, 24) } catch (_: Exception) { emptyList() } else emptyList()
             }
             val catchupOk = ch != null && Catchups.has(p, ch)
@@ -1447,6 +1445,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                     lastAct = id
                     when (id) {
                         "pause" -> if (player.isPlaying) player.pause() else player.play()
+                        "start" -> { lv = LiveUi.NONE; liveFromStart(liveEpg) }
+                        "live" -> { lv = LiveUi.NONE; shiftFrom = 0L; loadMedia(items[index], null, 0L) }
                         "fav" -> ch?.let { c -> Toast.makeText(ctx, tr(if (Favs.flip(ctx, c)) "Dodano u favorite" else "Uklonjeno iz favorita"), Toast.LENGTH_SHORT).show() }
                         LiveUi.CATCHUP -> if (!catchupOk) Toast.makeText(ctx, tr("Catch-Up nije dostupan za ovaj kanal"), Toast.LENGTH_SHORT).show() else lv = id
                         else -> { epgDirect = false; lv = id }

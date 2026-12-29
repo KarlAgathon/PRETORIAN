@@ -94,4 +94,3 @@ fun NdLiveInfo(item: PlayItem, quality: String?, epg: List<EpgItem>?, shiftFrom:
     }
 }
 
-private fun Modifier.fillMaxWidth() = this.then(androidx.compose.foundation.layout.fillMaxWidth().let { Modifier.fillMaxWidth() })
