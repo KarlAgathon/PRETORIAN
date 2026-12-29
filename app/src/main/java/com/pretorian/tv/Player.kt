@@ -1218,13 +1218,26 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         RotorItem(MI_AUDIO, tr("Audio"), R.drawable.lc_volume),
                         RotorItem(MI_PLAYBACK, tr("Reprodukcija"), R.drawable.lc_gauge2, badge = player.playbackParameters.speed != 1f || Sleep.until > 0),
                         RotorItem(MI_PICTURE, tr("Slika"), R.drawable.lc_rectangle_horizontal, badge = resize > 0),
-                    )
+                    ).let { all ->
+                        // NEW DAWN bar (approved): −10 · Pauza · +10 · CC · Jezik i titlovi · Tajmer · Više
+                        if (!Nd.on) all else all.take(3) + listOf(
+                            RotorItem("cc", tr("CC"), R.drawable.lc_captions, badge = subsOn),  // i18n-ignore
+                            RotorItem(MI_SUBS, tr("Jezik i titlovi"), R.drawable.lc_languages),
+                            RotorItem(MI_PLAYBACK, tr("Tajmer"), R.drawable.lc_moon, badge = Sleep.until > 0),
+                            RotorItem("vmore", tr("Više"), R.drawable.lc_more_horizontal))
+                    }
                     RotorBar(vItems, VodBarMem.sel ?: "pause", onSelect = { VodBarMem.sel = it.id }, focusRequester = playFr,
                         onActivate = { a ->
                             when (a.id) {
                                 "back" -> player.seekTo((player.currentPosition - bwd).coerceAtLeast(0))
                                 "pause" -> if (player.isPlaying) player.pause() else player.play()
                                 "fwd" -> player.seekTo(player.currentPosition + fwd)
+                                "cc" -> {
+                                    // CC: subtitles on / off in one press (the chosen language stays)
+                                    val off = player.trackSelectionParameters.disabledTrackTypes.contains(MC.TRACK_TYPE_TEXT)
+                                    player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, !off).build()
+                                    Toast.makeText(ctx, tr(if (off) "Titlovi uključeni" else "Titlovi isključeni"), Toast.LENGTH_SHORT).show()
+                                }
                                 else -> vmenu = a.id
                             }
                         })
@@ -1241,6 +1254,11 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                             onStartOver = { player.seekTo(0); player.play(); vmenu = null },
                             startOverLabel = if (item.season != null) "Pusti epizodu od početka" else "Pusti od početka", series = item.season != null, onDismiss = { vmenu = null })
                         MI_PICTURE -> PictureMenu(resize, { resize = it; Prefs.put("vod_fmt", it.toLong()); vmenu = null }) { vmenu = null }
+                        "vmore" -> Popup(tr("Više"), { vmenu = null }) {
+                            MenuRow(tr("Audio")) { vmenu = MI_AUDIO }
+                            MenuRow(tr("Reprodukcija")) { vmenu = MI_PLAYBACK }
+                            MenuRow(tr("Slika")) { vmenu = MI_PICTURE }
+                        }
                     }
                 }
             }

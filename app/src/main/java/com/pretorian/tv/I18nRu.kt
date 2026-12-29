@@ -3005,4 +3005,7 @@ Samo javi|Только сообщать
 Tajmer|Таймер
 %s min iza uživo|%s мин позади эфира
 Zatim %s|Далее %s
+Jezik i titlovi|Язык и субтитры
+Titlovi uključeni|Субтитры включены
+Titlovi isključeni|Субтитры выключены
 """.trimIndent()

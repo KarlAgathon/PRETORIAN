@@ -3474,6 +3474,9 @@ Samo javi|Only tell|Nur melden|Samo javi|Само јави|Само съобщи
 Tajmer|Timer|Timer|Tajmer|Тајмер|Таймер|Temporizator|Zamanlayıcı|Timer|المؤقت
 %s min iza uživo|%s min behind live|%s Min. hinter live|%s min iza uživo|%s мин иза уживо|%s мин след живо|%s min în urma live|Canlıdan %s dk geride|%s min dietro la diretta|متأخر %s د عن البث المباشر
 Zatim %s|Next %s|Danach %s|Zatim %s|Затим %s|След това %s|Urmează %s|Sonra %s|Dopo %s|التالي %s
+Jezik i titlovi|Language and subtitles|Sprache und Untertitel|Jezik i titlovi|Језик и титлови|Език и субтитри|Limbă și subtitrări|Dil ve altyazılar|Lingua e sottotitoli|اللغة والترجمة
+Titlovi uključeni|Subtitles on|Untertitel an|Titlovi uključeni|Титлови укључени|Субтитрите са включени|Subtitrări activate|Altyazılar açık|Sottotitoli attivi|الترجمة مفعّلة
+Titlovi isključeni|Subtitles off|Untertitel aus|Titlovi isključeni|Титлови искључени|Субтитрите са изключени|Subtitrări dezactivate|Altyazılar kapalı|Sottotitoli disattivati|الترجمة متوقفة
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {

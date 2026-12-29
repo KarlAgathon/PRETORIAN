@@ -154,6 +154,7 @@ fun OnyxMovieDetail(v: Vod, nav: Nav) {
     fun startOver() = play(0L)
     val mins = m?.runtimeMin?.takeIf { it > 0 } ?: parseMin(i?.duration)
     var menu by remember { mutableStateOf<String?>(null) }
+    var ndAdv by remember { mutableStateOf(false) }
     // redesign spec 03: full picture, gradient from the left, breadcrumb, Watch/Resume · Trailer · My List,
     // progress only when started, then exactly four icons whose menus open upward
     Box(Modifier.fillMaxSize()) {
@@ -170,12 +171,21 @@ fun OnyxMovieDetail(v: Vod, nav: Nav) {
             RotorItem(MI_AUDIO, tr("Audio"), R.drawable.lc_volume, badge = choice.audio != null, chevron = true),
             RotorItem(MI_PLAYBACK, tr("Reprodukcija"), R.drawable.lc_gauge2, badge = choice.speed != 1f || Sleep.until > 0, chevron = true),
             RotorItem(MI_PICTURE, tr("Slika"), R.drawable.lc_rectangle_horizontal, badge = choice.fmt > 0, chevron = true),
-        )
+        ).let { all ->
+            // NEW DAWN (approved): Gledaj/Nastavi · Trailer · Moja lista · Jezik i titlovi · › Napredno (the rest folds in there)
+            if (!Nd.on) all else {
+                val main = all.filter { it.id in setOf("play", "trailer", "my") } +
+                    all.first { it.id == MI_SUBS }.copy(label = tr("Jezik i titlovi")) +
+                    RotorItem(ND_ADV, (if (ndAdv) "⌄ " else "› ") + tr("Napredno"))  // i18n-ignore
+                if (ndAdv) main + all.filter { it.id in setOf("over", MI_AUDIO, MI_PLAYBACK, MI_PICTURE) } else main
+            }
+        }
         Rotor(actions, DetailMem.movie, onSelect = { DetailMem.movie = it.id }, focusRequester = playFr, rowsWidth = .27f,
             title = listOfNotNull(tr("Filmovi"), vodCrumb(false) ?: VodMemory.catOf[v.id]).joinToString(" / "),
             onActivate = { a ->
                 when (a.id) {
                     "play" -> play(); "over" -> startOver()
+                    ND_ADV -> ndAdv = !ndAdv
                     "trailer" -> openTrailer(ctx, v.name, m?.trailerKey)
                     "my" -> myListToggle(ctx, VItem(v.id, v.name, v.poster, v.rating, v.url, false, p.id))
                     else -> menu = a.id
@@ -347,6 +357,7 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
     // SEASON N ▾ on the left and the four icons on the right right above ONE horizontal episode row
     var epMenu by remember { mutableStateOf<EpRow?>(null) }
     var menu by remember { mutableStateOf<String?>(null) }
+    var ndAdv2 by remember { mutableStateOf(false) }
     val weekAgo = remember { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(System.currentTimeMillis() - 7 * 86_400_000L)) }  // i18n-ignore
     fun isNew(air: String?) = air != null && air >= weekAgo && air <= today
     val wrap = remember(rows.size) { RowWrap(rows.size) }
@@ -373,7 +384,14 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
             RotorItem(MI_AUDIO, tr("Audio"), R.drawable.lc_volume, badge = choice.audio != null, chevron = true),
             RotorItem(MI_PLAYBACK, tr("Reprodukcija"), R.drawable.lc_gauge2, badge = choice.speed != 1f || Sleep.until > 0, chevron = true),
             RotorItem(MI_PICTURE, tr("Slika"), R.drawable.lc_rectangle_horizontal, badge = choice.fmt > 0, chevron = true),
-        )
+        ).let { all2 ->
+            // NEW DAWN: seasons stay; Titlovi becomes "Jezik i titlovi", Audio / Reprodukcija / Slika fold into › Napredno
+            if (!Nd.on) all2 else {
+                val main = all2.filter { it.id !in setOf(MI_AUDIO, MI_PLAYBACK, MI_PICTURE) }.map { if (it.id == MI_SUBS) it.copy(label = tr("Jezik i titlovi")) else it } +
+                    RotorItem(ND_ADV, (if (ndAdv2) "⌄ " else "› ") + tr("Napredno"))  // i18n-ignore
+                if (ndAdv2) main + all2.filter { it.id in setOf(MI_AUDIO, MI_PLAYBACK, MI_PICTURE) } else main
+            }
+        }
         val scope2 = androidx.compose.runtime.rememberCoroutineScope()
         // owner 29.11.: ONE menu at a time — first the series actions and seasons, OK on a season → only the episodes,
         // far left, with the episode's picture and description filling the rest; Back returns to the seasons and actions
@@ -386,6 +404,7 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
                 onActivate = { a ->
                     when {
                         a.id == "play" -> next?.let { playEp(it) }
+                        a.id == ND_ADV -> ndAdv2 = !ndAdv2
                         a.id == "trailer" -> openTrailer(ctx, s.name, m?.trailerKey)
                         a.id == "my" -> myListToggle(ctx, VItem(s.id, s.name, s.cover, s.rating, "", true, p.id))
                         a.id.startsWith("s:") -> { inEps = true; scope2.launch { delay(80); jumpFr.tryFocus() } }
@@ -700,3 +719,6 @@ private fun leftLuma(b: android.graphics.Bitmap): Float = try {
 
 /** speed 3.0.2.1: compiled once, not per episode card */
 private val GENERIC_EP = Regex("^\\s*(episode|epizoda|ep\\.?|folge|e)\\s*\\d+\\s*$", RegexOption.IGNORE_CASE)  // i18n-ignore
+
+/** NEW DAWN details: the "› Napredno" row that folds the less used actions in and out */
+internal const val ND_ADV = "nd_adv"

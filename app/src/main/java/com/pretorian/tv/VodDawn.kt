@@ -236,6 +236,10 @@ fun DawnVod(nav: Nav, series: Boolean) {
                         BrowseRow("bec", tr("Zato što si gledao"), R.drawable.lc_sparkles) { stack.add(VL.Pane(PN_BEC, tr("Zato što si gledao"))) },
                         BrowseRow("my", tr("Moja lista"), R.drawable.lc_bookmark, count = myCount.takeIf { it > 0 }?.toString()) { stack.add(VL.Gallery(VG_MY, tr("Moja lista"), R.drawable.lc_bookmark)) },
                     )
+                    // NEW DAWN order (approved): Traži, Nastavi, U kinima, Nedavno dodano, (Nove epizode), Moja lista, Streaming,
+                    // then the extra lists (kept, not removed) and the provider's categories
+                    val ndOrder = listOf("find", "cont", "cinema", "new", "newep", "my", "stream", "mstream", "top", "fr", "bec")
+                    val fixedRows = if (Nd.on) fixed.sortedBy { ndOrder.indexOf(it.id).let { i -> if (i < 0) 99 else i } } else fixed
                     val provider = ((groups as? Load.Ok)?.value ?: emptyList()).mapIndexed { i, g ->
                         val locked = ovr.isLocked(kind, g.id)
                         BrowseRow("g:" + g.id, g.name, if (locked) R.drawable.lc_lock else R.drawable.lc_layers, count = totals[g.id]?.takeIf { it > 0 }?.toString(),
@@ -243,7 +247,7 @@ fun DawnVod(nav: Nav, series: Boolean) {
                             gate.run("$kind:${g.id}", locked) { stack.add(VL.Gallery(g.id, g.name, R.drawable.lc_layers)) }
                         }
                     }
-                    TwoColBrowser(fixed + provider, mem, "menu", tr("Pregledaj kategoriju"), R.drawable.lc_chevron_right, defaultId = provider.firstOrNull()?.id, rearrange = vodRearr,
+                    TwoColBrowser(fixedRows + provider, mem, "menu", tr("Pregledaj kategoriju"), R.drawable.lc_chevron_right, defaultId = provider.firstOrNull()?.id, rearrange = vodRearr,
                         art = if (series) R.drawable.pretorian_tv_camera else R.drawable.pretorian_film_reel,
                         panel = { r ->
                             val desc = when (r.id) {

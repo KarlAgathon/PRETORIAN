@@ -773,3 +773,4 @@ FFmpeg audio (Jellyfin media3-ffmpeg-decoder) · GPL-3.0
 NEW DAWN
 NAVY SKY
 navy
+CC
