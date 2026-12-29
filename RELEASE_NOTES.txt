@@ -4,6 +4,12 @@
 - Playlist: name, server, user, password (dots) and expiry right in the list; OK opens Edit.
 - EPG sources: one row per source with its state on the right; OK opens a menu (switch on/off, refresh, edit, default, move up/down, delete).
 - More icons in settings rows.
+- Home: all six items fit (Settings too), list at the left, explanation not cut.
+- Slimmer header; no boxes behind explanations, the photo behind is veiled instead.
+- TV: wider channel list, big preview at the right, programme right below it.
+- Player: see-through bar at the bottom, panels never under the bar, own icons, Picture with live preview, Follow match only when a match is on.
+- Posters: one row of three (or four) big posters, close together, smooth scrolling.
+- Details, audio, playback and subtitles menus: bigger, full names, one soft layer over a photo.
 
 3.0.3.0 – NEW DAWN additions
 
