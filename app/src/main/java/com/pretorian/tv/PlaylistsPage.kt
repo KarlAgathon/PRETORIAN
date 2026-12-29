@@ -172,6 +172,7 @@ internal fun PlaylistDetail(nav: Nav, ses: SetSession, e: SetEntry) {
     val p = remember(rev, RefreshCenter.rev) { Store.playlists(ctx).firstOrNull { it.id == PlEdit.id } }
     if (p == null) { LaunchedEffect(Unit) { ses.pop() }; return }
     var info by remember { mutableStateOf(false) }
+    var fieldEdit by remember { mutableStateOf<String?>(null) }
     var del by remember { mutableStateOf(false) }
     var pinDel by remember { mutableStateOf(false) }
     val rows = ArrayList<SetItem>()
@@ -179,14 +180,16 @@ internal fun PlaylistDetail(nav: Nav, ses: SetSession, e: SetEntry) {
     // password as dots, expiry), OK on any of them opens the edit form; no separate "source information" window
     if (Nd.on) {
         val edit = { EditPlaylist.target = p; nav.push(Screen.AddPlaylist) }
-        rows += SetItem("n") { fr -> SetNavRow("Ime liste", typeName(p.type), R.drawable.lc_list, value = p.name, focusRequester = fr) { edit() } }
+        // owner 30.12.: every row changes only its own value (name, server, user name, password), not one shared form
+        val one = { k: String -> fieldEdit = k }
+        rows += SetItem("n") { fr -> SetNavRow("Ime liste", typeName(p.type), R.drawable.lc_list, value = p.name, chevron = false, focusRequester = fr) { one("name") } }
         if (p.server.isNotBlank()) rows += SetItem("s") { fr -> SetNavRow("Server", "Adresa servera od provajdera", R.drawable.lc_server,
-            value = Redact.text(p.server), focusRequester = fr) { edit() } }
+            value = Redact.text(p.server), chevron = false, focusRequester = fr) { one("server") } }
         if (p.url.isNotBlank() && p.server.isBlank()) rows += SetItem("u") { fr -> SetNavRow("Link", null, R.drawable.lc_link,
             value = Redact.text(p.url), focusRequester = fr) { edit() } }
         if (p.user.isNotBlank()) rows += SetItem("us") { fr -> SetNavRow("Korisničko ime", "Dobiješ ga od provajdera.", R.drawable.lc_user,
-            value = p.user, focusRequester = fr) { edit() } }
-        if (p.pass.isNotBlank()) rows += SetItem("pw") { fr -> SetNavRow("Lozinka", null, R.drawable.lc_key_round, value = "••••••••", focusRequester = fr) { edit() } }  // i18n-ignore
+            value = p.user, chevron = false, focusRequester = fr) { one("user") } }
+        if (p.pass.isNotBlank()) rows += SetItem("pw") { fr -> SetNavRow("Lozinka", null, R.drawable.lc_key_round, value = "••••••••", chevron = false, focusRequester = fr) { one("pass") } }  // i18n-ignore
         if (p.mac.isNotBlank()) rows += SetItem("mac") { fr -> SetNavRow("MAC", null, R.drawable.lc_hash, value = p.mac, focusRequester = fr) { edit() } }  // i18n-ignore
         expiry(p)?.let { ex -> rows += SetItem("ex") { fr -> SetNavRow("Ističe", null, R.drawable.lc_calendar, value = ex, chevron = false, focusRequester = fr) { info = true } } }
     } else
@@ -207,6 +210,25 @@ internal fun PlaylistDetail(nav: Nav, ses: SetSession, e: SetEntry) {
     Column(Modifier.fillMaxSize()) {
         if (!Nd.on) T(p.name, 22.sp, C.Text, FontWeight.Bold, modifier = Modifier.padding(start = 18.dp, bottom = 4.dp))
         SetList(e, rows, Modifier.weight(1f))
+    }
+    fieldEdit?.let { k ->
+        val (t, l, init) = when (k) {
+            "name" -> Triple("Ime liste", "Ime liste", p.name)
+            "server" -> Triple("Server", "Adresa servera", p.server)
+            "user" -> Triple("Korisničko ime", "Korisničko ime", p.user)
+            else -> Triple("Lozinka", "Nova lozinka", "")   // the old password is never shown
+        }
+        TextDialog(tr(t), tr(l), init, onDismiss = { fieldEdit = null }) { v ->
+            val s = v.trim()
+            // an empty answer keeps what was there: an edit never wipes the server, user name or password
+            if (s.isNotEmpty() && s != init) {
+                Store.savePlaylists(ctx, Store.playlists(ctx).map { x -> if (x.id != p.id) x else when (k) {
+                    "name" -> x.copy(name = s); "server" -> x.copy(server = s); "user" -> x.copy(user = s); else -> x.copy(pass = s) } })
+                if (k != "name") { Repo.clear(); nav.playlistsChanged() }
+                rev++
+            }
+            fieldEdit = null
+        }
     }
     if (info) {
         var show by remember { mutableStateOf(false) }

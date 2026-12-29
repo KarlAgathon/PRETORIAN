@@ -544,6 +544,7 @@ private fun RotorGlyph(it: RotorItem, size: Dp) {
     when {
         it.lead != null -> Box(Modifier.size(size * 1.25f, size), contentAlignment = Alignment.Center) { it.lead.invoke(size) }
         it.flag != null -> T(it.flag, (size.value * .78f).sp, Color.White, maxLines = 1)
+        it.icon != null && Nd.on && LocalNdIconBadge.current && !it.keepColor -> NdIconBadge(it.icon, size * .9f)
         it.icon != null -> Ico(it.icon, size * .82f, Rot.Text)
         it.radio -> Box(Modifier.size(size * .62f).border(1.3.dp, Rot.Text, CircleShape))
     }

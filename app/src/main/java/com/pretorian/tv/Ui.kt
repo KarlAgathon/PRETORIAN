@@ -457,8 +457,15 @@ fun Field(
         keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else type,
             imeAction = if (onDone != null) ImeAction.Done else ImeAction.Next, autoCorrectEnabled = false),
         keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
-        shape = Rnd(12.dp),
-        colors = OutlinedTextFieldDefaults.colors(
+        // owner 30.12.: NEW DAWN fields are slim dark glass with a white edge and a search sign, like the approved search
+        leadingIcon = if (Nd.on && label.startsWith("Traži")) ({ Ico(R.drawable.lc_search, 20.dp, Color.White) }) else null,  // i18n-ignore
+        shape = Rnd(if (Nd.on) 10.dp else 12.dp),
+        colors = if (Nd.on) OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = Color.White, unfocusedBorderColor = Color.White.copy(alpha = .3f),
+            focusedLabelColor = Color.White, unfocusedLabelColor = Color.White.copy(alpha = .6f), cursorColor = Color.White,
+            focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+            focusedContainerColor = Color(0x59000000), unfocusedContainerColor = Color(0x40000000),
+        ) else OutlinedTextFieldDefaults.colors(
             focusedBorderColor = C.Red, unfocusedBorderColor = C.Line,
             focusedLabelColor = C.RedText, unfocusedLabelColor = C.Muted, cursorColor = C.Red,
             focusedTextColor = C.Text, unfocusedTextColor = C.Text,

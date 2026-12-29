@@ -3614,6 +3614,8 @@ Briši samo: sedmično|Clear by itself: weekly|Von selbst löschen: wöchentlich
 Briši samo: mjesečno|Clear by itself: monthly|Von selbst löschen: monatlich|Briši samo: mjesečno|Бриши само: месечно|Изчиствай само: всеки месец|Șterge singur: lunar|Kendiliğinden temizle: aylık|Cancella da solo: ogni mese|امسح تلقائيًا: شهريًا
 Briši samo: nakon izvoza izvještaja|Clear by itself: after a report is exported|Von selbst löschen: nach dem Export eines Berichts|Briši samo: nakon izvoza izvještaja|Бриши само: после извоза извештаја|Изчиствай само: след експорт на отчет|Șterge singur: după exportul raportului|Kendiliğinden temizle: rapor dışa aktarıldıktan sonra|Cancella da solo: dopo l'esportazione del rapporto|امسح تلقائيًا: بعد تصدير التقرير
 Najnovije|Newest|Neueste|Najnovije|Најновије|Най-ново|Cele mai noi|En yeni|Più recente|الأحدث
+Adresa servera|Server address|Serveradresse|Adresa poslužitelja|Адреса сервера|Адрес на сървъра|Adresa serverului|Sunucu adresi|Indirizzo del server|عنوان الخادم
+Nova lozinka|New password|Neues Passwort|Nova lozinka|Нова лозинка|Нова парола|Parolă nouă|Yeni şifre|Nuova password|كلمة مرور جديدة
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {

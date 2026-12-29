@@ -3145,4 +3145,6 @@ Briši samo: sedmično|Очищать само: еженедельно
 Briši samo: mjesečno|Очищать само: ежемесячно
 Briši samo: nakon izvoza izvještaja|Очищать само: после экспорта отчёта
 Najnovije|Новейшее
+Adresa servera|Адрес сервера
+Nova lozinka|Новый пароль
 """.trimIndent()

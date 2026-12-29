@@ -98,6 +98,15 @@ val LocalNdSidePlain = androidx.compose.runtime.compositionLocalOf { false }
 val LocalNdLeaveDown = androidx.compose.runtime.compositionLocalOf { false }
 /** the approved EPG focus style: no box, chosen row white + bold with ›, others grey */
 val LocalNdArrowFocus = androidx.compose.runtime.compositionLocalOf { false }
+/** owner 30.12.: in Settings every icon sits on its own soft, muted colour square (not loud) */
+val LocalNdIconBadge = androidx.compose.runtime.compositionLocalOf { false }
+private val SOFT = listOf(0xFF5B6FA8, 0xFF4E8F86, 0xFF8A6FB0, 0xFFB08A4E, 0xFFA8606E, 0xFF5E8FB0, 0xFF6E8F5A, 0xFF8F6A5A)
+/** the same soft colour for the same icon everywhere */
+fun ndSoftColor(icon: Int): Color = Color(SOFT[(icon and 0x7fffffff) % SOFT.size]).copy(alpha = .62f)
+@Composable
+fun NdIconBadge(icon: Int, size: androidx.compose.ui.unit.Dp) {
+    Box(Modifier.size(size).clip(Rnd(size * .26f)).background(ndSoftColor(icon)), contentAlignment = Alignment.Center) { Ico(icon, size * .58f, Color.White) }
+}
 
 /** glass focus: subtle translucent fill and a thin white border; nothing when not focused */
 fun Modifier.ndGlass(focused: Boolean, r: Dp = 12.dp): Modifier =
@@ -209,8 +218,10 @@ fun NdRow(
 
 @Composable
 fun NdToggle(on: Boolean) {
-    Box(Modifier.width(38.dp).height(21.dp).clip(Rnd(11.dp)).background(if (on) Color(0x8CFFFFFF) else Color(0x2EFFFFFF))) {
-        Box(Modifier.padding(3.dp).size(15.dp).offset(x = if (on) 17.dp else 0.dp).clip(CircleShape).background(if (on) Nd.Text else Color(0xBFFFFFFF)))
+    // owner 30.12.: a modern switch — soft green when on, grey when off, the knob slides
+    val x by androidx.compose.animation.core.animateDpAsState(if (on) 22.dp else 0.dp, label = "tog")  // i18n-ignore
+    Box(Modifier.width(48.dp).height(26.dp).clip(Rnd(13.dp)).background(if (on) Color(0xFF34B27B) else Color(0x40FFFFFF))) {
+        Box(Modifier.padding(3.dp).size(20.dp).offset(x = x).clip(CircleShape).background(if (on) Color.White else Color(0xFFCFD5DE)))
     }
 }
 

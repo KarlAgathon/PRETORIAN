@@ -285,10 +285,11 @@ fun SportSettingsRotary() {
     when (child) {
         "sports" -> {
             val sp = SportPrefs.sports()
-            Rotor(S.map { (k, l) -> RotorItem(k, tr(l), R.drawable.lc_ball, check = k in sp) }, SportMem.child, onSelect = { SportMem.child = it.id },
+            Rotor(S.map { (k, l) -> if (Nd.on) RotorItem(k, tr(l), null, check = k in sp, lead = { d -> SportBadge(k, d) }, leadW = .9f)
+                else RotorItem(k, tr(l), R.drawable.lc_ball, check = k in sp) }, SportMem.child, onSelect = { SportMem.child = it.id },
                 onActivate = { ri -> SportPrefs.setSports(if (ri.id in sp) sp - ri.id else sp + ri.id); rev++ }, onLeft = { child = null; true },
                 rowsWidth = .42f, title = tr("Sportovi")) { ri ->
-                RotorInfo(R.drawable.lc_ball, ri.label, trf("Izabrano: %s", sp.size) + "\n" +
+                RotorInfo(if (Nd.on) sportIcon(ri.id) else R.drawable.lc_ball, ri.label, trf("Izabrano: %s", sp.size) + "\n" +
                     tr(if (ri.id in sp) "Utakmice ovog sporta su u Sportu." else "OK dodaje ovaj sport u Sport.") + "\n" +
                     tr("Nije dostupno u besplatnom izvoru podataka:") + " " + SportPrefs.UNSUPPORTED.joinToString(", ") { tr(it) }, tr("OK · izaberi / poništi"))
             }
@@ -1148,3 +1149,18 @@ private fun MatchBroadcastPane(e: SportEvent, chs: List<Channel>, pv: String?, f
 
 /** 3.0.2.3: Sport › Tables */
 private const val CAT_TABLES = "tables"  // i18n-ignore
+
+/** owner 30.12.: every sport its own sign on its own matte colour (no glow) */
+fun sportIcon(k: String): Int = when (k) {
+    "football" -> R.drawable.lc_ball; "basketball" -> R.drawable.lc_basketball; "tennis" -> R.drawable.lc_sp_tennis
+    "f1" -> R.drawable.lc_sp_f1; "hockey" -> R.drawable.lc_sp_hockey; "amfootball" -> R.drawable.lc_sp_amfootball
+    "baseball" -> R.drawable.lc_sp_baseball; "mma" -> R.drawable.lc_sp_mma; else -> R.drawable.lc_trophy
+}
+fun sportColor(k: String): Color = Color(when (k) {
+    "football" -> 0xFF1E7A43; "basketball" -> 0xFFB5591C; "tennis" -> 0xFF7E8F1C; "f1" -> 0xFFB0242A; "hockey" -> 0xFF1F5E96
+    "amfootball" -> 0xFF6B3A1E; "baseball" -> 0xFF2A4A8C; "mma" -> 0xFF6A1E3A; else -> 0xFF26344F
+})
+@Composable
+fun SportBadge(k: String, d: androidx.compose.ui.unit.Dp) {
+    Box(Modifier.size(d).clip(Rnd(10.dp)).background(sportColor(k)), contentAlignment = Alignment.Center) { Ico(sportIcon(k), d * .6f, Color.White) }
+}

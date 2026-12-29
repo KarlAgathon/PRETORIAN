@@ -379,7 +379,7 @@ fun PretorianApp() {
                                 Screen.Tv -> TvScreen(nav)
                                 Screen.Movies -> MoviesScreen(nav)
                                 Screen.Series -> SeriesScreen(nav)
-                                Screen.Settings -> { SettingsStack.depth = stack.count { s -> s == Screen.Settings }; SettingsScreen(nav) }
+                                Screen.Settings -> { SettingsStack.depth = stack.count { s -> s == Screen.Settings }; androidx.compose.runtime.CompositionLocalProvider(LocalNdIconBadge provides true) { SettingsScreen(nav) } }
                                 Screen.AddPlaylist -> AddPlaylistScreen(nav)
                                 is Screen.MovieDetail -> MovieDetailScreen(top.vod, nav)
                                 is Screen.SeriesDetail -> SeriesDetailScreen(top.item, nav)

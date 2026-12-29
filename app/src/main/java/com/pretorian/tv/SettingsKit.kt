@@ -169,7 +169,7 @@ fun SetRow(title: String, sub: String? = null, value: String? = null, arrow: Str
         focusRequester = fr, shape = Rnd(if (Nd.on) 10.dp else 3.dp), normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color.Transparent, focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f) { f ->
         Row(Modifier.fillMaxWidth().padding(start = if (Nd.on) 14.dp else ARC_ROW_START, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             // NEW DAWN (owner 29.12.): every settings row has its icon, and the chosen value stands on the right
-            if (Nd.on) { Ico(SetMeta.icon(title), LocalSetDims.current.icon, Color.White); Spacer(Modifier.width(14.dp)) }
+            if (Nd.on) { NdIconBadge(SetMeta.icon(title), LocalSetDims.current.icon * 1.25f); Spacer(Modifier.width(14.dp)) }
             SetName(title, f, Modifier.weight(1f))
             if (Nd.on) value?.takeIf { it.isNotBlank() && it != "›" && it != "↺" && it != "▼" }?.let { NdCutText(tr(it), 16f, Nd.Soft, modifier = Modifier.widthIn(max = 220.dp)) }
             if (Nd.on && (arrow == "›" || arrow == "▼")) { Spacer(Modifier.width(8.dp)); Ico(R.drawable.lc_chevron_right, 16.dp, Nd.Dim) }
@@ -251,7 +251,7 @@ fun SetSwitch(title: String, sub: String? = null, on: Boolean, new: Boolean = fa
         onFocus = { SetFocus.last = id; info(cur) }, focusRequester = fr,
         shape = Rnd(if (Nd.on) 10.dp else 3.dp), normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color.Transparent, focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f) { f ->
         Row(Modifier.fillMaxWidth().padding(start = if (Nd.on) 14.dp else ARC_ROW_START, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (Nd.on) { Ico(SetMeta.icon(title), LocalSetDims.current.icon, Color.White); Spacer(Modifier.width(14.dp)) }
+            if (Nd.on) { NdIconBadge(SetMeta.icon(title), LocalSetDims.current.icon * 1.25f); Spacer(Modifier.width(14.dp)) }
             SetName(title, f, Modifier.weight(1f))
             if (Nd.on) NdToggle(cur)
         }
@@ -288,7 +288,7 @@ fun SetSlider(title: String, sub: String?, value: Int, min: Int, max: Int, step:
         onClick = { SetFocus.last = id; SliderOpen.id = "sl:$title" }, onFocus = { SetFocus.last = id; SetInfo.show(SetMeta.icon(title), tr(title), sub?.let { tr(it) } ?: SetMeta.desc(title), listOf(fmt(cur))) }, focusRequester = fr,
         shape = Rnd(if (Nd.on) 10.dp else 3.dp), normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color.Transparent, focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f) { f ->
         Row(Modifier.fillMaxWidth().padding(start = if (Nd.on) 14.dp else ARC_ROW_START, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (Nd.on) { Ico(SetMeta.icon(title), LocalSetDims.current.icon, Color.White); Spacer(Modifier.width(14.dp)) }
+            if (Nd.on) { NdIconBadge(SetMeta.icon(title), LocalSetDims.current.icon * 1.25f); Spacer(Modifier.width(14.dp)) }
             SetName(title, f, Modifier.weight(1f))
             if (Nd.on) T(fmt(cur), 16.sp, Nd.Soft)
         }
@@ -397,6 +397,17 @@ fun SetNavRow(title: String, sub: String? = null, icon: Int? = null, value: Stri
         onFocus = { SetInfo.show(icon, tr(title), sub?.let { tr(it) }, listOfNotNull(value)) },
         shape = Rnd(if (Nd.on) 10.dp else 3.dp), normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color.Transparent, focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f) { f ->
         val fg = if (f) Color.White else C.Text
+        if (Nd.on) {
+            // owner 30.12.: like every settings row — soft icon square, the name, the value on the right, the arrow only when it opens something
+            Row(Modifier.fillMaxWidth().heightIn(min = rotRowH()).padding(start = 14.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                NdIconBadge(icon ?: SetMeta.icon(title), d.icon * 1.25f); Spacer(Modifier.width(14.dp))
+                SetName(title, f, Modifier.weight(1f))
+                if (badge > 0) Box(Modifier.padding(end = 8.dp).size(20.dp).clip(CircleShape).background(C.Danger), contentAlignment = Alignment.Center) { T(badge.toString(), 11.sp, Color.White, FontWeight.Bold) }
+                value?.takeIf { it.isNotBlank() }?.let { NdCutText(it, 16f, Nd.Soft, modifier = Modifier.widthIn(max = 260.dp)) }
+                if (chevron) { Spacer(Modifier.width(8.dp)); Ico(R.drawable.lc_chevron_right, 16.dp, Nd.Dim) }
+            }
+            return@Focusable
+        }
         Row(Modifier.fillMaxWidth().heightIn(min = rotRowH()).padding(start = ARC_ROW_START, end = 18.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             if (icon != null) Ico(icon, d.icon, fg)
