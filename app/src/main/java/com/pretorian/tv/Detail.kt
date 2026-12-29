@@ -374,8 +374,15 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
         val np = next?.let { Watch.get(ctx, it.url) }
         val code = next?.let { "S%02dE%02d".format(it.season, it.num) } ?: ""  // i18n-ignore
         val playLabel = when { next == null -> tr("Gledaj"); np?.started == true -> tr("Nastavi") + " " + code; else -> tr("Gledaj") + " " + code }
-        // ROTOR 16: Watch, then EVERY season in ascending order, then Trailer, My List, Subtitles, Audio, Playback, Picture
-        val left = listOf(RotorItem("play", playLabel, R.drawable.lc_play)) + seasons.sorted().map { n ->
+        // owner 29.12. (approved picture NEW_DAWN_Serije_2): NEW DAWN shows ONE row "Sezone" — the seasons list opens only
+        // after OK on it; "Nastavi SxxEyy" only when an episode was really started (no "Gledaj S01E01")
+        var showSeasons by remember { mutableStateOf(false) }
+        val seasonRows = seasons.sorted().map { n ->
+            val list = all.filter { it.season == n }
+            val seen = list.isNotEmpty() && list.all { Watch.get(ctx, it.url)?.watched == true }
+            RotorItem("s:$n", trf("Sezona %s", n), R.drawable.lc_layers, check = if (seen) true else null, value = if (list.isEmpty()) tr("uskoro") else null)
+        }
+        val left0 = listOf(RotorItem("play", playLabel, R.drawable.lc_play)) + seasons.sorted().map { n ->
             val list = all.filter { it.season == n }
             val seen = list.isNotEmpty() && list.all { Watch.get(ctx, it.url)?.watched == true }
             RotorItem("s:$n", trf("Sezona %s", n), R.drawable.lc_layers, check = if (seen) true else null, value = if (list.isEmpty()) tr("uskoro") else null)
@@ -394,18 +401,25 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
                 if (ndAdv2) main + all2.filter { it.id in setOf(MI_AUDIO, MI_PLAYBACK, MI_PICTURE) } else main
             }
         }
+        val left = if (!Nd.on) left0 else if (showSeasons) seasonRows else
+            left0.filter { !it.id.startsWith("s:") && (it.id != "play" || np?.started == true) }.let { l ->
+                val i = if (l.firstOrNull()?.id == "play") 1 else 0
+                l.take(i) + RotorItem("seasons", tr("Sezone"), R.drawable.lc_layers, value = "${seasons.size}", chevron = true) + l.drop(i)
+            }
+        androidx.activity.compose.BackHandler(enabled = Nd.on && showSeasons) { showSeasons = false; DetailMem.seriesLeft = "seasons" }
         val scope2 = androidx.compose.runtime.rememberCoroutineScope()
         // owner 29.11.: ONE menu at a time — first the series actions and seasons, OK on a season → only the episodes,
         // far left, with the episode's picture and description filling the rest; Back returns to the seasons and actions
         var inEps by remember { mutableStateOf(jump != null && jump.first == cur) }
         androidx.activity.compose.BackHandler(enabled = inEps) { inEps = false; scope2.launch { delay(60); playFr.tryFocus() } }
         if (!inEps) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides Nd.on) { Rotor(left, DetailMem.seriesLeft ?: "s:$cur", focusRequester = playFr, rowsWidth = if (Nd.on) .40f else .36f, scale = 1f, autoFocus = false, modifier = NdDetailPad,
+            androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides Nd.on) { androidx.compose.runtime.key(showSeasons) { Rotor(left, (DetailMem.seriesLeft ?: "s:$cur").takeIf { id -> left.any { it.id == id } } ?: (if (showSeasons) "s:$cur" else left.first().id), focusRequester = playFr, rowsWidth = if (Nd.on) .40f else .36f, scale = 1f, autoFocus = false, modifier = NdDetailPad,
                 title = listOfNotNull(tr("Serije"), title).joinToString(" / "),
                 onSelect = { a -> DetailMem.seriesLeft = a.id; a.id.removePrefix("s:").toIntOrNull()?.takeIf { a.id.startsWith("s:") }?.let { n -> if (all.any { it.season == n }) { season = n; SeriesJump.id = "" } } },
                 onActivate = { a ->
                     when {
                         a.id == "play" -> next?.let { playEp(it) }
+                        a.id == "seasons" -> { showSeasons = true; DetailMem.seriesLeft = "s:$cur" }
                         a.id == ND_ADV -> ndAdv2 = !ndAdv2
                         a.id == "trailer" -> openTrailer(ctx, s.name, m?.trailerKey)
                         a.id == "my" -> myListToggle(ctx, VItem(s.id, s.name, s.cover, s.rating, "", true, p.id))
@@ -422,7 +436,7 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
                         translated(m?.genres ?: fr?.genre)?.split(", ")?.take(3)?.joinToString(" · ")).joinToString("  •  "), 15.sp, Color(0xFFDDE1E6))  // i18n-ignore
                     translated(m?.overview ?: s.plot?.ifBlank { null } ?: fr?.plot)?.let { T(it, 15.sp, Color(0xFFDDE1E6), maxLines = 5) }
                 }
-            } }
+            } } }
         } else {
             val epItems = rows.map { r ->
                 val e = r.e
