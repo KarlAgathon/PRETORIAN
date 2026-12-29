@@ -809,7 +809,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         backArmed = false
                         when {
                             side != null -> { side = null; sideGroup = null }                                  // channel list → picture
-                            lv == LiveUi.OPTIONS && altFocused -> { try { liveFrs[lastAct]?.requestFocus() } catch (_: Exception) {} }              // SAME EVENT panel → dock
+                            lv == LiveUi.OPTIONS && altFocused -> { try { (liveFrs[lastAct] ?: liveFrs.values.firstOrNull())?.requestFocus() } catch (_: Exception) {} }              // SAME EVENT panel → dock
                             lv == LiveUi.EPG && epgDirect -> { lv = LiveUi.NONE; epgDirect = false }           // ▶ EPG → picture
                             else -> lv = LiveUi.back(lv)                                                         // sub → More → dock → picture
                         }
@@ -1313,7 +1313,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 val ndD = androidx.compose.ui.platform.LocalDensity.current
                 // owner 29.12.: the EPG list a little more compact than the other panels
                 val ndBig = remember(ndD, lv) { androidx.compose.ui.unit.Density(ndD.density * (if (!Nd.on) 1f else if (lv == LiveUi.EPG) 1.16f else 1.32f), ndD.fontScale) }
-                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides ndBig, LocalNdSideCard provides false, LocalNdSidePlain provides true, LocalNdLeaveDown provides Nd.on) {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides ndBig, LocalNdSideCard provides false, LocalNdSidePlain provides true, LocalNdLeaveDown provides Nd.on, LocalNdArrowFocus provides (Nd.on && lv == LiveUi.EPG)) {
                 Box(Modifier.fillMaxSize()
                     // owner 29.12.: a dark "foil" over the whole picture (a little darker on the left), no boxes — the channel still shows through
                     .background(if (Nd.on) androidx.compose.ui.graphics.Brush.horizontalGradient(0f to Color(0xD9000000), .45f to Color(0xA6000000), 1f to Color(0x8C000000))
@@ -1337,16 +1337,16 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                                     onActivate = { a -> list.getOrNull(a.id.removePrefix("e:").toInt())?.let { e -> if (canStart(e)) playArchive(e) } },
                                 ) { a ->
                                     val e = list[a.id.removePrefix("e:").toInt()]
-                                    Column(Modifier.fillMaxSize().padding(start = if (Nd.on) 36.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
+                                    Column(Modifier.fillMaxSize().padding(start = if (Nd.on) 70.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
                                         // NOW only for the programme that really runs now — never for the focused one
                                         if (e.start <= nowT && e.end > nowT) T(tr("Sada").uppercase(), 13.sp, Color.White, FontWeight.Bold)
                                         // owner 29.12.: the name in one line, the time below it, then the description
-                                        if (Nd.on) NdCutText(e.title, 24f, Color.White, FontWeight.SemiBold) else T(e.title, 26.sp, Color.White, FontWeight.SemiBold, maxLines = 2)
+                                        if (Nd.on) NdCutText(e.title, 19f, Color.White, FontWeight.SemiBold) else T(e.title, 26.sp, Color.White, FontWeight.SemiBold, maxLines = 2)
                                         T(hm.format(Date(e.start)) + " – " + hm.format(Date(e.end)) + "  ·  " + dm.format(Date(e.start)), 15.sp, Rot.Soft, maxLines = 1)  // i18n-ignore
                                         if (e.end > nowT && e.start <= nowT) Box(Modifier.fillMaxWidth(.8f).height(3.dp).clip(Rnd(2.dp)).background(Color(0x33FFFFFF))) {
                                             Box(Modifier.fillMaxWidth(((nowT - e.start).toFloat() / (e.end - e.start).coerceAtLeast(1)).coerceIn(0f, 1f)).fillMaxHeight().background(Nd.Red)) }
                                         else Box(Modifier.fillMaxWidth(.8f).height(1.dp).background(Color(0x33FFFFFF)))
-                                        T(e.desc?.ifBlank { null } ?: tr("Opis nije dostupan."), 15.sp, Color(0xFFDDE1E6), maxLines = 8)
+                                        T(e.desc?.ifBlank { null } ?: tr("Opis nije dostupan."), if (Nd.on) 14.sp else 15.sp, Color(0xFFDDE1E6), maxLines = 8)
                                         if (canStart(e)) T(tr("OK · Gledaj od početka"), 13.sp, Rot.Soft)
                                     }
                                 }
@@ -1807,7 +1807,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     LaunchedEffect(dialog, side, resume, bar, lv) {
         if (dialog == null && side == null && resume == null && !bar && (lv == LiveUi.NONE || lv == LiveUi.INFO)) focus.tryFocus()
         // a panel closed: the focus goes back to the icon that opened it
-        if (s.live && lv == LiveUi.OPTIONS) { delay(40); liveFrs[lastAct]?.tryFocus() }
+        if (s.live && lv == LiveUi.OPTIONS) { delay(40); (liveFrs[lastAct] ?: liveFrs.values.firstOrNull())?.tryFocus() }   // owner 29.12.: Timer (more_sleep) has no own key here — focus the bar anyway
     }
     LaunchedEffect(item.url) { resize = item.channel?.let { Prefs.long("fmt_v2_" + it.url.hashCode(), 0).toInt().coerceIn(0, 6) } ?: resize }
 }

@@ -96,6 +96,8 @@ val LocalNdSideCard = androidx.compose.runtime.compositionLocalOf { false }
 val LocalNdSidePlain = androidx.compose.runtime.compositionLocalOf { false }
 /** player panels: DOWN on the last row may leave the list to the button bar */
 val LocalNdLeaveDown = androidx.compose.runtime.compositionLocalOf { false }
+/** the approved EPG focus style: no box, chosen row white + bold with ›, others grey */
+val LocalNdArrowFocus = androidx.compose.runtime.compositionLocalOf { false }
 
 /** glass focus: subtle translucent fill and a thin white border; nothing when not focused */
 fun Modifier.ndGlass(focused: Boolean, r: Dp = 12.dp): Modifier =

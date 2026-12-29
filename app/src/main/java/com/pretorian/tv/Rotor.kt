@@ -405,6 +405,7 @@ private fun NdRotorList(
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (index - 3).coerceAtLeast(0))
     val leaveDown = LocalNdLeaveDown.current
+    val arrowStyle = LocalNdArrowFocus.current
     LaunchedEffect(index) {
         inSide = false; sideScroll.scrollTo(0)
         val vis = list.layoutInfo.visibleItemsInfo
@@ -481,7 +482,7 @@ private fun NdRotorList(
         // NEW DAWN: the list keeps the caller's width (narrow panels in the player stay narrow); with a side panel at most half
         val listW = W * (if (side != null) rowsWidth.coerceIn(.3f, .5f) else rowsWidth.coerceIn(.3f, 1f))
         val listX = if (mirror) W - listW else 0.dp
-        val gap = W * (if (LocalNdSidePlain.current) .03f else .05f)   // owner: a clear gap between the list and the right column
+        val gap = W * (if (LocalNdSidePlain.current) .045f else .05f)   // owner: a clear gap between the list and the right column
         val sideX = if (mirror) 0.dp else listW + gap
         // owner 29.12.: a list shorter than the screen stands in the middle between the top and the bottom edge
         val total = rowH * items.size
@@ -497,13 +498,16 @@ private fun NdRotorList(
                 }
                 Row(Modifier.fillMaxWidth().height(rowH).padding(vertical = 4.dp)
                     .then(if (it.shake) Modifier.shiver() else Modifier)
-                    .ndGlass(on && focused, 10.dp)
-                    .then(if (on && !focused) Modifier.clip(Rnd(10.dp)).border(1.dp, Color.White.copy(alpha = .3f), Rnd(10.dp)) else Modifier)
+                    .then(if (arrowStyle) Modifier else Modifier.ndGlass(on && focused, 10.dp))
+                    .then(if (on && !focused && !arrowStyle) Modifier.clip(Rnd(10.dp)).border(1.dp, Color.White.copy(alpha = .3f), Rnd(10.dp)) else Modifier)
                     .padding(start = 6.dp, end = 12.dp),   // owner 29.12.: the focus bar starts right at the logo
                     verticalAlignment = Alignment.CenterVertically) {
                     if (it.lead != null) { Box(Modifier.width(rowH * it.leadW).height(rowH * .8f), contentAlignment = Alignment.Center) { it.lead.invoke(rowH * .7f) }; Spacer(Modifier.width(10.dp)) }
                     else if (it.flag != null || it.icon != null || it.radio) { RotorGlyph(it, glyph); Spacer(Modifier.width(12.dp)) }
-                    NdCutText(it.label, font, if (it.dim) Color.White.copy(alpha = .45f) else Color.White, modifier = Modifier.weight(1f))
+                    // owner 29.12. (approved style C for the EPG): the chosen row white and bold with a ›, the others softly grey
+                    if (arrowStyle) NdCutText(it.label, font, if (on) Color.White else Color.White.copy(alpha = .55f), if (on) FontWeight.Bold else FontWeight.Normal, Modifier.weight(1f))
+                    else NdCutText(it.label, font, if (it.dim) Color.White.copy(alpha = .45f) else Color.White, modifier = Modifier.weight(1f))
+                    if (arrowStyle && on) T("›", (font * 1.5f).sp, Color.White, FontWeight.Bold)  // i18n-ignore
                     if (it.badge) Box(Modifier.padding(end = 8.dp).size(8.dp).background(Nd.Red, CircleShape))
                     if (it.value != null || it.check != null || it.chevron) Spacer(Modifier.width(10.dp))
                     RotorTrail(it, glyph, font * .9f)
