@@ -460,28 +460,31 @@ class PagerCtl(start: Int = 0) {
 fun PosterPager(
     list: List<VItem>, ctl: PagerCtl, modifier: Modifier = Modifier, entry: FocusRequester? = null,
     onFocusIdx: (Int) -> Unit = {}, onUp: (() -> Boolean)? = null, onLeftEdge: (() -> Boolean)? = null,
-    onLong: ((Int, VItem) -> Unit)? = null, onOpen: (Int, VItem) -> Unit,
+    onLong: ((Int, VItem) -> Unit)? = null,
+    /** posters per row (NEW DAWN Streaming: 3, bigger) */
+    cols: Int = 4,
+    onOpen: (Int, VItem) -> Unit,
 ) {
     if (list.isEmpty()) return
-    val last = (list.size - 1) / 4
+    val last = (list.size - 1) / cols
     if (ctl.page > last) ctl.page = last
     if (ctl.idx > list.lastIndex) ctl.idx = list.lastIndex
     LaunchedEffect(ctl.tick) { if (ctl.tick > 0) { delay(30); ctl.focus() } }
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().onPreviewKeyEvent { e ->
         if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-        val col = ctl.idx % 4
+        val col = ctl.idx % cols
         when (e.key) {
-            Key.DirectionDown -> { if (ctl.page < last) { ctl.page++; ctl.idx = minOf(ctl.page * 4 + col, list.lastIndex); ctl.tick++ }; true }
-            Key.DirectionUp -> if (ctl.page > 0) { ctl.page--; ctl.idx = ctl.page * 4 + col; ctl.tick++; true } else onUp?.invoke() ?: false
+            Key.DirectionDown -> { if (ctl.page < last) { ctl.page++; ctl.idx = minOf(ctl.page * cols + col, list.lastIndex); ctl.tick++ }; true }
+            Key.DirectionUp -> if (ctl.page > 0) { ctl.page--; ctl.idx = ctl.page * cols + col; ctl.tick++; true } else onUp?.invoke() ?: false
             Key.DirectionLeft -> if (col == 0) onLeftEdge?.invoke() ?: false else false
-            Key.DirectionRight -> col == 3 || ctl.idx == list.lastIndex
+            Key.DirectionRight -> col == cols - 1 || ctl.idx == list.lastIndex
             else -> false
         }
     }) {
         // owner 29.12.: NEW DAWN posters closer together and bigger
         val gap = if (Nd.on) (maxWidth * .012f).coerceIn(8.dp, 16.dp) else (maxWidth * .022f).coerceIn(12.dp, 28.dp)
         val titleH = if (Nd.on) 24.dp else 30.dp
-        val slotW = (maxWidth - gap * 3) / 4
+        val slotW = (maxWidth - gap * (cols - 1)) / cols
         val posterH = minOf(slotW * 1.5f, maxHeight - titleH - (if (Nd.on) 4.dp else 12.dp)).coerceAtLeast(80.dp)
         val posterW = minOf(slotW, posterH / 1.5f)
         androidx.compose.animation.AnimatedContent(ctl.page, Modifier.fillMaxSize(), label = "pages",  // i18n-ignore
@@ -493,12 +496,12 @@ fun PosterPager(
                     androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)))
             }) { pg ->
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
-                for (c in 0 until 4) {
-                    val i = pg * 4 + c
+                for (c in 0 until cols) {
+                    val i = pg * cols + c
                     Box(Modifier.width(slotW).height(posterH + titleH), contentAlignment = Alignment.TopCenter) {
                         val v = list.getOrNull(i)
                         if (v != null) key(v.id + v.url) {
-                            val frm = ctl.fr(i).let { r -> if (entry != null && i == pg * 4) Modifier.focusRequester(entry) else Modifier }
+                            val frm = ctl.fr(i).let { r -> if (entry != null && i == pg * cols) Modifier.focusRequester(entry) else Modifier }
                             PosterCell(v, frm.width(posterW).height(posterH + titleH), posterH, ctl.fr(i),
                                 onFocus = { ctl.idx = i; onFocusIdx(i) },
                                 onLong = onLong?.let { l -> { l(i, v) } }) { ctl.idx = i; onOpen(i, v) }

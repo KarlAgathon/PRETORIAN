@@ -77,7 +77,8 @@ fun GroupTwoPane(groups: List<PaneGroup>, mem: HashMap<String, Int>, memKey: Str
         return ok
     }
     Row(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth(.30f).fillMaxHeight()) { androidx.compose.runtime.CompositionLocalProvider(LocalWindowArc provides true) {
+        // owner 29.12.: in NEW DAWN the services list is narrower and the posters get the room (3 per row, bigger)
+        Box(Modifier.fillMaxWidth(if (Nd.on) .25f else .30f).fillMaxHeight()) { androidx.compose.runtime.CompositionLocalProvider(LocalWindowArc provides true) {
             Rotor(groups.map { x -> RotorItem(x.id, x.name, icon = if (x.svc == null) x.icon else null,
                     lead = x.svc?.let { s -> @Composable { d: Dp -> ServiceLogo(s, d * 1.1f) } }, value = x.line,
                     check = if (x.id == committed) true else null) },
@@ -88,7 +89,7 @@ fun GroupTwoPane(groups: List<PaneGroup>, mem: HashMap<String, Int>, memKey: Str
                     committed = a.id; mem["$memKey.c"] = groups.indexOf(x); ctl.idx = 0; ctl.page = 0 },
                 onRight = { if (sel == committed) enter() else false })
         } }
-        Column(Modifier.weight(1f).fillMaxHeight().padding(start = 24.dp, end = 12.dp, top = 4.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight().padding(start = if (Nd.on) 16.dp else 24.dp, end = if (Nd.on) 0.dp else 12.dp, top = 4.dp)) {
             if (g == null) { T(tr("Izaberi i pritisni OK"), 18.sp, Rot.Soft); return@Column }
             T(header(g, (items as? Load.Ok)?.value?.size), headerSize.sp, Rot.Text, FontWeight.SemiBold, maxLines = 2)
             Spacer(Modifier.height(14.dp))
@@ -96,7 +97,7 @@ fun GroupTwoPane(groups: List<PaneGroup>, mem: HashMap<String, Int>, memKey: Str
                 is Load.Loading -> T(tr("Učitavam…"), 15.sp, Rot.Soft)
                 is Load.Err -> T(tr("Nije se učitalo"), 15.sp, Rot.Soft)
                 is Load.Ok -> if (st.value.isEmpty()) T(tr(if (!Tmdb.enabled()) "Ova lista trenutno nije dostupna" else empty), 15.sp, Rot.Soft)
-                    else PosterPager(st.value, ctl, Modifier.fillMaxWidth().weight(1f),
+                    else PosterPager(st.value, ctl, Modifier.fillMaxWidth().weight(1f), cols = if (Nd.on) 3 else 4,
                         onLeftEdge = { inContent = false; scope.launch { delay(30); rotorFr.tryFocus() }; true }) { _, v -> v.open(nav) }
             }
         }
