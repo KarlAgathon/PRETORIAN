@@ -330,6 +330,7 @@ private val SETTINGS_LINKS = mapOf(
         SettingsLink("update", "Ažuriranje", "Provjeri i instaliraj novu verziju", R.drawable.lc_download),
         SettingsLink("backup", "Backup i vraćanje", "Sačuvaj ili vrati postavke", R.drawable.lc_archive),
         SettingsLink("diagnostics", "Dijagnostika", "Zastoji, pali kanali i rušenja", R.drawable.lc_gauge2),
+        SettingsLink("usage", "Statistika korištenja", "Gledanje, promet, VPN i kvalitet", R.drawable.lc_bar_chart),
         SettingsLink("storage", "Pohrana i resetovanje", "Privremeni podaci i vraćanje na početno", R.drawable.lc_trash_2),
         SettingsLink("about", "O aplikaciji", "Verzija, uređaj i licence", R.drawable.lc_info),
     ),
@@ -496,6 +497,7 @@ private fun SettingsPage(nav: Nav, ses: SetSession, e: SetEntry) {
                 "reminders" -> RemindersV2(nav)
                 "notifications" -> NotificationsV2()
                 "diagnostics" -> DiagnosticsV2()
+                "usage" -> NdUsagePage()
                 "backup" -> BackupSettings()
                 "update" -> UpdatesRotary()
                 "about" -> AboutV2(onSub = { ses.push(it) }, onSection = { id -> ses.openPath(id, false) })

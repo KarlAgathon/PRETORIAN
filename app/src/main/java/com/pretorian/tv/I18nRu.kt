@@ -3040,4 +3040,34 @@ Fajl je prevelik.|Файл слишком большой.
 ✓ Poslano na TV. Na TV-u izaberi šta vratiti.|✓ Отправлено на ТВ. На ТВ выберите, что восстановить.
 Izaberi backup fajl (.json). Možeš ga uzeti i s Google Drivea.|Выберите файл резервной копии (.json). Можно взять и из Google Drive.
 Izaberi fajl|Выбрать файл
+Nema mreže|Нет сети
+Kabl (Ethernet)|Кабель (Ethernet)
+Druga mreža|Другая сеть
+Nepoznato|Неизвестно
+Statistika korištenja|Статистика использования
+Period|Период
+Gledanje|Просмотр
+Najduže gledan kanal|Дольше всего смотрели канал
+Promet aplikacije|Трафик приложения
+sve što je ova aplikacija primila|всё, что получило это приложение
+Poslano|Отправлено
+samo količina · brzina slanja se ne mjeri|только объём · скорость отправки не измеряется
+Najveća brzina|Максимальная скорость
+najveće preuzimanje u 10 sekundi|максимальная загрузка за 10 секунд
+TV · Filmovi · Serije|ТВ · Фильмы · Сериалы
+Ostalo (EPG, slike, ažuriranja)|Прочее (телегид, картинки, обновления)
+Mreža i VPN|Сеть и VPN
+Lokalna IP adresa|Локальный IP-адрес
+VPN IP adresa|IP-адрес VPN
+Javna IP adresa|Публичный IP-адрес
+OK pita jedan servis (ipify.org) · samo tada|OK запрашивает один сервис (ipify.org) · только тогда
+OK · prikaži|OK · показать
+S VPN-om / bez VPN-a|С VPN / без VPN
+VPN pao|VPN отключался
+nije zabilježeno|не зафиксировано
+Zastoji slike|Зависания изображения
+Sam popravio|Исправлено само
+koliko puta se kanal sam ponovo spojio|сколько раз канал сам переподключился
+Obriši statistiku prometa|Очистить статистику трафика
+Gledanje, promet, VPN i kvalitet|Просмотр, трафик, VPN и качество
 """.trimIndent()

@@ -243,6 +243,8 @@ fun PretorianApp() {
         OptionRow("Ostani", R.drawable.lc_check) { askExit = false }
         OptionRow("Izađi", R.drawable.lc_x, color = C.Danger) { askExit = false; (ctx as? android.app.Activity)?.finish() }
     }
+    // Sistem › Statistika korištenja: the app's own traffic, VPN on/off and drops, sampled every 10 s (only counters, no content)
+    LaunchedEffect(Unit) { while (true) { delay(10_000); try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Traffic.sample(ctx) } } catch (_: Exception) {} } }
     // goals of your teams (Sport › long OK › My teams): checked every 3 minutes wherever you are, only when you have teams
     LaunchedEffect(Unit) {
         delay(4_000)

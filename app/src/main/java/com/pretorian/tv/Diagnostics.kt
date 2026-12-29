@@ -602,9 +602,18 @@ fun DiagExportDialog(start: DiagReport.Kind? = null, onDismiss: () -> Unit) {
         val valid = ok && f.exists() && f.length() > 64 && try { f.inputStream().use { i -> val b = ByteArray(4096); val n = i.read(b); java.nio.charset.StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(b, 0, maxOf(0, n - 4))); true } } catch (_: Throwable) { false }
         if (!valid) { if (ok) DiagLife.export(k.name, android.os.SystemClock.elapsedRealtime() - t0, f, "failed integrity check (empty or not UTF-8)"); f.delete(); refused = true; return@LaunchedEffect }  // i18n-ignore
         withContext(Dispatchers.IO) { DiagLife.export(k.name, android.os.SystemClock.elapsedRealtime() - t0, f, "ok") }  // i18n-ignore
-        file = f
+        // NEW DAWN (approved): the report goes to the phone as a ZIP (smaller, one file); after the phone really downloaded
+        // it, the old logs on the box are deleted and a new log starts
+        val zip = if (!Nd.on) null else withContext(Dispatchers.IO) { try { File(dir, f.nameWithoutExtension + ".zip").also { z ->
+            java.util.zip.ZipOutputStream(z.outputStream().buffered()).use { zo -> zo.putNextEntry(java.util.zip.ZipEntry(f.name)); f.inputStream().use { it.copyTo(zo) }; zo.closeEntry() } }
+            } catch (_: Throwable) { null } }
+        val send = zip?.takeIf { it.length() > 0 } ?: f
+        file = send
         until = System.currentTimeMillis() + 5 * 60_000L
-        val r = PhoneLink.startDownload(f.name, f, "text/plain; charset=utf-8") { done = true; DiagLife.transfer("file served to the phone (download completed)") }  // i18n-ignore
+        val r = PhoneLink.startDownload(send.name, send, if (send === f) "text/plain; charset=utf-8" else "application/zip") {  // i18n-ignore
+            done = true; DiagLife.transfer("file served to the phone (download completed)")  // i18n-ignore
+            if (Nd.on) { DiagStore.clearAll(); Prefs.put("diag_pending", ""); DiagEvents.add("diag", "logs cleared after the report was downloaded; new log started") }  // i18n-ignore
+        }
         url = r?.first; session = r?.second ?: 0L
         DiagLife.transfer(if (r == null) "QR/link could not be started (no local network address)" else "QR shown")  // i18n-ignore
     }

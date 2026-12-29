@@ -84,7 +84,7 @@ object SettingsTree {
         "home" to listOf("general"),
         "privacy" to listOf("pin", "parental"),
         "sportscenter" to listOf("sports"),
-        "system" to listOf("update", "backup", "diagnostics", "storage", "about"),
+        "system" to listOf("update", "backup", "diagnostics", "usage", "storage", "about"),
         "notify" to listOf("notifications", "reminders"),
     )
 
