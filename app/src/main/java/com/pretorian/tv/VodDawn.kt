@@ -382,7 +382,7 @@ private fun VodGalleryBody(title: String, icon: Int, items: Load<List<VItem>>, m
             }
         }
         Column(Modifier.weight(1f).fillMaxHeight().padding(start = 12.dp, end = 12.dp, top = 4.dp)) {
-            T(title + " (" + list.size + ")", if (Nd.on) 20.sp else 28.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)  // i18n-ignore — owner 29.12.: the size of the header crumb
+            T(title + " (" + list.size + ")", if (Nd.on) 18.sp else 28.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)  // i18n-ignore — owner 29.12.: the size of the header crumb
             Spacer(Modifier.height(if (Nd.on) 6.dp else 14.dp))
             PosterPager(list, ctl, Modifier.fillMaxWidth().weight(1f), entry = fr,
                 onFocusIdx = { i -> mem[key] = i; focusIdx = i },
@@ -544,7 +544,7 @@ private fun NdPosterRows(
             else -> false
         }
     }) {
-        val gap = (maxWidth * .008f).coerceIn(6.dp, 12.dp)
+        val gap = (maxWidth * .016f).coerceIn(10.dp, 20.dp)
         val titleH = 22.dp
         val slotW = (maxWidth - gap * (cols - 1)) / cols
         // owner 29.12.: one row of three big posters fills the height (for people who don't see well); the next row slides in smoothly
@@ -692,14 +692,14 @@ private fun StreamingTwoPane(p: Playlist, mem: HashMap<String, Int>, nav: Nav) {
         Box(Modifier.fillMaxWidth(if (Nd.on) .25f else .30f).fillMaxHeight()) { androidx.compose.runtime.CompositionLocalProvider(LocalWindowArc provides true) {
             Rotor(SERVICES.map { s -> RotorItem(s.name, s.name, lead = { d -> ServiceLogo(s, d * 1.1f) }, check = if (s.name == committed) true else null) },
                 sel, onSelect = { sel = it.id; mem["st"] = SERVICES.indexOfFirst { s -> s.name == it.id } },
-                rowsWidth = .92f, focusRequester = rotorFr, scale = 1.08f,
+                rowsWidth = .92f, focusRequester = rotorFr, scale = if (Nd.on) 1f else 1.08f,
                 onActivate = { a -> committed = a.id; mem["stc"] = SERVICES.indexOfFirst { s -> s.name == a.id }; ctl.idx = 0; ctl.page = 0 },
                 onRight = { if (sel == committed) enter() else false })
         } }
-        Column(Modifier.weight(1f).fillMaxHeight().padding(start = if (Nd.on) 16.dp else 24.dp, end = if (Nd.on) 0.dp else 12.dp, top = 4.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight().padding(start = if (Nd.on) 30.dp else 24.dp, end = if (Nd.on) 0.dp else 12.dp, top = 4.dp)) {
             if (svc == null) { T(tr("Izaberi servis i pritisni OK"), 18.sp, Rot.Soft); return@Column }
             val n = (items as? Load.Ok)?.value?.size
-            T(svc.name + (n?.let { "  |  " + trf("Serije (%s)", it) } ?: ""), if (Nd.on) 22.sp else 28.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)  // i18n-ignore
+            T(svc.name + (n?.let { "  |  " + trf("Serije (%s)", it) } ?: ""), if (Nd.on) 18.sp else 28.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)  // i18n-ignore
             Spacer(Modifier.height(if (Nd.on) 8.dp else 14.dp))
             when (val st = items) {
                 is Load.Loading -> T(tr("Učitavam…"), 15.sp, Rot.Soft)

@@ -83,15 +83,15 @@ fun GroupTwoPane(groups: List<PaneGroup>, mem: HashMap<String, Int>, memKey: Str
                     lead = x.svc?.let { s -> @Composable { d: Dp -> ServiceLogo(s, d * 1.1f) } }, value = x.line,
                     check = if (x.id == committed) true else null) },
                 sel, onSelect = { sel = it.id; mem[memKey] = groups.indexOfFirst { x -> x.id == it.id } },
-                rowsWidth = .92f, focusRequester = rotorFr, scale = scale,
+                rowsWidth = .92f, focusRequester = rotorFr, scale = if (Nd.on) 1f else scale,   // owner 29.12.: one font size on the page
                 onActivate = { a -> val x = groups.firstOrNull { it.id == a.id } ?: return@Rotor
                     if (onAction?.invoke(x) == true) return@Rotor
                     committed = a.id; mem["$memKey.c"] = groups.indexOf(x); ctl.idx = 0; ctl.page = 0 },
                 onRight = { if (sel == committed) enter() else false })
         } }
-        Column(Modifier.weight(1f).fillMaxHeight().padding(start = if (Nd.on) 16.dp else 24.dp, end = if (Nd.on) 0.dp else 12.dp, top = 4.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight().padding(start = if (Nd.on) 30.dp else 24.dp, end = if (Nd.on) 0.dp else 12.dp, top = 4.dp)) {
             if (g == null) { T(tr("Izaberi i pritisni OK"), 18.sp, Rot.Soft); return@Column }
-            if (Nd.on) NdCutText(header(g, (items as? Load.Ok)?.value?.size), 22f, Nd.Text, FontWeight.SemiBold)   // owner 29.12.: the size of the list names, not bigger
+            if (Nd.on) NdCutText(header(g, (items as? Load.Ok)?.value?.size), 18f, Nd.Text, FontWeight.SemiBold)   // owner 29.12.: the size of the list names, not bigger
             else T(header(g, (items as? Load.Ok)?.value?.size), headerSize.sp, Rot.Text, FontWeight.SemiBold, maxLines = 2)
             Spacer(Modifier.height(if (Nd.on) 8.dp else 14.dp))
             when (val st = items) {
