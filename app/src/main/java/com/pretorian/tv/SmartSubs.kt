@@ -1,5 +1,6 @@
 package com.pretorian.tv
 
+import androidx.compose.foundation.layout.size
 import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -223,7 +224,10 @@ fun SubsMenu(search: String, season: Int?, episode: Int?, online: Boolean, provi
             r.id.startsWith("h:") -> r
             r.id == "off" -> r.copy(icon = R.drawable.lc_x)
             r.id.startsWith("p:") || r.id == "none" -> r.copy(icon = R.drawable.lc_captions)
-            r.id.startsWith("o:") || r.id == "wait" || r.id == "na" -> r.copy(icon = R.drawable.lc_globe)
+            // owner 29.12.: online versions carry the flag of their language
+            r.id.startsWith("o:") -> subFlag(lang)?.let { f -> r.copy(lead = { d -> androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(f), null,
+                Modifier.size(d * 1.2f, d * .8f).clip(Rnd(3.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }) } ?: r.copy(icon = R.drawable.lc_globe)
+            r.id == "wait" || r.id == "na" -> r.copy(icon = R.drawable.lc_globe)
             r.id == "more" -> r.copy(icon = R.drawable.lc_plus, label = tr("Još titlova"))
             r.id == "size" -> r.copy(icon = R.drawable.lc_type)
             r.id == "shift" -> r.copy(icon = R.drawable.lc_clock)
@@ -284,10 +288,11 @@ fun SubsMenu(search: String, season: Int?, episode: Int?, online: Boolean, provi
 /** ROTOR 12: the right-hand information of the focused entry — only real data; "Nije dostupno" where the source gives nothing. */
 @Composable
 private fun SubInfoPanel(a: RotorItem, ranked: List<SubResult>, provider: List<String>, lang: String, moreMsg: String?, onlineOn: (String) -> Boolean) {
-    Column(Modifier.fillMaxWidth(.92f).clip(Rnd(10.dp)).background(Color(0x66101C30)).border(1.dp, Color(0x33FFFFFF), Rnd(10.dp)).padding(22.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        @Composable fun line(k: String, v: String?) = Row(Modifier.fillMaxWidth()) {
-            T(k, 15.sp, Rot.Soft, modifier = Modifier.width(170.dp)); T(v ?: tr("Nije dostupno"), 15.sp, Color.White, FontWeight.SemiBold, maxLines = 3)
+    // owner 29.12.: NEW DAWN — no box, the soft layer behind is enough; label and value in clean lines
+    Column((if (Nd.on) Modifier.fillMaxWidth() else Modifier.fillMaxWidth(.92f).clip(Rnd(10.dp)).background(Color(0x66101C30)).border(1.dp, Color(0x33FFFFFF), Rnd(10.dp))).padding(if (Nd.on) 4.dp else 22.dp),
+        verticalArrangement = Arrangement.spacedBy(if (Nd.on) 14.dp else 10.dp)) {
+        @Composable fun line(k: String, v: String?) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            T(k, 16.sp, Rot.Soft, modifier = Modifier.width(if (Nd.on) 150.dp else 170.dp)); T(v ?: tr("Nije dostupno"), 16.sp, Color.White, FontWeight.SemiBold, maxLines = if (Nd.on) 2 else 3)
         }
         when {
             a.id.startsWith("o:") -> {
@@ -464,3 +469,7 @@ private fun SubSizeRotor(onBack: () -> Unit) {
             tr("OK · Izaberi")) { ChosenList(listOf(tr(SubStyle.SIZES[SubStyle.size()]))) }
     }
 }
+
+
+/** the flag of a subtitle language, when the app has one */
+fun subFlag(lang: String): Int? = when (lang) { "sr" -> R.drawable.flag_rs; else -> Langs.APP.firstOrNull { it.code == lang }?.flag }
