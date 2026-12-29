@@ -1527,7 +1527,8 @@ fun NdTvSide(ch: Channel?) {
         val playing = PreviewSel.ch
         // owner 29.12.: a slightly smaller window, so the programme below has room for several shows
         // owner 29.12.: the window sits at the right edge, the programme stays readable below it
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).ndGlass(false, 12.dp).background(Color(0x99000000)), contentAlignment = Alignment.Center) {
+        // owner 30.12.: the window a bit to the right and a bit smaller, so three programme lines always fit under it
+        Box(Modifier.align(Alignment.End).fillMaxWidth(.9f).aspectRatio(16f / 9f).ndGlass(false, 12.dp).background(Color(0x99000000)), contentAlignment = Alignment.Center) {
             if (playing != null) PreviewBox(playing, Modifier.fillMaxSize().clip(Rnd(12.dp)))
             else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 NdIcon(R.drawable.lc_play, 44.dp, Nd.Soft)
@@ -1548,11 +1549,10 @@ fun NdTvSide(ch: Channel?) {
         // owner 29.12.: now and the next two or three shows, not only one
         // owner 29.12.: never a cut programme line — only as many shows as fit below the window (at most four)
         val all = (st as? Load.Ok)?.value.orEmpty().filter { it.end > now }.sortedBy { it.start }.take(4)
-        if (all.isEmpty()) { T(if (st is Load.Loading) tr("Učitavam program…") else tr("Nema EPG-a za ovaj kanal"), 15.sp, Nd.Dim); return@Column }
         val hm = remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()) }
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-        val fit = ((maxHeight.value - 6f) / 34f).toInt().coerceIn(1, 4)   // owner 29.12.: fill down to the last channel row
-        val list = all.take(fit)
+        // owner 30.12.: always three lines of the same size; a missing show is a soft grey "no EPG" line, never an empty space
+        Column(Modifier.align(Alignment.End).fillMaxWidth(.9f)) {
+        val list = all.take(3)
         Column {
         list.forEach { e ->
             val cur = e.start <= now
@@ -1564,6 +1564,12 @@ fun NdTvSide(ch: Channel?) {
                 if (cur) Box(Modifier.padding(top = 5.dp, start = 64.dp).fillMaxWidth().height(3.dp).clip(Rnd(2.dp)).background(Color(0x33FFFFFF))) {
                     Box(Modifier.fillMaxWidth(e.progress(now)).fillMaxHeight().background(Nd.Red))
                 }
+            }
+        }
+        repeat(3 - list.size) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                T("--:--", 16.sp, Color.White.copy(alpha = .3f), modifier = Modifier.width(64.dp))  // i18n-ignore
+                T(if (st is Load.Loading) tr("Učitavam program…") else tr("Nema EPG-a za ovaj kanal"), 17.sp, Color.White.copy(alpha = .35f), maxLines = 1, modifier = Modifier.weight(1f))
             }
         }
         }

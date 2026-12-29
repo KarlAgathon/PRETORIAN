@@ -3648,6 +3648,7 @@ DANAS|TODAY|HEUTE|DANAS|ДАНАС|ДНЕС|AZI|BUGÜN|OGGI|اليوم
 SUTRA|TOMORROW|MORGEN|SUTRA|СУТРА|УТРЕ|MÂINE|YARIN|DOMANI|غدًا
 MOJI TIMOVI|MY TEAMS|MEINE TEAMS|MOJE MOMČADI|МОЈИ ТИМОВИ|МОИТЕ ОТБОРИ|ECHIPELE MELE|TAKIMLARIM|LE MIE SQUADRE|فرقي
 ZAVRŠENO|FINISHED|BEENDET|ZAVRŠENO|ЗАВРШЕНО|ЗАВЪРШЕНИ|TERMINATE|BİTENLER|FINITE|انتهت
+Postavke › Sistem › Ažuriranje · jedan OK instalira|Settings › System › Updates · one OK installs|Einstellungen › System › Updates · ein OK installiert|Postavke › Sustav › Ažuriranje · jedan OK instalira|Подешавања › Систем › Ажурирање · један OK инсталира|Настройки › Система › Обновяване · едно OK инсталира|Setări › Sistem › Actualizări · un OK instalează|Ayarlar › Sistem › Güncelleme · tek OK kurar|Impostazioni › Sistema › Aggiornamenti · un OK installa|الإعدادات › النظام › التحديثات · ضغطة OK واحدة تثبّت
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {

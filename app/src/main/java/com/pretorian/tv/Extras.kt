@@ -207,3 +207,27 @@ private fun NdWhatsNew(blocks: List<Pair<String, List<String>>>, onDismiss: () -
         }
     }
 }
+
+/** owner 30.12.: when a new version comes out, a small card shows bottom right for a few seconds, over whatever is on
+ *  (also a film), once per version; it never takes the focus, so nothing that is being watched is interrupted */
+@Composable
+fun UpdateCornerNote() {
+    val u = Updater.available ?: return
+    var show by remember(u.name) { mutableStateOf(Prefs.str("upd_note_seen") != u.name) }
+    LaunchedEffect(u.name) { if (show) { Prefs.put("upd_note_seen", u.name); delay(6_000); show = false } }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
+        androidx.compose.animation.AnimatedVisibility(show,
+            enter = androidx.compose.animation.slideInHorizontally { it } + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.slideOutHorizontally { it } + androidx.compose.animation.fadeOut()) {
+            Row(Modifier.padding(end = 28.dp, bottom = 28.dp).widthIn(max = 460.dp).clip(Rnd(16.dp)).background(Color(0xE6141B28))
+                .border(1.dp, Color.White.copy(alpha = .35f), Rnd(16.dp)).padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(48.dp).clip(Rnd(12.dp)).background(Color(0xFF34B27B)), contentAlignment = Alignment.Center) { Ico(R.drawable.lc_cloud_download, 26.dp, Color.White) }
+                Spacer(Modifier.width(14.dp))
+                Column {
+                    T(trf("Nova verzija %s", u.name), 19.sp, Color.White, FontWeight.Bold, maxLines = 1)
+                    T(tr("Postavke › Sistem › Ažuriranje · jedan OK instalira"), 15.sp, Color(0xFFCFD5DE), maxLines = 2)
+                }
+            }
+        }
+    }
+}

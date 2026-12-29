@@ -3179,4 +3179,5 @@ DANAS|СЕГОДНЯ
 SUTRA|ЗАВТРА
 MOJI TIMOVI|МОИ КОМАНДЫ
 ZAVRŠENO|ЗАВЕРШЕНО
+Postavke › Sistem › Ažuriranje · jedan OK instalira|Настройки › Система › Обновления · один OK устанавливает
 """.trimIndent()

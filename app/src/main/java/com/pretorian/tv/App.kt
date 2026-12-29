@@ -411,6 +411,7 @@ fun PretorianApp() {
             CrashGuardDialog(nav)
             MatchFollowOverlay()
             ScoreCornerOverlay()
+            UpdateCornerNote()
         }
     }
     }
