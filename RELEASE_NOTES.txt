@@ -1,8 +1,11 @@
-3.0.4.3 – Settings fit the screen
+3.0.4.3 – Settings fit the screen, new first run, new TV bar
 
 - Settings drawn smaller as a whole (text and boxes together), so nothing is cut to "…" any more.
-- An opened category takes the whole screen; the list on the left hides. Back brings the list again.
+- An opened category takes the whole screen; the list on the left hides. ◀ at the left edge or Back brings the list again.
 - Playlist card: the four small boxes in two rows, buttons go to a second line when needed; the hint at the bottom no longer lies over the cards.
+- First run: language on the left (changes at once) with the notice on the right; how to begin (Xtream, M3U link, M3U file, Stalker) with a phone QR; the form with QR and a tip; loading page with a bar per part and "Start watching TV" as soon as the channels are in.
+- TV bar like the film bar: FROM START (only with archive) · PAUSE · FAVOURITE · SUBTITLES · AUDIO · TIMER · MORE, languages as flags, subtitles and audio as short lists above the bar; the next three shows under the running one.
+- Hold OK on a group or channel in TV, Movies and Series: Move, Hide, Lock, Rename, Delete (with a question) — the same menu as in Settings.
 
 3.0.4.2 – new Settings
 
