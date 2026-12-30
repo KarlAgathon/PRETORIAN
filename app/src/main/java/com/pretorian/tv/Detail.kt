@@ -465,6 +465,7 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
                     val unreleased = e == null
                     val soft = unreleased || (!watched && pr?.started != true)
                     RotorItem("e:${r.num}", "E%02d · ".format(r.num) + name, null, leadW = 1.35f, dim = unreleased,  // i18n-ignore
+                        valueColor = when { watched -> Color(0xFF34B27B); unreleased -> Color(0xFF5AA9FF); else -> null },
                         value = when {
                             unreleased -> fmtDate(r.t?.air).ifBlank { tr("uskoro") }
                             watched -> "✓ " + tr("Odgledano")  // i18n-ignore
@@ -501,7 +502,7 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
             if (epItems.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 T(when (eps) { is Load.Loading -> "Učitavam epizode…"; is Load.Err -> "Epizode se nisu učitale"; else -> "Nema epizoda" }, (15f * NdF).sp, C.Soft)
             } else key(cur) {
-                androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides Nd.on) { Rotor(epItems, jumpId, focusRequester = jumpFr, rowsWidth = if (Nd.on) .44f else .40f, scale = 1f, autoFocus = true, modifier = NdDetailPad,
+                androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides Nd.on) { Rotor(epItems, jumpId, focusRequester = jumpFr, rowsWidth = if (Nd.on) .40f else .40f, scale = 1f, autoFocus = true, modifier = if (Nd.on) NdEpPad else NdDetailPad,
                     title = listOfNotNull(title, trf("Sezona %s", cur)).joinToString(" / "),
                     onSelect = { a -> lastFocusNum = a.id.removePrefix("e:").toIntOrNull() ?: -1 },
                     onActivate = { a -> rows.firstOrNull { "e:${it.num}" == a.id }?.let { r -> if (r.e != null) playEp(r.e) else if (Nd.on) notOut = r } },
@@ -711,8 +712,8 @@ fun DetailBackdrop(backdrop: String?, poster: String?, key: String, ready: Boole
                 // 3.0.2.4 (Strong report: detail pages ~94 % janky, render+GPU 74 %): the dark shades are baked INTO the picture
                 // once, while it is decoded off the screen thread — every frame then draws one picture instead of a picture
                 // plus three full-screen transparent layers
-                coil.request.ImageRequest.Builder(ctx).data(backdrop).size(w, w * 9 / 16).memoryCacheKey("bdbake:$backdrop")
-                    .transformations(BakedShade(base.toArgbInt())).build()
+                coil.request.ImageRequest.Builder(ctx).data(backdrop).size(w, w * 9 / 16).memoryCacheKey("bdbake2:${Nd.on}:$backdrop")
+                    .transformations(BakedShade(base.toArgbInt(), Nd.on)).build()
             }
             AsyncImage(model = req, contentDescription = null, contentScale = ContentScale.Crop,
                 alignment = androidx.compose.ui.BiasAlignment(1f, -0.3f),
@@ -758,8 +759,8 @@ private fun Color.toArgbInt(): Int = android.graphics.Color.argb((alpha * 255).t
 
 /** 3.0.2.4: the detail page's left / top / bottom shades painted into the backdrop once (same stops as the live shades,
  *  deeper for brighter pictures), so the screen draws a single picture per frame */
-private class BakedShade(private val base: Int) : coil.transform.Transformation {
-    override val cacheKey: String = "bakedShade1:$base"  // i18n-ignore
+private class BakedShade(private val base: Int, private val soft: Boolean = false) : coil.transform.Transformation {
+    override val cacheKey: String = "bakedShade2:$base:$soft"  // i18n-ignore
     override suspend fun transform(input: android.graphics.Bitmap, size: coil.size.Size): android.graphics.Bitmap {
         val out = input.copy(android.graphics.Bitmap.Config.ARGB_8888, true) ?: return input
         val w = out.width.toFloat(); val h = out.height.toFloat()
@@ -770,7 +771,8 @@ private class BakedShade(private val base: Int) : coil.transform.Transformation 
             intArrayOf(a(.96f), a(.84f + .10f * k), a(.45f + .25f * k), a(.08f * k), a(0f), a(0f)),
             floatArrayOf(0f, .30f, .48f, .66f, .80f, 1f), android.graphics.Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, w * .80f, h, p)
-        p.shader = android.graphics.LinearGradient(0f, 0f, 0f, h, intArrayOf(a(.55f), a(0f), a(0f), a(.90f)),
+        p.shader = android.graphics.LinearGradient(0f, 0f, 0f, h, intArrayOf(a(.55f), a(0f), a(0f), a(if (soft) .45f else .90f)),  // owner 30.12.2026: no dark band at the bottom in NEW DAWN
+           
             floatArrayOf(0f, .16f, .55f, 1f), android.graphics.Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, w, h * .16f, p); c.drawRect(0f, h * .55f, w, h, p)
         return out
@@ -809,8 +811,9 @@ private fun NdEpisodeSide(e: Episode?, t: TmdbEp?, season: Int, num: Int, name: 
     val ctx = LocalContext.current
     val pr = e?.let { Watch.get(ctx, it.url) }
     val watched = pr?.watched == true
-    Column(Modifier.fillMaxSize().padding(start = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
-        Box(Modifier.fillMaxWidth(.9f).aspectRatio(16f / 9f).clip(Rnd(12.dp)).background(Color(0xFF1C2230)).border(1.dp, Color.White.copy(alpha = .2f), Rnd(12.dp))) {
+    // owner 30.12.2026 (approved mockup ep_v2): a bigger picture from the top, the text under it smaller, the story down to the bottom
+    Column(Modifier.fillMaxSize().padding(start = 40.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(Rnd(12.dp)).background(Color(0xFF1C2230)).border(1.dp, Color.White.copy(alpha = .2f), Rnd(12.dp))) {
             t?.still?.let { u -> AsyncImage(model = u, contentDescription = null, contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize().then(if (e == null || (!watched && pr?.started != true)) Modifier.blur(8.dp) else Modifier)) }
             val hint = when {
@@ -822,7 +825,7 @@ private fun NdEpisodeSide(e: Episode?, t: TmdbEp?, season: Int, num: Int, name: 
             pr?.takeIf { it.started && it.dur > 0 && !watched }?.let { p0 ->
                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(p0.fraction.coerceIn(.02f, 1f)).height(4.dp).background(Nd.Red)) }
         }
-        NdCutText(name, 24f, Color.White, FontWeight.SemiBold)
+        NdCutText(name, 22f, Color.White, FontWeight.SemiBold)
         // owner 30.12.2026 (photo: only minutes, no progress): a real progress bar — green when watched, red how far, grey not started
         val f = when { watched -> 1f; pr?.started == true && pr.dur > 0 -> pr.fraction.coerceIn(.02f, 1f); else -> 0f }
         if (e != null) Row(Modifier.fillMaxWidth(.9f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -834,8 +837,11 @@ private fun NdEpisodeSide(e: Episode?, t: TmdbEp?, season: Int, num: Int, name: 
         T(listOfNotNull(trf("Sezona %s", season) + " · " + trf("Epizoda %s", num), date.ifBlank { null },
             t?.runtime?.takeIf { it > 0 }?.let { trf("%s min", it) }, t?.vote?.takeIf { it > 0 }?.let { "★ " + String.format(java.util.Locale.US, "%.1f", it) })  // i18n-ignore
             .joinToString(" · "), (15f * NdF).sp, Color.White.copy(alpha = .75f), maxLines = 1)  // i18n-ignore
-        story?.let { T(it, (15f * NdF).sp, Color(0xFFDDE1E6), maxLines = 4) }
         t?.guests?.takeIf { it.isNotEmpty() }?.let { T(tr("Gostuju") + ": " + it.joinToString(", "), (13f * NdF).sp, Color.White.copy(alpha = .6f), maxLines = 1) }
+        story?.let { st -> androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val lines = (maxHeight.value / 21f).toInt().coerceIn(1, 14)   // as many whole lines as fit, never a cut line
+            T(st, (15f * NdF).sp, Color(0xFFDDE1E6), maxLines = lines)
+        } }
     }
 }
 
@@ -899,3 +905,8 @@ internal fun NdSeasonRing(f: Float, done: Boolean, d: androidx.compose.ui.unit.D
 
 /** owner 30.12.2026 (photo: "too big, looks unfinished"): the film / series page text 15 % smaller in NEW DAWN */
 internal val NdF: Float get() = if (Nd.on) .85f else 1f
+
+/** owner 30.12.2026 (ep_v2): the episodes stand closer to the left edge */
+internal val NdEpPad: androidx.compose.ui.Modifier get() = androidx.compose.ui.Modifier
+    .background(androidx.compose.ui.graphics.Brush.horizontalGradient(0f to androidx.compose.ui.graphics.Color(0xCC000000), .5f to androidx.compose.ui.graphics.Color(0x99000000), 1f to androidx.compose.ui.graphics.Color(0x73000000)))
+    .padding(start = 6.dp, end = 22.dp, top = 30.dp, bottom = 16.dp)

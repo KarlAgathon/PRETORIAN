@@ -124,6 +124,8 @@ data class RotorItem(
     val leadW: Float = 1f,
     /** NEW DAWN: a row that cannot be played yet (grey label) */
     val dim: Boolean = false,
+    /** owner 30.12.2026: a coloured value (green = watched, blue = coming) */
+    val valueColor: Color? = null,
 )
 
 /** Rotor click (Codex's sample), quiet, only while the app is in front and nothing plays full screen. Settings › Appearance can turn it off. */
@@ -570,7 +572,7 @@ private fun RotorTrail(it: RotorItem, size: Dp, font: Float) {
         it.check != null -> Box(Modifier.size(size * .62f).border(1.3.dp, Rot.Box, Rnd(4.dp)), contentAlignment = Alignment.Center) {
             if (it.check) Ico(R.drawable.lc_check, size * .5f, Rot.Text)
         }
-        it.value != null -> T(it.value, (font * .9f).sp, Rot.Soft, maxLines = 1)
+        it.value != null -> T(it.value, (font * .9f).sp, it.valueColor ?: Rot.Soft, maxLines = 1)
         it.chevron -> T("›", (font * 1.1f).sp, Rot.Soft)  // i18n-ignore
     }
 }
