@@ -548,7 +548,7 @@ private fun NdPosterRows(
             else -> false
         }
     }) {
-        val gap = (maxWidth * .016f).coerceIn(10.dp, 20.dp)
+        val gap = (maxWidth * .012f).coerceIn(8.dp, 16.dp)
         val titleH = 22.dp
         val slotW = (maxWidth - gap * (cols - 1)) / cols
         val posterH = minOf(slotW * 1.5f, maxHeight - titleH - 6.dp).coerceAtLeast(80.dp)
@@ -559,7 +559,8 @@ private fun NdPosterRows(
                 (androidx.compose.animation.slideInVertically(t) { h -> h * dir } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(320))) togetherWith
                     (androidx.compose.animation.slideOutVertically(t) { h -> -h * dir } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(220)))
             }) { r ->
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
+            // owner 30.12.: the row stands in the middle of the height, so there is no big empty band under the posters
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
                 // posters close together, the group to the right (the list stays on the left)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap, Alignment.End)) {
                     for (c in 0 until cols) {

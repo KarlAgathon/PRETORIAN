@@ -520,7 +520,8 @@ private fun NdRotorList(
         val card = LocalNdSideCard.current
         val inPlayer = LocalNdSideCard.current
         if (side != null) Box(Modifier.offset(sideX, 0.dp).width(W - listW - gap).fillMaxSize()
-            .padding(top = if (inPlayer) H * .14f else if (card) H * .05f else H * .02f, bottom = if (inPlayer) H * .14f else if (card) H * .05f else H * .02f)
+            // owner 30.12.: the top of the right side stands in one line with the first row of the list
+            .padding(top = if (inPlayer) H * .14f else if (card) H * .05f else maxOf(topPad, H * .02f) + 4.dp, bottom = if (inPlayer) H * .14f else if (card) H * .05f else H * .02f)
             .then(if (card) Modifier.clip(Rnd(16.dp)).background(Color(0x99000000)).padding(22.dp) else Modifier)
             .then(if (inSide) Modifier.border(1.dp, Color.White.copy(alpha = .35f), Rnd(6.dp)).padding(start = 10.dp) else Modifier)) {
             Box(Modifier.fillMaxSize().padding(bottom = 24.dp)) {
@@ -571,8 +572,8 @@ fun RotorInfo(icon: Int?, title: String, line: String? = null, ok: String? = nul
     // speed 3.0.2.1: no BoxWithConstraints (no sub-composition on every focus change) — the column centres itself in the panel
     if (Nd.on) {
         // owner 30.12.: the explanation stands on the right side of the screen, bigger, with room, never a lost small column
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-            androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth(.84f).verticalScroll(sc).padding(end = 14.dp, top = 8.dp, bottom = 48.dp)) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth(.84f).verticalScroll(sc).padding(end = 14.dp, top = 0.dp, bottom = 48.dp)) {
                 icon?.let { Box(Modifier.size(72.dp).clip(Rnd(16.dp)).background(Color(0x26FFFFFF)), contentAlignment = Alignment.Center) { Ico(it, 40.dp, Color.White) }; Spacer(Modifier.height(18.dp)) }
                 // owner 30.12.: the name always in one line, in the same size as the explanation's heading everywhere
                 NdCutText(title, 26f, Color.White, FontWeight.Bold)

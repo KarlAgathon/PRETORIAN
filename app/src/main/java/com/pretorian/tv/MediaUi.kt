@@ -179,7 +179,7 @@ private fun SpeedScale(sp: Float) {
 fun MenuExplain(icon: Int?, head: String, body: String, active: Boolean = false, art: (@Composable () -> Unit)? = null) {
     if (Nd.on) {
         // owner 30.12.: the explanation stands on the right side, in the middle of the height, a little away from the edge
-        Box(Modifier.fillMaxSize().padding(end = 12.dp), contentAlignment = Alignment.CenterEnd) {
+        Box(Modifier.fillMaxSize().padding(end = 12.dp), contentAlignment = Alignment.TopEnd) {
             Column(Modifier.fillMaxWidth(.82f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { if (art != null) art() else if (icon != null) Ico(icon, 72.dp, Color.White) }
                 T(head, 28.sp, Color.White, FontWeight.Bold, maxLines = 2)
@@ -263,7 +263,7 @@ fun pictureIcon(mode: Int): Int = when (mode) {
 fun PictureModeSide(mode: Int) {
     // owner 29.12.: the drawing at the right edge, the sentence right under it in the same width
     androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize(), horizontalAlignment = androidx.compose.ui.Alignment.End,
-        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Top) {
     // owner 29.12.: smaller, inside the height of the list on the left; text never cut
     androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxWidth(.66f)) {
         PictureDrawing(mode)
