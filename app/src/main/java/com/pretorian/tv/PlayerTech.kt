@@ -183,6 +183,17 @@ object StreamBackup {
     fun key(name: String): String =
         Sports.norm(name.replace(prefix, "")).replace(noise, " ").replace(Regex("[^\\p{L}\\p{N}]+"), "")
 
+    /**
+     * owner 30.12.2026 ("24 KITCHEN" = "24KITCHEN HD"): the same channel when the cleaned names are equal, or one starts with the
+     * other and they share at least 6 letters / digits and most of the name (so "Discovery" never takes "Discovery Science")
+     */
+    fun similar(a: String, b: String): Boolean {
+        if (a.isEmpty() || b.isEmpty()) return false
+        if (a == b) return true
+        val s = if (a.length <= b.length) a else b; val l = if (s === a) b else a
+        return s.length >= 6 && l.startsWith(s) && s.length.toFloat() / l.length >= .7f
+    }
+
     suspend fun find(ctx: android.content.Context, ch: Channel, tried: Set<String>): Channel? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val k = key(ch.name); val epg = ch.epg?.lowercase()?.ifBlank { null }
         if (k.length < 2 && epg == null) return@withContext null
@@ -191,7 +202,7 @@ object StreamBackup {
         val ordered = pls.sortedBy { if (it.id == ch.pid) 0 else 1 }
         for (p in ordered) {
             val all = try { Repo.allChannels(p) } catch (e: Exception) { continue }
-            val same = all.filter { it.url !in tried && it.url != ch.url && key(it.name) == k && (k.length >= 3 || (epg != null && it.epg?.lowercase() == epg)) }
+            val same = all.filter { it.url !in tried && it.url != ch.url && similar(key(it.name), k) && (k.length >= 3 || (epg != null && it.epg?.lowercase() == epg)) }
             // NEW DAWN (Zaštita od zamrzavanja › Najbolji kvalitet prvi): a source that last worked first, then the best quality;
             // only the order changes — still one source at a time, nothing is probed in parallel
             val hit = if (Recover.bestFirst) same.sortedWith(compareBy({ if (ChannelHealth.of(it.url) == true) 0 else if (ChannelHealth.of(it.url) == false) 2 else 1 },

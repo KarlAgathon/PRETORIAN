@@ -1,5 +1,9 @@
 package com.pretorian.tv
 
+import androidx.compose.foundation.verticalScroll
+
+import androidx.compose.foundation.layout.heightIn
+
 import androidx.compose.foundation.layout.BoxScope
 
 import android.content.Context
@@ -1720,6 +1724,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         if (bar && s.live && sameShow.size > 1 && dialog == null && side == null) {
             Column(Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 36.dp).width(360.dp).dawnGlass(16.dp).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 T(trf("Dostupno (%s)", sameShow.size), 15.sp, C.Text, FontWeight.Bold, modifier = Modifier.padding(start = 6.dp, bottom = 2.dp))
+                // owner 30.12.2026: every copy of the channel, scrollable; the list is ready in the background when the channel starts
+                Column(Modifier.heightIn(max = 400.dp).then(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 sameShow.forEach { c ->
                     val cur = c.url == item.url
                     Focusable(onClick = { if (!cur) { items = listOf(PlayItem(c.name, c.url, c.logo, c.num.toString(), c)) + items.filterNot { it.url == c.url }; index = 0; bar = false } },
@@ -1728,9 +1734,11 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             ChannelLogo(c.logo, c.name)
                             T(c.name, 15.sp, if (f) Dawn.onPill else C.Text, maxLines = 1, modifier = Modifier.weight(1f))
+                            qualityTag(c.name)?.let { q -> T(q, 12.sp, if (f) Dawn.onPill else C.Soft) }
                             if (cur) Ico(R.drawable.lc_check, 16.dp, if (f) Dawn.onPill else C.Text)
                         }
                     }
+                }
                 }
             }
         }
@@ -1968,7 +1976,9 @@ suspend fun sameShowOf(p: Playlist, ch: Channel, title: String?): List<Channel> 
     if (MatchWatch.on(ch.url)) return@withContext MatchWatch.alts
     val all = try { Repo.allChannels(p) } catch (e: Exception) { return@withContext emptyList() }
     val key = StreamBackup.key(ch.name)
-    val same = if (key.length >= 2) all.filter { StreamBackup.key(it.name) == key } else emptyList()
+    // owner 30.12.2026: every copy of the channel in the playlist (similar names too), the one that worked and the best quality first
+    val same = if (key.length >= 2) all.filter { StreamBackup.similar(StreamBackup.key(it.name), key) }
+        .sortedWith(compareBy({ if (ChannelHealth.of(it.url) == false) 1 else 0 }, { -qualityRank(it.name) })) else emptyList()
     val t = title?.trim().orEmpty()
     val byGuide = if (t.length >= 6 && MATCH_TITLE.matches(t)) {
         val now = System.currentTimeMillis()
@@ -1979,7 +1989,7 @@ suspend fun sameShowOf(p: Playlist, ch: Channel, title: String?): List<Channel> 
         val ids = progs.filter { mine == null || (it.start == mine.start && it.end == mine.end) }.map { it.channel.lowercase() }.toSet()
         all.filter { it.epg?.lowercase() in ids }
     } else emptyList()
-    (listOf(ch) + same + byGuide).distinctBy { it.url }.take(8).let { if (it.size > 1) it else emptyList() }
+    (listOf(ch) + same + byGuide).distinctBy { it.url }.take(12).let { if (it.size > 1) it else emptyList() }
 }
 
 /** Formats for films and series (approved): Auto, Zoom, Fit, Stretch (index into [FORMATS]). */
