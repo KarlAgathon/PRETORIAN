@@ -326,7 +326,7 @@ private fun NdOnboarding(nav: Nav, legalDone: Boolean, showSkip: Boolean) {
                         NdSetupChoice(l.native, null, check = l.code == Look.code, focusRequester = if (l.code == Look.code) cur else null,
                             lead = { androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(l.flag), null,
                                 Modifier.size(30.dp, 20.dp).clip(Rnd(3.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }) {
-                            if (l.code != Look.code) { setAppLang(ctx, l.code); rev++ } else ok.tryFocus()
+                            if (l.code != Look.code) { setAppLang(ctx, l.code); rev++ } else runCatching { ok.requestFocus() }
                         }
                     }
                     LaunchedEffect(Unit) { cur.tryFocus() }
