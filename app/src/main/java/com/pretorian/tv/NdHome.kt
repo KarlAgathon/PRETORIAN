@@ -78,7 +78,8 @@ fun NdShell(top: Screen, nav: Nav, content: @Composable () -> Unit) {
         Box(Modifier.fillMaxSize().background(Nd.Ink)) {
             when {
                 top == Screen.Home -> NdHome(nav)
-                top is Screen.MovieDetail || top is Screen.SeriesDetail || top == Screen.Sports -> content()
+                top is Screen.MovieDetail || top is Screen.SeriesDetail -> CompositionLocalProvider(LocalNdListScale provides .82f) { content() }  // owner 30.12.2026: smaller, nothing cut
+                top == Screen.Sports -> content()
                 // the first run draws its own full screen (no header yet)
                 top == Screen.AddPlaylist && Store.playlists(LocalContext.current).isEmpty() && Welcome.tab < 0 -> content()
                 else -> {

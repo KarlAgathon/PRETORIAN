@@ -89,7 +89,7 @@ private fun DBtn(text: String, primary: Boolean = false, fr: FocusRequester? = n
         Row(Modifier.align(Alignment.Center).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val fg = if (primary) C.Bg else if (f) C.OnRed else C.Text
             lead?.invoke(fg)
-            T(text, 14.sp, fg, FontWeight.Bold)
+            T(text, (14f * NdF).sp, fg, FontWeight.Bold)
         }
     }
 }
@@ -109,7 +109,7 @@ private fun Cast(people: List<Person>) {
             Column(Modifier.width(74.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(52.dp).clip(CircleShape).background(C.CardHi).border(1.dp, C.Line, CircleShape), contentAlignment = Alignment.Center) {
                     if (p.photo != null) AsyncImage(model = p.photo, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                    else T(p.name.split(' ').mapNotNull { it.firstOrNull()?.toString() }.take(2).joinToString(""), 14.sp, C.Soft, FontWeight.Bold)
+                    else T(p.name.split(' ').mapNotNull { it.firstOrNull()?.toString() }.take(2).joinToString(""), (14f * NdF).sp, C.Soft, FontWeight.Bold)
                 }
                 T(p.name, 11.sp, C.Text, modifier = Modifier.padding(top = 4.dp))
                 T(p.role, 9.sp, C.Muted)
@@ -191,30 +191,30 @@ fun OnyxMovieDetail(v: Vod, nav: Nav) {
             // owner 29.12.: the description uses the whole right side (to half a cm from the edge), not a narrow column
             // owner 30.12.2026: in NEW DAWN the title stands at the top, level with the first button
             Column(Modifier.fillMaxWidth(if (Nd.on) 1f else 0.66f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp, if (Nd.on) Alignment.Top else Alignment.CenterVertically)) {
-                if (Nd.on) NdCutText(title.uppercase(), 30f, Color.White, FontWeight.Bold, spacing = .03f) else T(title, 34.sp, Color.White, FontWeight.Bold, maxLines = 2)
+                if (Nd.on) T(title.uppercase(), 24.sp, Color.White, FontWeight.Bold, maxLines = 2)  /* owner 30.12.2026: whole title, smaller */ else T(title, 34.sp, Color.White, FontWeight.Bold, maxLines = 2)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     (i?.marks ?: emptyList()).filter { it == "4K" || it == "HDR" }.forEach {  // i18n-ignore
-                        Box(Modifier.border(1.dp, Color.White, Rnd(5.dp)).padding(horizontal = 6.dp, vertical = 1.dp)) { T(it, 13.sp, Color.White, FontWeight.Bold) }
+                        Box(Modifier.border(1.dp, Color.White, Rnd(5.dp)).padding(horizontal = 6.dp, vertical = 1.dp)) { T(it, (13f * NdF).sp, Color.White, FontWeight.Bold) }
                     }
                     val r = (m?.tmdbRating ?: v.rating?.replace(',', '.')?.toDoubleOrNull())?.takeIf { it > 0 }
-                    if (r != null) T("★ " + String.format(java.util.Locale.US, "%.1f", r), 15.sp, Color(0xFFF5C518), FontWeight.SemiBold)  // i18n-ignore
+                    if (r != null) T("★ " + String.format(java.util.Locale.US, "%.1f", r), (15f * NdF).sp, Color(0xFFF5C518), FontWeight.SemiBold)  // i18n-ignore
                     val parts = listOfNotNull((m?.year ?: i?.year)?.take(4), fmtMin(mins).ifBlank { null }, translated(m?.genres ?: i?.genre)?.split(", ")?.take(3)?.joinToString(" · "))
-                    T(parts.joinToString("  •  "), 15.sp, Color(0xFFDDE1E6))  // i18n-ignore
+                    T(parts.joinToString("  •  "), (15f * NdF).sp, Color(0xFFDDE1E6))  // i18n-ignore
                 }
                 val needFree = m?.overview == null && i?.plot.isNullOrBlank() && meta !is Load.Loading && info !is Load.Loading
                 val free by load(v.name, needFree) { if (needFree) FreeMeta.movieFull(v.name) else null }
                 val plot = translated(m?.overview ?: i?.plot?.ifBlank { null } ?: (free as? Load.Ok)?.value?.plot)
-                if (plot != null) T(plot, 15.sp, Color(0xFFDDE1E6), maxLines = if (Nd.on) 6 else 4)
+                if (plot != null) T(plot, (15f * NdF).sp, Color(0xFFDDE1E6), maxLines = if (Nd.on) 6 else 4)
                 val dir = (m?.people?.firstOrNull { it.role == "Režija" }?.name ?: i?.director)?.trim()?.ifBlank { null }
                 val cast = (m?.people?.filter { it.role != "Režija" && it.role != "Autor" }?.take(4)?.joinToString(", ") { it.name }
                     ?: i?.cast?.split(',')?.map { it.trim() }?.filter { it.isNotBlank() }?.take(4)?.joinToString(", "))?.ifBlank { null }
-                if (cast != null) T(tr("Glumci") + ": " + cast, 14.sp, Silver.TextSoft, maxLines = 2)
-                if (dir != null) T(tr("Režija") + ": " + dir, 14.sp, Silver.TextSoft, maxLines = 1)
+                if (cast != null) T(tr("Glumci") + ": " + cast, (14f * NdF).sp, Silver.TextSoft, maxLines = 2)
+                if (dir != null) T(tr("Režija") + ": " + dir, (14f * NdF).sp, Silver.TextSoft, maxLines = 1)
                 if (started) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.weight(1f).height(4.dp).clip(Rnd(2.dp)).background(Color(0x40FFFFFF))) {
                         Box(Modifier.fillMaxWidth(pr!!.fraction).fillMaxHeight().background(Color.White))
                     }
-                    T(trf("još %s min", (((pr!!.dur - pr.pos) / 60_000).toInt()).coerceAtLeast(1)), 13.sp, Silver.TextSoft)
+                    T(trf("još %s min", (((pr!!.dur - pr.pos) / 60_000).toInt()).coerceAtLeast(1)), (13f * NdF).sp, Silver.TextSoft)
                 }
                 if (Nd.on) NdChosenChips(choice)
             }
@@ -439,14 +439,14 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
                 onRight = { if ((DetailMem.seriesLeft ?: "").startsWith("s:")) { inEps = true; scope2.launch { delay(80); jumpFr.tryFocus() }; true } else false },
             ) { _ ->
                 Column(Modifier.fillMaxWidth(if (Nd.on) 1f else .85f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp, if (Nd.on) Alignment.Top else Alignment.CenterVertically)) {
-                    if (Nd.on) NdCutText(title.uppercase(), 30f, Color.White, FontWeight.Bold, spacing = .03f) else T(title, 32.sp, Color.White, FontWeight.Bold, maxLines = 2)
+                    if (Nd.on) T(title.uppercase(), 24.sp, Color.White, FontWeight.Bold, maxLines = 2)  /* owner 30.12.2026: whole title, smaller */ else T(title, 32.sp, Color.White, FontWeight.Bold, maxLines = 2)
                     T(listOfNotNull((m?.year ?: fr?.year)?.take(4), if (seasons.size == 1) tr("1 sezona") else if (seasons.isNotEmpty()) trf("%s sezone", seasons.size) else null,
-                        translated(m?.genres ?: fr?.genre)?.split(", ")?.take(3)?.joinToString(" · ")).joinToString("  •  "), 15.sp, Color(0xFFDDE1E6))  // i18n-ignore
-                    translated(m?.overview ?: s.plot?.ifBlank { null } ?: fr?.plot)?.let { T(it, 15.sp, Color(0xFFDDE1E6), maxLines = if (Nd.on) 6 else 5) }
+                        translated(m?.genres ?: fr?.genre)?.split(", ")?.take(3)?.joinToString(" · ")).joinToString("  •  "), (15f * NdF).sp, Color(0xFFDDE1E6))  // i18n-ignore
+                    translated(m?.overview ?: s.plot?.ifBlank { null } ?: fr?.plot)?.let { T(it, (15f * NdF).sp, Color(0xFFDDE1E6), maxLines = if (Nd.on) 6 else 5) }
                     if (Nd.on && all.isNotEmpty()) {
                         // owner 30.12.2026: how much of the series is watched, as a green bar
                         val seen = remember(all, Watch.rev) { all.count { Watch.get(ctx, it.url)?.watched == true } }
-                        T(trf("Odgledano %s od %s epizoda", seen, all.size), 13.sp, Color(0xCCFFFFFF), modifier = Modifier.padding(top = 6.dp))
+                        T(trf("Odgledano %s od %s epizoda", seen, all.size), (13f * NdF).sp, Color(0xCCFFFFFF), modifier = Modifier.padding(top = 6.dp))
                         Box(Modifier.width(300.dp).height(4.dp).clip(Rnd(2.dp)).background(Color(0x33FFFFFF))) {
                             Box(Modifier.fillMaxWidth(seen.toFloat() / all.size).fillMaxHeight().background(Color(0xFF34B27B))) }
                         NdChosenChips(choice)
@@ -499,7 +499,7 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
             }
             val jumpId = remember(cur, rows.size) { if (jump != null && jump.first == cur) "e:${jump.second}" else rows.firstOrNull { it.e != null && Watch.get(ctx, it.e.url)?.watched != true }?.let { "e:${it.num}" } }
             if (epItems.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                T(when (eps) { is Load.Loading -> "Učitavam epizode…"; is Load.Err -> "Epizode se nisu učitale"; else -> "Nema epizoda" }, 15.sp, C.Soft)
+                T(when (eps) { is Load.Loading -> "Učitavam epizode…"; is Load.Err -> "Epizode se nisu učitale"; else -> "Nema epizoda" }, (15f * NdF).sp, C.Soft)
             } else key(cur) {
                 androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides Nd.on) { Rotor(epItems, jumpId, focusRequester = jumpFr, rowsWidth = if (Nd.on) .44f else .40f, scale = 1f, autoFocus = true, modifier = NdDetailPad,
                     title = listOfNotNull(title, trf("Sezona %s", cur)).joinToString(" / "),
@@ -517,11 +517,11 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
                         translated(r.t?.overview?.ifBlank { null } ?: (m?.overview ?: s.plot?.ifBlank { null } ?: fr?.plot)), fmtDate(r.t?.air)) }
                     else Column(Modifier.fillMaxWidth(if (Nd.on) 1f else .9f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
                         if (r != null) {
-                            T(trf("Sezona %s", r.season) + " · " + trf("Epizoda %s", r.num), 14.sp, Silver.TextSoft)
+                            T(trf("Sezona %s", r.season) + " · " + trf("Epizoda %s", r.num), (14f * NdF).sp, Silver.TextSoft)
                             T(r.e?.let { episodeTitle(it.title, it.num) } ?: r.t?.name ?: trf("Epizoda %s", r.num), 28.sp, Color.White, FontWeight.Bold, maxLines = 2)
                             val story = r.t?.overview?.ifBlank { null } ?: (m?.overview ?: s.plot?.ifBlank { null } ?: fr?.plot)
-                            translated(story)?.let { T(it, 15.sp, Color(0xFFDDE1E6), maxLines = 6) }
-                            r.t?.air?.let { d -> T(fmtDate(d), 13.sp, Silver.TextSoft) }
+                            translated(story)?.let { T(it, (15f * NdF).sp, Color(0xFFDDE1E6), maxLines = 6) }
+                            r.t?.air?.let { d -> T(fmtDate(d), (13f * NdF).sp, Silver.TextSoft) }
                             r.e?.let { e -> Watch.get(ctx, e.url)?.takeIf { it.started && it.dur > 0 }?.let { pr ->
                                 Box(Modifier.fillMaxWidth(.7f).height(3.dp).clip(Rnd(2.dp)).background(Color(0x40FFFFFF))) {
                                     Box(Modifier.fillMaxWidth(pr.fraction.coerceIn(0.02f, 1f)).fillMaxHeight().background(Color.White))
@@ -617,10 +617,10 @@ private fun EpisodeCard(r: EpRow, s: SeriesItem, w: Dp, fr: FocusRequester?, key
             // the focused episode gets a white badge so you see at once which one is selected
             if (img != null) Box(Modifier.align(Alignment.TopStart).padding(6.dp).clip(Rnd(6.dp))
                 .background(if (focusedNow) Color.White else Color(0xB8000000)).padding(horizontal = 8.dp, vertical = 2.dp)) {
-                T("E${r.num}", if (focusedNow) 15.sp else 13.sp, if (focusedNow) Color(0xFF111113) else Color.White, FontWeight.Bold)  // i18n-ignore
+                T("E${r.num}", if (focusedNow) (15f * NdF).sp else (13f * NdF).sp, if (focusedNow) Color(0xFF111113) else Color.White, FontWeight.Bold)  // i18n-ignore
             }
         }
-        T("E%02d — ".format(r.num) + name, 14.sp, if (e == null) Silver.TextSoft else Color.White, FontWeight.SemiBold, maxLines = 1)  // i18n-ignore
+        T("E%02d — ".format(r.num) + name, (14f * NdF).sp, if (e == null) Silver.TextSoft else Color.White, FontWeight.SemiBold, maxLines = 1)  // i18n-ignore
         val state = when {
             e == null && future -> r.t?.air?.let { trf("Izlazi %s", fmtDate(it)) } ?: tr("Još nije izašla")
             e == null -> tr("Čeka se provider")
@@ -664,10 +664,10 @@ private fun EpisodeDialog(r: EpRow, title: String, s: SeriesItem, m: Meta?, fmtD
                     T(e?.let { episodeTitle(it.title, it.num) } ?: r.t?.name ?: title, 26.sp, C.Text, FontWeight.ExtraBold, maxLines = 2)
                     val mins = e?.durSec?.takeIf { it > 0 }?.let { it / 60 } ?: r.t?.runtime ?: 0
                     val air = e?.air ?: r.t?.air
-                    T(listOfNotNull(if (mins > 0) fmtMin(mins) else null, air?.let { tr("Emitovano") + " " + fmtDate(it) }).joinToString(" · ").ifBlank { title }, 13.sp, C.Muted)  // i18n-ignore
+                    T(listOfNotNull(if (mins > 0) fmtMin(mins) else null, air?.let { tr("Emitovano") + " " + fmtDate(it) }).joinToString(" · ").ifBlank { title }, (13f * NdF).sp, C.Muted)  // i18n-ignore
                     val needFree = e?.plot.isNullOrBlank() && r.t?.overview == null
                     val free by load(s.name, r.season, r.num, needFree) { if (needFree) FreeMeta.episode(s.name, r.season, r.num) else null }
-                    T(translated(e?.plot?.ifBlank { null } ?: r.t?.overview ?: (free as? Load.Ok)?.value) ?: tr(if (free is Load.Loading) "Učitavam opis…" else "Opis epizode nije dostupan."), 14.sp, C.Soft, maxLines = 5)
+                    T(translated(e?.plot?.ifBlank { null } ?: r.t?.overview ?: (free as? Load.Ok)?.value) ?: tr(if (free is Load.Loading) "Učitavam opis…" else "Opis epizode nije dostupan."), (14f * NdF).sp, C.Soft, maxLines = 5)
                     if (pr != null && pr.started) ThinBar(pr.fraction, LampYellow, Modifier.fillMaxWidth(), 3.dp)
                     // compact overlay (spec 04): WATCH / RESUME and only the relevant one of Mark watched / unwatched
                     if (e != null) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -818,7 +818,7 @@ private fun NdEpisodeSide(e: Episode?, t: TmdbEp?, season: Int, num: Int, name: 
                 pr?.started == true && !watched -> trf("OK · Nastavi od %s", fmtClock(pr.pos))
                 else -> tr("OK · Gledaj")
             }
-            T(hint, 15.sp, Color.White, modifier = Modifier.align(Alignment.BottomStart).padding(12.dp).clip(Rnd(8.dp)).background(Color(0xA6000000)).padding(horizontal = 12.dp, vertical = 5.dp))
+            T(hint, (15f * NdF).sp, Color.White, modifier = Modifier.align(Alignment.BottomStart).padding(12.dp).clip(Rnd(8.dp)).background(Color(0xA6000000)).padding(horizontal = 12.dp, vertical = 5.dp))
             pr?.takeIf { it.started && it.dur > 0 && !watched }?.let { p0 ->
                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(p0.fraction.coerceIn(.02f, 1f)).height(4.dp).background(Nd.Red)) }
         }
@@ -829,13 +829,13 @@ private fun NdEpisodeSide(e: Episode?, t: TmdbEp?, season: Int, num: Int, name: 
             Box(Modifier.weight(1f).height(6.dp).clip(Rnd(3.dp)).background(Color(0x33FFFFFF))) {
                 Box(Modifier.fillMaxWidth(f).fillMaxHeight().background(if (watched) Color(0xFF34B27B) else Nd.Red)) }
             T(when { watched -> "✓ " + tr("Odgledano"); pr?.started == true && pr.dur > pr.pos -> trf("Još %s min", ((pr.dur - pr.pos) / 60_000).coerceAtLeast(1)); else -> tr("Nije počela") },  // i18n-ignore
-                14.sp, if (watched) Color(0xFF34B27B) else Color.White.copy(alpha = .8f), FontWeight.SemiBold)
+                (14f * NdF).sp, if (watched) Color(0xFF34B27B) else Color.White.copy(alpha = .8f), FontWeight.SemiBold)
         }
         T(listOfNotNull(trf("Sezona %s", season) + " · " + trf("Epizoda %s", num), date.ifBlank { null },
             t?.runtime?.takeIf { it > 0 }?.let { trf("%s min", it) }, t?.vote?.takeIf { it > 0 }?.let { "★ " + String.format(java.util.Locale.US, "%.1f", it) })  // i18n-ignore
-            .joinToString(" · "), 15.sp, Color.White.copy(alpha = .75f), maxLines = 1)  // i18n-ignore
-        story?.let { T(it, 15.sp, Color(0xFFDDE1E6), maxLines = 4) }
-        t?.guests?.takeIf { it.isNotEmpty() }?.let { T(tr("Gostuju") + ": " + it.joinToString(", "), 13.sp, Color.White.copy(alpha = .6f), maxLines = 1) }
+            .joinToString(" · "), (15f * NdF).sp, Color.White.copy(alpha = .75f), maxLines = 1)  // i18n-ignore
+        story?.let { T(it, (15f * NdF).sp, Color(0xFFDDE1E6), maxLines = 4) }
+        t?.guests?.takeIf { it.isNotEmpty() }?.let { T(tr("Gostuju") + ": " + it.joinToString(", "), (13f * NdF).sp, Color.White.copy(alpha = .6f), maxLines = 1) }
     }
 }
 
@@ -877,7 +877,7 @@ internal fun NdChosenChips(c: TrackChoice) {
         listOf(tr("Titl") + ": " + (c.sub?.lang?.let { langName(it) } ?: ndSubCode(c) ?: tr("Automatski")),
                tr("Audio") + ": " + (c.audio?.lang?.let { langName(it) } ?: tr("Automatski"))).forEach { t ->
             Box(Modifier.clip(Rnd(8.dp)).background(Color(0x1AFFFFFF)).border(1.dp, Color(0x38FFFFFF), Rnd(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp)) {
-                T(t, 13.sp, Color.White, FontWeight.SemiBold) }
+                T(t, (13f * NdF).sp, Color.White, FontWeight.SemiBold) }
         }
     }
 }
@@ -895,3 +895,7 @@ internal fun NdSeasonRing(f: Float, done: Boolean, d: androidx.compose.ui.unit.D
         if (done) Ico(R.drawable.lc_check, d * .34f, Color(0xFF34B27B))
     }
 }
+
+
+/** owner 30.12.2026 (photo: "too big, looks unfinished"): the film / series page text 15 % smaller in NEW DAWN */
+internal val NdF: Float get() = if (Nd.on) .85f else 1f
