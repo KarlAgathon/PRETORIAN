@@ -566,13 +566,13 @@ private fun RotorTrail(it: RotorItem, size: Dp, font: Float) {
 
 /** the big information of the centred item in the right panel: icon, title, line, OK hint (rule layout of every section) */
 @Composable
-fun RotorInfo(icon: Int?, title: String, line: String? = null, ok: String? = null, center: Boolean = false, extra: @Composable (() -> Unit)? = null) {
+fun RotorInfo(icon: Int?, title: String, line: String? = null, ok: String? = null, center: Boolean = true, extra: @Composable (() -> Unit)? = null) {
     // owner 30.11. (sport settings reference): the explanation is left-aligned, wraps naturally and has room
     val sc = LocalSideScroll.current ?: androidx.compose.foundation.rememberScrollState()
     // speed 3.0.2.1: no BoxWithConstraints (no sub-composition on every focus change) — the column centres itself in the panel
     if (Nd.on) {
         // owner 30.12.: the explanation stands on the right side of the screen, bigger, with room, never a lost small column
-        // owner 30.12. (TV groups): center = the explanation in the middle of the height, beside the list
+        // owner 30.12. (TV groups, then "the whole system must be like this"): the explanation in the middle of the height
         Box(Modifier.fillMaxSize(), contentAlignment = if (center) Alignment.CenterEnd else Alignment.TopEnd) {
             androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth(.84f).verticalScroll(sc).padding(end = 14.dp, top = 0.dp, bottom = if (center) 0.dp else 48.dp)) {
                 icon?.let { Box(Modifier.size(56.dp).clip(Rnd(14.dp)).background(Color(0x26FFFFFF)), contentAlignment = Alignment.Center) { Ico(it, 30.dp, Color.White) }; Spacer(Modifier.height(14.dp)) }
