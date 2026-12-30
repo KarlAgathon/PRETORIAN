@@ -220,10 +220,10 @@ fun NdSettingsRoot(nav: Nav, ses: SetSession, e: SetEntry) {
 @Composable
 private fun CompositionLocalProviderIcon(content: @Composable () -> Unit) {
     // owner 30.12.2026 (real TV photo, "pogledaj font proporcije"): the Settings pages were drawn at the big NEW DAWN scale,
-    // so tiles, buttons and cards were cut ("…"). Settings is drawn 18 % smaller as a whole (text and boxes together, the
+    // so tiles, buttons and cards were cut ("…"). Settings is drawn 28 % smaller as a whole (text and boxes together, the
     // proportions of the approved mockups) and never grows with the system font size beyond the design.
     val d = androidx.compose.ui.platform.LocalDensity.current
-    val small = remember(d) { androidx.compose.ui.unit.Density(d.density * .82f, d.fontScale.coerceAtMost(1f)) }
+    val small = remember(d) { androidx.compose.ui.unit.Density(d.density * .72f, d.fontScale.coerceAtMost(1f)) }
     androidx.compose.runtime.CompositionLocalProvider(LocalNdIconBadge provides true, androidx.compose.ui.platform.LocalDensity provides small, content = content)
 }
 
