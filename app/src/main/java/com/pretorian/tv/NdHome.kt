@@ -106,7 +106,7 @@ fun NdHome(nav: Nav) {
             else -> NdHomeItem(Screen.Settings, R.drawable.lc_settings, "Postavke", "Liste, reprodukcija, izgled, roditeljska kontrola i sistem.", if (Updater.available != null) 1 else 0)
         }
     } }
-    var sel by remember { mutableStateOf(NdHomeMem.sel.coerceIn(0, items.lastIndex)) }
+    var sel by remember { mutableStateOf((if (NdHomeMem.sel < 0) items.indexOfFirst { it.screen == Screen.Tv }.coerceAtLeast(0) else NdHomeMem.sel).coerceIn(0, items.lastIndex)) }
     val first = remember { FocusRequester() }
     val frs = remember(items.size) { List(items.size) { FocusRequester() } }
     LaunchedEffect(Unit) { (frs.getOrNull(sel) ?: first).tryFocus() }
@@ -146,7 +146,8 @@ fun NdHome(nav: Nav) {
     }
 }
 
-object NdHomeMem { var sel = 0 }
+/** -1 = the app was just started: owner 30.12.2026 — every start the focus is on TV (Search stays on top) */
+object NdHomeMem { var sel = -1 }
 
 /** Settings › Početna i navigacija › Stavke na Početnoj: Films, Series, Sport and Search can be hidden; TV and Settings always stay */
 object NdHomeItems {
