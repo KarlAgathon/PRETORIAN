@@ -7,6 +7,8 @@
 - Sound screen: drawings that explain Dolby (straight to the TV or plain stereo) and the sound shift; one-track films show language, 2.0/5.1 and the speakers.
 - Other player: the same menu on the left as everywhere — built-in player first, only video players (no gallery, file manager or system apps), green ✓ on the default, "Remember choice".
 - Empty categories: only the background picture, softly darkened, no blue card.
+- Player › holding OK on SUBTITLES: a short list above the bar — Off, up to five subtitles of the film (your languages first, with flags), OTHER SUBTITLES › for online, size and timing.
+- A film that stops and does not come back after the quiet tries: the same film (same title and year, the same language tag first) from your own playlist, from the same point — a card counts 3 s, OK switches now, Back stays. The old stream is closed first; never two at once.
 
 3.0.3.7 – film, series and player
 

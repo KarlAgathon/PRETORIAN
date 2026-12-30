@@ -1,5 +1,7 @@
 package com.pretorian.tv
 
+import androidx.compose.foundation.layout.BoxScope
+
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
@@ -306,7 +308,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     var gaveUp by remember { mutableStateOf(false) }              // 4 quiet tries did not bring the picture back
     var frozenMsg by remember { mutableStateOf(false) }
     /** NEW DAWN anti-freeze: the same channel from another source, offered in a card top right */
-    var ndOffer by remember { mutableStateOf<NdOffer?>(null) }           // no backup either: say so and keep trying every 20 s
+    var ndOffer by remember { mutableStateOf<NdOffer?>(null) }
+    var filmAlt by remember { mutableStateOf<FilmAlt?>(null) }               // owner 30.12.2026: the same film from another source           // no backup either: say so and keep trying every 20 s
     var digits by remember { mutableStateOf("") }              // channel number typed on the remote
     var digitTick by remember { mutableIntStateOf(0) }
     var prevIndex by remember { mutableIntStateOf(-1) }
@@ -519,6 +522,19 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                     reconnect = 0; gaveUp = false; frozenMsg = false
                     loadMedia(items[index], null, 0L)
                 } else fail()
+            }
+        } else if (Nd.on && !s.live && !refused && cur != null && cur.season == null && p != null) {
+            // owner 30.12.2026 (approved mockup stream cards): a film that stopped after the quiet tries — the same film (same title,
+            // same year, same language tag first) from your own playlist; the old stream is already stopped, only one is ever open
+            val request = mediaRequest.begin()
+            val selectedIndex = index
+            val pos = player.currentPosition.coerceAtLeast(cur.startAt ?: 0L)
+            backupTried += cur.url
+            val tried = backupTried.toSet()
+            playerScope.launch {
+                val alt = try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { FilmAlt.find(p.id, cur.title, tried) } } catch (_: Exception) { null }
+                if (!mediaRequest.current(request) || index != selectedIndex || items.getOrNull(index) != cur) return@launch
+                if (alt != null) { backupTried += alt.url; filmAlt = FilmAlt(cur, alt.url, alt.name, pos) } else fail()
             }
         } else fail()
     }
@@ -1015,6 +1031,16 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 T(if (s.live) trf("Slika stala · spajam ponovo %s/4", reconnect.coerceAtMost(4)) else trf("Spajam ponovo %s/4 · nastavlja od istog mjesta", reconnect.coerceAtMost(4)), 14.sp, Nd.Text)
             }
         }
+        filmAlt?.let { o ->
+            NdFilmSwitchCard(o, onNow = {
+                filmAlt = null
+                if (items.getOrNull(index) == o.cur) {
+                    items = items.toMutableList().also { l -> l[index] = o.cur.copy(url = o.url) }
+                    reconnect = 0; gaveUp = false; frozenMsg = false
+                    loadMedia(items[index], null, o.pos)
+                }
+            }, onStay = { filmAlt = null; frozenMsg = true })
+        }
         ndOffer?.let { o ->
             fun go() {
                 ndOffer = null
@@ -1249,7 +1275,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                             RotorItem("vmore", tr("Više"), R.drawable.lc_more_horizontal))
                     }
                     RotorBar(vItems, VodBarMem.sel ?: "pause", onSelect = { VodBarMem.sel = it.id }, focusRequester = playFr,
-                        onLong = if (Nd.on) ({ a -> if (a.id == MI_SUBS) vmenu = MI_SUBS }) else null,
+                        onLong = if (Nd.on) ({ a -> if (a.id == MI_SUBS) vmenu = "vsubdrop" }) else null,
                         onActivate = { a ->
                             when {
                                 Nd.on && a.id == MI_SUBS && subFile == null && subT.isNotEmpty() -> {
@@ -1276,6 +1302,20 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         })
                     when (vmenu) {
                         MI_SUBS -> subsUi { vmenu = null }
+                        // owner 30.12.2026 (approved mockup player_bar): holding OK on TITLOVI — a short list above the bar:
+                        // Isključeno, up to five of the film's subtitles (your languages first), DRUGI TITLOVI › opens the full page
+                        "vsubdrop" -> {
+                            val off = player.trackSelectionParameters.disabledTrackTypes.contains(MC.TRACK_TYPE_TEXT) || (subFile == null && subT.none { it.selected })
+                            val pref = Prefs.subLangs.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+                            val ranked = subT.sortedBy { t -> val l = iso2(t.group.getTrackFormat(t.index).language); pref.indexOf(l).let { if (it < 0) 99 else it } }.take(5)
+                            NdSubsDrop(ranked.map { t -> Triple(t.group.getTrackFormat(t.index), t.selected && !off, t) }, off = off,
+                                onOff = { player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, true).build(); vmenu = null },
+                                onMore = { vmenu = MI_SUBS }, onDismiss = { vmenu = null }) { t ->
+                                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, false)
+                                    .setOverrideForType(TrackSelectionOverride(t.group.mediaTrackGroup, t.index)).build()
+                                vmenu = null
+                            }
+                        }
                         MI_AUDIO -> if (Nd.on) NdAudioDrop(tracksOf(player, MC.TRACK_TYPE_AUDIO).map { t -> Triple(t.group.getTrackFormat(t.index), t.selected, t) },
                             shift = if (Tech.audioDelay) AudioDelay.label(AudioDelay.of(item.url)) else null,
                             onShift = { vmenu = null; bar = false; dialog = "adelay" }, onDismiss = { vmenu = null }) { t ->
@@ -2188,3 +2228,74 @@ internal fun <T> NdAudioDrop(tracks: List<Triple<androidx.media3.common.Format, 
         }
     }
 }
+
+
+/** the short subtitles list above the bar (hold OK on TITLOVI) */
+@Composable
+internal fun <T> NdSubsDrop(tracks: List<Triple<androidx.media3.common.Format, Boolean, T>>, off: Boolean, onOff: () -> Unit, onMore: () -> Unit, onDismiss: () -> Unit, onPick: (T) -> Unit) {
+    androidx.activity.compose.BackHandler { onDismiss() }
+    val fr = remember { FocusRequester() }
+    LaunchedEffect(Unit) { delay(60); fr.tryFocus() }
+    val sel = tracks.indexOfFirst { it.second }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp).width(480.dp).ndPanel(16.dp).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            NdCutText(tr("Titlovi").uppercase(), 13f, Nd.Dim, FontWeight.SemiBold, Modifier.padding(start = 8.dp, bottom = 4.dp), spacing = .1f)
+            NdRow(tr("Isključeno"), icon = R.drawable.lc_x, height = 44.dp, focusRequester = if (sel < 0) fr else null,
+                trailing = { if (off) Ico(R.drawable.lc_check, 20.dp, Color(0xFF34B27B)) }) { onOff() }
+            tracks.forEachIndexed { i, (f, on, t) ->
+                val code = iso2(f.language)
+                val sub = listOfNotNull(tr("Iz filma"), f.label?.takeIf { it.isNotBlank() && !it.equals(code?.let { c -> langName(c) }, true) },
+                    if ((f.selectionFlags and androidx.media3.common.C.SELECTION_FLAG_FORCED) != 0) tr("Prisilni") else null).joinToString(" · ")
+                NdRow(code?.let { langName(it) } ?: f.label ?: trf("Titl %s", i + 1), sub = sub, height = 56.dp, focusRequester = if (i == sel) fr else null,
+                    lead = { NdLangBadge(code ?: "?") }, trailing = { if (on) Ico(R.drawable.lc_check, 20.dp, Color(0xFF34B27B)) }) { onPick(t) }
+            }
+            Box(Modifier.padding(vertical = 4.dp).fillMaxWidth().height(1.dp).background(Color(0x1FFFFFFF)))
+            NdRow(tr("Drugi titlovi"), icon = R.drawable.lc_captions, sub = tr("Online, veličina i pomak"), chevron = true, height = 52.dp) { onMore() }
+        }
+    }
+}
+
+
+/** the same film from another source of the playlist; [pos] where it stopped */
+data class FilmAlt(val cur: PlayItem, val url: String, val name: String, val pos: Long) {
+    class Hit(val url: String, val name: String)
+    companion object {
+        /** same clean title, same year when both have one; the same language tag (EN|, [BS] …) first, then the better quality */
+        fun find(pl: String, title: String, tried: Set<String>): Hit? {
+            val (t, year) = cleanTitle(title)
+            val key = CatalogDb.titleKey(title)
+            if (t.isBlank() || key.isBlank()) return null
+            val tag = Regex("^\\s*[|\\[(]?([A-Z]{2,4})[|\\])\\s-]").find(title)?.groupValues?.getOrNull(1)
+            return CatalogDb.byTitles(pl, "vod", listOf(key)).asSequence()  // i18n-ignore
+                .filter { it.u.isNotBlank() && it.u !in tried }
+                .filter { r -> val y = cleanTitle(r.n).second; year == null || y == null || y == year }
+                .sortedByDescending { r -> (if (tag != null && r.n.trimStart().drop(if (r.n.trimStart().startsWith("|") || r.n.trimStart().startsWith("[")) 1 else 0).startsWith(tag)) 4 else 0) +
+                    (if (Regex("4K|UHD|2160", RegexOption.IGNORE_CASE).containsMatchIn(r.n)) 2 else if (Regex("FHD|1080", RegexOption.IGNORE_CASE).containsMatchIn(r.n)) 1 else 0) }  // i18n-ignore
+                .firstOrNull()?.let { Hit(it.u, it.n) }
+        }
+    }
+}
+
+/** owner 30.12.2026 (approved mockup): PREBACUJEM NA DRUGI IZVOR — 3 s, then by itself; OK now, Back stays */
+@Composable
+fun BoxScope.NdFilmSwitchCard(o: FilmAlt, onNow: () -> Unit, onStay: () -> Unit) {
+    androidx.activity.compose.BackHandler { onStay() }
+    var left by remember(o) { androidx.compose.runtime.mutableIntStateOf(3) }
+    val fr = remember { FocusRequester() }
+    LaunchedEffect(o) { fr.tryFocus() }
+    LaunchedEffect(o) { while (left > 0) { delay(1000); left-- }; onNow() }
+    Column(Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 36.dp).width(440.dp).ndPanel(16.dp).padding(16.dp)) {
+        T(tr("Prebacujem na drugi izvor").uppercase(), 15.sp, Nd.Yellow, FontWeight.SemiBold)
+        Spacer(Modifier.height(4.dp))
+        T(trf("Isti film iz tvoje liste: %s", o.name), 15.sp, Nd.Soft, maxLines = 2)
+        val mmss = FILM_MMSS.format(o.pos / 60_000, o.pos / 1000 % 60)
+        T(trf("Nastavlja od %s", mmss) + "  ·  " + trf("Za %s s", left), 14.sp, Nd.Text, modifier = Modifier.padding(top = 6.dp))
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.weight(1f)) { NdRow(tr("Odmah"), height = 42.dp, focusRequester = fr, onClick = onNow) }
+            Box(Modifier.weight(1f)) { NdRow(tr("Ostani"), height = 42.dp, onClick = onStay) }
+        }
+    }
+}
+
+private const val FILM_MMSS = "%d:%02d"  // i18n-ignore
