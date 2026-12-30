@@ -2,6 +2,9 @@ package com.pretorian.tv
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -287,8 +290,11 @@ object SearchHistory {
     fun list() = Prefs.str(k()).split('\n').filter { it.isNotBlank() }
     fun add(text: String) {
         val t = text.trim(); if (t.isEmpty()) return
-        Prefs.put(k(), (listOf(t) + list().filter { !it.trim().equals(t, true) }).take(10).joinToString("\n")); rev++
+        Prefs.put(k(), (listOf(t) + list().filter { !it.trim().equals(t, true) }).take(10).joinToString("\n"))
+        Prefs.put(k() + "_t_" + t.lowercase().hashCode(), System.currentTimeMillis()); rev++
     }
+    /** owner 30.12.2026: when it was searched (0 = before 3.0.3.6, unknown) */
+    fun at(text: String): Long = Prefs.long(k() + "_t_" + text.trim().lowercase().hashCode(), 0)
     fun remove(text: String) { Prefs.put(k(), list().filter { it != text }.joinToString("\n")); rev++ }
     fun clear() { Prefs.put(k(), ""); rev++ }
 }
@@ -349,6 +355,67 @@ fun ToggleRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
         Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             T(label, 15.sp, if (f) C.OnRed else C.Text, FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Toggle(on, f, height = 24.dp)
+        }
+    }
+}
+
+
+/** NEW DAWN (owner 30.12.2026, approved mockup): recent searches in ONE column, newest first, when on the right;
+ *  OBRIŠI HISTORIJU beside the title asks first (focus on Odustani). Nothing searched yet: a calm "Šta želiš gledati?" */
+@Composable
+fun NdSearchRecent(onPick: (String) -> Unit) {
+    val items = remember(SearchHistory.rev, SearchMem.open) { SearchHistory.list() }
+    var ask by remember { mutableStateOf(false) }
+    if (ask) Popup(tr("Obriši historiju"), { ask = false }) {
+        T(tr("Obrisati sve nedavne pretrage?"), 14.sp, C.Soft, maxLines = 2)
+        OptionRow("Odustani", R.drawable.lc_x) { ask = false }
+        OptionRow("Obriši", R.drawable.lc_trash_2) { SearchHistory.clear(); ask = false }
+    }
+    if (items.isEmpty()) {
+        Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(72.dp).clip(Rnd(18.dp)).background(Color(0x1FFFFFFF)), contentAlignment = Alignment.Center) { Ico(R.drawable.lc_search, 38.dp, Nd.Text) }
+            Spacer(Modifier.height(16.dp))
+            NdCutText(tr("Šta želiš gledati?").uppercase(), 22f, Nd.Text, FontWeight.SemiBold, spacing = .05f)
+            Spacer(Modifier.height(8.dp))
+            T(tr("Upiši ime kanala, filma, serije ili tima, ili pritisni GLASOM i izgovori. Tvoje pretrage će se pojaviti ovdje."), 15.sp, Nd.Soft,
+                maxLines = 3, modifier = Modifier.widthIn(max = 420.dp), align = androidx.compose.ui.text.style.TextAlign.Center)
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(tr("OK · tastatura"), "◀ " + tr("TV, filmovi, serije…")).forEach { t ->
+                    Box(Modifier.border(1.dp, Color.White.copy(alpha = .3f), Rnd(8.dp)).padding(horizontal = 12.dp, vertical = 5.dp)) { T(t, 14.sp, Nd.Text) }
+                }
+            }
+        }
+        return
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        NdCutText(tr("Nedavne pretrage").uppercase() + " · " + items.size, 15f, Nd.Text, FontWeight.SemiBold, Modifier.weight(1f), spacing = .06f)
+        Focusable(onClick = { ask = true }, shape = Rnd(8.dp), normal = Color(0x1AE5484D), focused = Color(0x40E5484D), focusBorderColor = Color.White, zoom = 1f,
+            modifier = Modifier.height(36.dp).border(1.dp, Color(0x99E5484D), Rnd(8.dp))) { _ ->
+            Row(Modifier.align(Alignment.Center).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Ico(R.drawable.lc_trash_2, 16.dp, Nd.Text); NdCutText(tr("Obriši historiju").uppercase(), 13f, Nd.Text, spacing = .06f)
+            }
+        }
+    }
+    val now = System.currentTimeMillis()
+    fun whenOf(t: Long): String? {
+        if (t <= 0) return null
+        val day = 86_400_000L; val tz = java.util.TimeZone.getDefault()
+        val d = ((now + tz.getOffset(now)) / day - (t + tz.getOffset(t)) / day).toInt()
+        return when { d <= 0 -> tr("danas"); d == 1 -> tr("jučer"); else -> trf("prije %s dana", d) }
+    }
+    androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        items(items.size) { i ->
+            val h = items[i]
+            Focusable(onClick = { SearchHistory.add(h); onPick(h) }, onMenu = { SearchHistory.remove(h) }, shape = Rnd(10.dp),
+                normal = Color(0x1F000000), focused = Nd.GlassFill, focusBorderColor = Nd.GlassBorder, zoom = 1f, modifier = Modifier.fillMaxWidth().height(46.dp)) { _ ->
+                Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Ico(R.drawable.lc_history, 20.dp, Nd.Soft)
+                    T(h, 17.sp, Nd.Text, maxLines = 1, modifier = Modifier.weight(1f))
+                    whenOf(SearchHistory.at(h))?.let { T(it, 13.sp, Nd.Dim) }
+                    Ico(R.drawable.lc_chevron_right, 16.dp, Nd.Dim)
+                }
+            }
         }
     }
 }

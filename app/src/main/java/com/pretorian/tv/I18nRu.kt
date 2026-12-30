@@ -3201,4 +3201,12 @@ Zadnje gledano: %s|Последний просмотр: %s
 %s novih epizoda serija koje pratiš|%s новых серий сериалов, которые ты смотришь
 +%s novih serija|+%s новых сериалов
 Nova verzija dostupna: %s|Доступна новая версия: %s
+Sada: %s|Сейчас: %s
+Traži kanale, filmove, serije…|Искать каналы, фильмы, сериалы…
+Obrisati sve nedavne pretrage?|Удалить все недавние запросы?
+Šta želiš gledati?|Что хочешь посмотреть?
+Upiši ime kanala, filma, serije ili tima, ili pritisni GLASOM i izgovori. Tvoje pretrage će se pojaviti ovdje.|Введи название канала, фильма, сериала или команды или нажми ГОЛОСОМ и скажи. Твои запросы появятся здесь.
+OK · tastatura|OK · клавиатура
+TV, filmovi, serije…|ТВ, фильмы, сериалы…
+jučer|вчера
 """.trimIndent()

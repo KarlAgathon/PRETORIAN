@@ -1,5 +1,6 @@
 package com.pretorian.tv
 
+import kotlinx.coroutines.sync.withLock
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
@@ -365,7 +366,8 @@ fun DawnNowNext(ch: Channel?, modifier: Modifier) {
     val ctx = LocalContext.current
     Column(modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         if (ch == null) { T("Stani na kanal da vidiš program", 14.sp, C.Muted); return@Column }
-        val st by load(ch.url, EpgShift.rev) { Store.byId(ctx, ch.pid)?.let { Repo.epg(it, ch, 3) } ?: emptyList() }
+        // one guide request at a time (the provider may allow only one connection)
+    val st by load(ch.url, EpgShift.rev) { NdEpgLock.m.withLock { Store.byId(ctx, ch.pid)?.let { Repo.epg(it, ch, 3) } ?: emptyList() } }
         val list = (st as? Load.Ok)?.value.orEmpty()
         val t = System.currentTimeMillis()
         val cur = list.firstOrNull { it.start <= t && it.end > t }
@@ -538,14 +540,22 @@ fun DawnSearchResults(
                         // owner 29.12.: NEW DAWN — see-through rows on the soft layer, glass only on the chosen one, the logo fills its box
                         Focusable(onClick = { onHit(h) }, onMenu = { onMenu(h) }, focusRequester = if (i == 0) first else null, shape = Rnd(8.dp),
                             normal = if (Nd.on) Color(0x1F000000) else Rot.Sel.copy(alpha = .45f), focused = if (Nd.on) Nd.GlassFill else Dawn.pill,
-                            focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f, modifier = Modifier.fillMaxWidth().height(if (Nd.on) 58.dp else 64.dp)) { _ ->
+                            focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f, modifier = Modifier.fillMaxWidth().height(64.dp)) { _ ->
                             Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 if (Nd.on) Box(Modifier.size(70.dp, 44.dp)) { if (ch != null) ChannelLogo(ch.logo, ch.name, fill = true) }
                                 else Box(Modifier.size(64.dp, 44.dp).clip(Rnd(6.dp)).background(Rot.Bg2), contentAlignment = Alignment.Center) { if (ch != null) ChannelLogo(ch, 36.dp) }
                                 Column(Modifier.weight(1f)) {
                                     T(if (h is Hit.Prog) h.e.title else ch?.name ?: "", 15.sp, Rot.Text, FontWeight.SemiBold, maxLines = 1)
-                                    T(if (h is Hit.Prog) (ch?.name ?: "") + " · " + h.e.times() else ch?.group ?: "", 12.sp, Rot.Soft, maxLines = 1)
+                                    // owner 30.12.2026 (approved mockup): what is on NOW and how far it is, read from the guide only
+                                    val nowE = if (Nd.on && h is Hit.Ch && ch != null) ndNowShow(ch) else null
+                                    T(if (h is Hit.Prog) (ch?.name ?: "") + " · " + h.e.times()
+                                      else (ch?.group ?: "") + (nowE?.let { " · " + trf("Sada: %s", it.title) + " · " + it.times() } ?: ""), 12.sp, Rot.Soft, maxLines = 1)
+                                    nowE?.let { e -> val t = System.currentTimeMillis(); val f = ((t - e.start).toFloat() / (e.end - e.start).coerceAtLeast(1)).coerceIn(0f, 1f)
+                                        Box(Modifier.padding(top = 5.dp).fillMaxWidth(.8f).height(3.dp).clip(Rnd(2.dp)).background(Color(0x2EFFFFFF))) {
+                                            Box(Modifier.fillMaxWidth(f).fillMaxHeight().clip(Rnd(2.dp)).background(Color.White)) } }
                                 }
+                                if (Nd.on && ch != null) qualityOf(ch.name)?.let { qy ->
+                                    Box(Modifier.border(1.dp, Color.White.copy(alpha = .5f), Rnd(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) { T(qy, 12.sp, Rot.Text, FontWeight.SemiBold) } }
                             }
                         }
                     }
@@ -557,7 +567,7 @@ fun DawnSearchResults(
                 val hits = rows.mapNotNull { it as? Hit }
                 val vs = hits.mapNotNull { h -> when (h) { is Hit.Movie -> VItem(h.v.id, h.v.name, h.v.poster, h.v.rating, h.v.url, false, ""); is Hit.Show -> VItem(h.s.id, h.s.name, h.s.cover, h.s.rating, "", true, ""); else -> null } }
                 val ctl = remember(query, filt) { PagerCtl(0) }
-                PosterPager(vs, ctl, Modifier.fillMaxSize(), entry = first,
+                PosterPager(vs, ctl, Modifier.fillMaxSize(), entry = first, cols = if (Nd.on) 3 else 4,
                     onLong = { i, _ -> hits.getOrNull(i)?.let(onMenu) }) { i, _ -> hits.getOrNull(i)?.let(onHit) }
             }
             // Sport and Settings: one readable row each
@@ -584,3 +594,16 @@ fun DawnSearchResults(
 
 /** the category chosen on the Search rotor (TV first, the last one is remembered) */
 object SearchScope { var cur by mutableStateOf(SearchMem.open?.takeIf { it in listOf("tv", "vod", "series", "sport", "settings") } ?: "tv") }
+
+
+/** the show on now for a search result (from the guide that is already on the box; no stream is opened) */
+@Composable
+internal fun ndNowShow(ch: Channel): EpgItem? {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    // one guide request at a time (the provider may allow only one connection)
+    val st by load(ch.url, EpgShift.rev) { NdEpgLock.m.withLock { Store.byId(ctx, ch.pid)?.let { Repo.epg(it, ch, 3) } ?: emptyList() } }
+    val now = System.currentTimeMillis()
+    return (st as? Load.Ok)?.value.orEmpty().firstOrNull { it.start <= now && it.end > now }
+}
+
+internal object NdEpgLock { val m = kotlinx.coroutines.sync.Mutex() }

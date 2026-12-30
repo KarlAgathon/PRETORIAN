@@ -158,20 +158,28 @@ fun OnyxSearch(nav: Nav) {
     Row(Modifier.fillMaxSize()) {
     if (only == null) Box(Modifier.fillMaxWidth(if (Nd.on) .30f else .27f).fillMaxHeight()) {
         // NEW DAWN (owner 29.12.): how many were found stands beside each part, and "Obriši pretragu" is reachable here
-        fun n(x: Int) = if (Nd.on && query.isNotEmpty()) (if (x >= 30) "30+" else x.toString()) else null  // i18n-ignore
-        val scopes = listOf(RotorItem("tv", tr("TV"), R.drawable.lc_tv, value = n(chHits.size)), RotorItem("vod", tr("Filmovi"), R.drawable.lc_film, value = n(vodHits.size)),
-            RotorItem("series", tr("Serije"), R.drawable.lc_layers, value = n(serHits.size)), RotorItem("sport", tr("Sport"), R.drawable.lc_trophy),
-            RotorItem("settings", tr("Postavke"), R.drawable.lc_settings)) +
-            (if (Nd.on && q.isNotEmpty()) listOf(RotorItem("clear", tr("Obriši pretragu"), R.drawable.lc_x)) else emptyList())
+        // owner 30.12.2026 (approved mockup): CAPITALS like TV, a count beside every part ("—" before searching),
+        // the parts with nothing found greyed; clearing is the OBRIŠI button in the field (no extra row here)
+        fun n(x: Int) = if (Nd.on) (if (query.isEmpty()) "—" else if (x >= 30) "30+" else x.toString()) else null  // i18n-ignore
+        val setN = remember(query) { if (query.isEmpty()) 0 else SettingsSearchIndex.find(query).size }
+        fun d(x: Int) = Nd.on && query.isNotEmpty() && x == 0
+        val scopes = listOf(RotorItem("tv", tr("TV"), R.drawable.lc_tv, value = n(chHits.size), dim = d(chHits.size)),
+            RotorItem("vod", tr("Filmovi"), R.drawable.lc_film, value = n(vodHits.size), dim = d(vodHits.size)),
+            RotorItem("series", tr("Serije"), R.drawable.lc_layers, value = n(serHits.size), dim = d(serHits.size)),
+            RotorItem("sport", tr("Sport"), R.drawable.lc_trophy, value = if (Nd.on && query.isEmpty()) "—" else null),  // i18n-ignore
+            RotorItem("settings", tr("Postavke"), R.drawable.lc_settings, value = n(setN), dim = d(setN))) +
+            (if (!Nd.on && q.isNotEmpty()) listOf(RotorItem("clear", tr("Obriši pretragu"), R.drawable.lc_x)) else emptyList())
+        androidx.compose.runtime.CompositionLocalProvider(LocalNdCaps provides Nd.on) {
         Rotor(scopes, SearchScope.cur, focusRequester = scopeFr, onSelect = { if (it.id != "clear") { SearchScope.cur = it.id; SearchMem.open = it.id } }, autoFocus = false, rowsWidth = .80f,
             onActivate = { a -> if (a.id == "clear") { SearchHistory.add(q); q = ""; query = ""; SearchMem.clear() }; sScope.launch { fr.tryFocus() } },
             onRight = { sScope.launch { fr.tryFocus() }; true })
+        }
     }
     // owner 29.12.: in NEW DAWN the search uses the width of the screen (less margin, so the posters can be bigger)
     Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = if (Nd.on) 4.dp else 28.dp), verticalArrangement = Arrangement.spacedBy(if (Nd.on) 6.dp else 10.dp)) {
         // the big search field, with the microphone
         // owner 29.12. (approved picture): NEW DAWN — a slim see-through glass field with square corners, not a big blue pill
-        Row(Modifier.fillMaxWidth().padding(top = if (Nd.on) 2.dp else 6.dp).height(if (Nd.on) 44.dp else 52.dp)
+        Row(Modifier.fillMaxWidth().padding(top = if (Nd.on) 2.dp else 6.dp).height(52.dp)
             .then(if (Nd.on) Modifier.clip(Rnd(10.dp)).background(Color(0x40000000)).border(1.dp, Color.White.copy(alpha = .35f), Rnd(10.dp))
                   else Modifier.clip(Pill).background(C.Rail).border(1.dp, C.Line, Pill)),
             verticalAlignment = Alignment.CenterVertically) {
@@ -182,12 +190,13 @@ fun OnyxSearch(nav: Nav) {
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search, autoCorrectEnabled = false),
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { query = q.trim(); SearchHistory.add(q); keyboard?.hide(); jump++ }),
                 modifier = Modifier.weight(1f).padding(horizontal = 14.dp).focusRequesterSafe(fr).searchNav(true),
-                decorationBox = { inner -> Box { if (q.isEmpty()) T("TV kanal, film, serija ili tim", 16.sp, C.Muted); inner() } })
+                decorationBox = { inner -> Box { if (q.isEmpty()) T(if (Nd.on) "Traži kanale, filmove, serije…" else "TV kanal, film, serija ili tim", 16.sp, C.Muted, maxLines = 1); inner() } })
             // clear the search
             if (q.isNotEmpty()) Focusable(onClick = { SearchHistory.add(q); q = ""; query = ""; SearchMem.clear(); try { fr.requestFocus() } catch (_: Exception) {} }, shape = if (Nd.on) Rnd(8.dp) else Pill, normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else C.CardHi,
-                focusBorderColor = if (Nd.on) Color.White else null, zoom = 1f, modifier = Modifier.height(if (Nd.on) 34.dp else 40.dp).searchNav(false)) { _ ->
+                focusBorderColor = if (Nd.on) Color.White else null, zoom = 1f, modifier = Modifier.padding(end = 6.dp).height(if (Nd.on) 36.dp else 40.dp)
+                    .then(if (Nd.on) Modifier.border(1.dp, Color.White.copy(alpha = .3f), Rnd(8.dp)) else Modifier).searchNav(false)) { _ ->
                 Row(Modifier.align(Alignment.Center).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Ico(R.drawable.lc_x, 16.dp, C.Muted); T("Obriši", 13.sp, C.Muted)
+                    Ico(R.drawable.lc_x, 16.dp, if (Nd.on) Nd.Text else C.Muted); T(if (Nd.on) tr("Obriši").uppercase() else "Obriši", 13.sp, if (Nd.on) Nd.Text else C.Muted)
                 }
             }
             Focusable(onClick = {
@@ -196,14 +205,15 @@ fun OnyxSearch(nav: Nav) {
                     .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, Look.lang)) }
                 catch (e: Exception) { Toast.makeText(ctx, tr("Glasovna pretraga nije dostupna na ovom uređaju"), Toast.LENGTH_LONG).show() }
             }, shape = if (Nd.on) Rnd(8.dp) else Pill, normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color(0x1F000000),
-                focusBorderColor = if (Nd.on) Color.White else null, zoom = 1f, modifier = Modifier.padding(end = 6.dp).height(if (Nd.on) 34.dp else 40.dp).searchNav(false)) { _ ->
+                focusBorderColor = if (Nd.on) Color.White else null, zoom = 1f, modifier = Modifier.padding(end = 8.dp).height(if (Nd.on) 36.dp else 40.dp)
+                    .then(if (Nd.on) Modifier.border(1.dp, Color.White.copy(alpha = .3f), Rnd(8.dp)) else Modifier).searchNav(false)) { _ ->
                 Row(Modifier.align(Alignment.Center).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Ico(R.drawable.lc_mic, 16.dp, C.Muted); T("glasom", 13.sp, C.Muted)
+                    Ico(R.drawable.lc_mic, 16.dp, if (Nd.on) Nd.Text else C.Muted); T(if (Nd.on) tr("glasom").uppercase() else "glasom", 13.sp, if (Nd.on) Nd.Text else C.Muted)
                 }
             }
         }
         if (query.isEmpty()) {
-            SearchRecent { h -> q = h; query = h; jump++ }
+            if (Nd.on) NdSearchRecent { h -> q = h; query = h; jump++ } else SearchRecent { h -> q = h; query = h; jump++ }
             return@Column
         }
         // sport: matches already loaded in Sport (live scores) and sport broadcasts in the TV guide
