@@ -105,6 +105,24 @@ object Stats {
     }
     fun totalUptime() = sum("up", 3)
 
+    /** NEW DAWN Settings charts: the last [n] days, oldest first (time at the start of the day, that day's counters or null) */
+    fun days(n: Int): List<Pair<Long, JSONObject?>> {
+        val days = root().optJSONObject("d"); val now = System.currentTimeMillis()
+        return (n - 1 downTo 0).map { i -> val t = now - i * 86_400_000L; t to days?.optJSONObject(dayKey(t)) }
+    }
+    /** watching time per channel in a period, most watched first */
+    fun channels(period: Int): List<Pair<String, Long>> {
+        val m = HashMap<String, Long>()
+        daysOf(period).forEach { d -> d.optJSONObject("ch")?.let { c -> c.keys().forEach { k -> m[k] = (m[k] ?: 0) + c.optLong(k) } } }
+        return m.entries.sortedByDescending { it.value }.map { it.key to it.value }
+    }
+    /** how many days back the oldest kept day is (at least 1) */
+    fun keptDays(): Int {
+        val days = root().optJSONObject("d") ?: return 1
+        val first = days.keys().asSequence().minOrNull() ?: return 1
+        return try { (((System.currentTimeMillis() - (SimpleDateFormat("yyyyMMdd", Locale.US).parse(first)?.time ?: 0L)) / 86_400_000L) + 1).toInt().coerceIn(1, 365) } catch (_: Exception) { 1 }  // i18n-ignore
+    }
+
     /** reset of one card: removes its fields from every day */
     fun reset(keys: List<String>) {
         val days = root().optJSONObject("d") ?: return

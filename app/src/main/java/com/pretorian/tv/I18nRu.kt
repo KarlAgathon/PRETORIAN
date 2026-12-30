@@ -3298,4 +3298,81 @@ Nedavno gledano je obrisano|Недавно просмотренные удале
 ► pusti odmah  ·  Drži OK: obriši historiju|► включить сразу  ·  Удерживай OK: очистить историю
 Dodano na moju listu|Добавлено в Мой список
 Uklonjeno s moje liste|Удалено из Моего списка
+● %s je dostupna|● %s доступна
+instalirana verzija|установленная версия
+Stabilnost · 7 dana|Стабильность · 7 дней
+Zastoji · 7 dana|Зависания · 7 дней
+nije bilo zastoja|зависаний не было
+%s popravljeno samo|%s исправлено само
+Gledano · 7 dana|Просмотрено · 7 дней
+TV %s · Filmovi %s · Serije %s|ТВ %s · Фильмы %s · Сериалы %s
+Promet · 7 dana|Трафик · 7 дней
+najveća brzina %s|максимальная скорость %s
+Pohrana|Хранилище
+slobodno %s od %s|свободно %s из %s
+instalirana je %s|установлена %s
+Podsjetit ću te sutra|Напомню завтра
+Tvoje playliste, lozinke i postavke ostaju — ažuriranje ništa ne briše.|Плейлисты, пароли и настройки остаются — обновление ничего не удаляет.
+instalira se pri sljedećem pokretanju, nikad za vrijeme gledanja|устанавливается при следующем запуске, никогда во время просмотра
+Koliko često|Как часто
+Vrijeme gledanja|Время просмотра
+Još nema podataka o gledanju za ovo razdoblje.|Пока нет данных о просмотре за этот период.
+TV %s|ТВ %s
+Filmovi %s|Фильмы %s
+Serije %s|Сериалы %s
+Promet|Трафик
+Još nema podataka o prometu za ovo razdoblje.|Пока нет данных о трафике за этот период.
+S VPN-om %s · bez VPN-a %s|С VPN %s · без VPN %s
+Najgledaniji kanali|Самые просматриваемые каналы
+zastoja riješeno bez tebe|зависаний решено без тебя
+Više detalja o prometu i VPN-u|Подробнее о трафике и VPN
+provajder odbio (%s)|провайдер отказал (%s)
+provajder odbio|провайдер отказал
+format nije podržan|формат не поддерживается
+nije nađeno kod provajdera|не найдено у провайдера
+Zastoji po danima i satima|Зависания по дням и часам
+najviše oko %s h|больше всего около %s ч
+U ovom razdoblju nije bilo zastoja slike.|За этот период изображение не зависало.
+Kanali koji najčešće stanu|Каналы, которые чаще всего зависают
+Nijedan kanal nije stao.|Ни один канал не зависал.
+Nije se pokrenulo|Не запустилось
+Sve što si pokrenuo je radilo.|Всё, что ты запускал, работало.
+zamrzavanja aplikacije: %s|зависаний приложения: %s
+Kompletan izvještaj|Полный отчёт
+Jedan fajl: dijagnostika, rušenja, zastoji, uređaj, mreža. Skeniraj QR telefonom i preuzmi. Bez lozinki.|Один файл: диагностика, сбои, зависания, устройство, сеть. Отсканируй QR телефоном и скачай. Без паролей.
+Napravi izvještaj|Создать отчёт
+Više: ID uređaja, zapis streama, brojači|Ещё: ID устройства, журнал потока, счётчики
+Zadnji backup|Последняя копия
+Spremam…|Сохраняю…
+Vrati backup|Восстановить копию
+Šta se čuva|Что сохраняется
+Lozinke playlista|Пароли плейлистов
+nisu u fajlu bez lozinke|не в файле без пароля
+samo u zaključanom fajlu, nikad u QR-u|только в защищённом файле, никогда в QR
+nikad ne ide u backup|никогда не попадает в копию
+Prenesi na drugi TV|Перенести на другой ТВ
+QR otvara prenos u kućnoj mreži. Lozinke i PIN se nikad ne šalju — na drugom TV-u ih upišeš ponovo.|QR открывает перенос в домашней сети. Пароли и PIN никогда не передаются — на другом ТВ введёшь их снова.
+QR za prenos|QR для переноса
+Čuva|Хранит
+zadnje 3|последние 3
+Sačuvani|Сохранённые
+Još nema kopija.|Копий пока нет.
+S telefona (QR)|С телефона (QR)
+Iz drugog fajla…|Из другого файла…
+1. Skeniraj QR telefonom i preuzmi fajl  2. Na drugom TV-u: Postavke › Sistem › Backup › Vrati backup › S telefona|1. Отсканируй QR телефоном и скачай файл  2. На другом ТВ: Настройки › Система › Копия › Восстановить копию › С телефона
+Lozinke playlista i PIN nisu u ovom fajlu.|Паролей плейлистов и PIN в этом файле нет.
+✓ Preuzeto|✓ Скачано
+nijedna aktivna|нет активных
+aktivne: %s|активных: %s
+Titlovi %s|Субтитры %s
+Uključena|Включён
+podsjetnika: %s|напоминаний: %s
+nova verzija %s|новая версия %s
+◀ ▶ kartice · ▲ ▼ pomjeri stranicu · Nazad · lista|◀ ▶ вкладки · ▲ ▼ прокрутка · Назад · список
+OK · otvori · ▶ kartice desno · Nazad · početna|OK · открыть · ▶ вкладки справа · Назад · главная
+Stanje aplikacije na prvi pogled. OK otvara detalje.|Состояние приложения с первого взгляда. OK открывает подробности.
+danas %s|сегодня %s
+jučer %s|вчера %s
+Playliste i EPG|Плейлисты и EPG
+Početna i mreža|Главная и сеть
 """.trimIndent()

@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.background
 
-private val BACKUP_PARTS = listOf("Playliste i lozinke", "EPG izvori", "Grupe i kanali (redoslijed, sakriveno, imena)", "Profili i PIN-ovi", "Favoriti",
+internal val BACKUP_PARTS = listOf("Playliste i lozinke", "EPG izvori", "Grupe i kanali (redoslijed, sakriveno, imena)", "Profili i PIN-ovi", "Favoriti",
     "Odgledano i „Nastavi gledanje”", "Podsjetnici", "Izgled (tema, boja, veličina)", "Jezik, titlovi i zvuk", "Sport (sportovi, takmičenja)", "AI ključevi")
 
 @Composable
@@ -135,7 +135,7 @@ internal fun BackupSettings() {
 
 /** NEW DAWN: restore from the phone — a QR code on the TV, the phone sends one backup file over the home network */
 @Composable
-private fun PhoneRestore(onDismiss: () -> Unit, onFile: (String) -> Unit) {
+internal fun PhoneRestore(onDismiss: () -> Unit, onFile: (String) -> Unit) {
     var url by remember { mutableStateOf<String?>(null) }
     androidx.compose.runtime.DisposableEffect(Unit) {
         url = PhoneLink.startUpload { onFile(it) }

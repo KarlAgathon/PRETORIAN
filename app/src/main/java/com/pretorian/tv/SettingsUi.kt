@@ -448,12 +448,12 @@ fun SettingsScreen(nav: Nav) {
     }
     val ses = remember {
         SettingsStack.current().also { s ->
-            SettingsNav.section?.let { id -> SettingsNav.section = null; s.openPath(pageId(id), SettingsStack.openedFromSearch()) }
+            SettingsNav.section?.let { id -> SettingsNav.section = null; if (!NdSet.open(s, pageId(id))) s.openPath(pageId(id), SettingsStack.openedFromSearch()) }
             if (s.stack.size == 1) SettingsNav.last?.let { s.stack[0].focus = SettingsTree.rowKey(it) }
         }
     }
     // a request while Settings is already open (a notification, a button elsewhere)
-    LaunchedEffect(SettingsNav.section) { SettingsNav.section?.let { id -> SettingsNav.section = null; ses.openPath(pageId(id), false) } }
+    LaunchedEffect(SettingsNav.section) { SettingsNav.section?.let { id -> SettingsNav.section = null; if (!NdSet.open(ses, pageId(id))) ses.openPath(pageId(id), false) } }
     DisposableEffect(Unit) {
         Chrome.driven = true; Chrome.rail = 0
         onDispose { Chrome.driven = false; Chrome.rail = 2 }
@@ -464,7 +464,7 @@ fun SettingsScreen(nav: Nav) {
     }
     val top = ses.top
     LaunchedEffect(top.id) { SettingsTree.sectionOf(top.id)?.let { SettingsNav.last = it }; NdBgOverride.res = ndSettingsBg(top.id) }
-    DisposableEffect(Unit) { onDispose { NdBgOverride.res = null; if (Nd.on) Dawn.crumb = "" } }
+    DisposableEffect(Unit) { onDispose { NdBgOverride.res = null; if (Nd.on) { Dawn.crumb = ""; NdSet.reset() } } }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         val dims = if (maxHeight < 540.dp) SetDimsCompact else SetDimsNormal
         val pageScroll = remember(top) { androidx.compose.foundation.ScrollState(0) }
@@ -488,7 +488,8 @@ fun SettingsScreen(nav: Nav) {
 private fun SettingsPage(nav: Nav, ses: SetSession, e: SetEntry) {
     val ctx = LocalContext.current
     when {
-        e.id == SettingsTree.ROOT -> SettingsRoot(nav, ses, e)
+        // NEW DAWN (approved 30.12.2026): categories left, overview / tabs right; NAVY SKY keeps the rotor
+        e.id == SettingsTree.ROOT -> if (Nd.on) NdSettingsRoot(nav, ses, e) else SettingsRoot(nav, ses, e)
         e.id in SettingsTree.SECTIONS && (SETTINGS_LINKS[e.id]?.size ?: 0) > 1 -> SettingsHub(ses, e)
         e.id == "playlists" -> PlaylistsOverview(nav, ses, e)
         e.id == "pldetail" -> PlaylistDetail(nav, ses, e)
@@ -519,7 +520,7 @@ private fun SettingsPage(nav: Nav, ses: SetSession, e: SetEntry) {
                 "usage" -> NdUsagePage()
                 "backup" -> BackupSettings()
                 "update" -> UpdatesRotary()
-                "about" -> AboutV2(onSub = { ses.push(it) }, onSection = { id -> ses.openPath(id, false) })
+                "about" -> AboutV2(onSub = { ses.push(it) }, onSection = { id -> if (!NdSet.open(ses, id)) ses.openPath(id, false) })
                 else -> SettingsHub(ses, e)
             }
         }

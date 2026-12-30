@@ -112,6 +112,11 @@ object Traffic {
         return Sum(days.sumOf { it.optLong("rx") }, days.sumOf { it.optLong("tx") }, days.sumOf { it.optLong("rxV") }, days.sumOf { it.optLong("txV") },
             days.maxOfOrNull { it.optLong("max") } ?: 0L)
     }
+    /** NEW DAWN Settings chart: received + sent bytes of each of the last [n] days, oldest first */
+    fun days(n: Int): List<Long> {
+        val r = root(); val now = System.currentTimeMillis()
+        return (n - 1 downTo 0).map { i -> r.optJSONObject(dayKey(now - i * 86_400_000L))?.let { it.optLong("rx") + it.optLong("tx") } ?: 0L }
+    }
     fun drops(): List<Long> = root().optJSONArray("drops")?.let { a -> (0 until a.length()).map { a.optLong(it) } }?.reversed() ?: emptyList()
     fun reset() { Prefs.put("traffic", "{}"); Prefs.put("spd", ""); Prefs.put("spdmark", "") }
 }
