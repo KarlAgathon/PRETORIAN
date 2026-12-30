@@ -297,7 +297,8 @@ private fun NdTabbed(ctl: NdSetCtl) {
     val cur = NdSet.tab(ctl.cat).coerceIn(0, maxOf(0, names.lastIndex))
     val frs = remember(ctl.cat) { List(names.size) { FocusRequester() } }
     LaunchedEffect(NdSet.focusTick, ctl.cat) { frs.getOrNull(cur)?.tryFocus() }
-    Column(Modifier.fillMaxSize().focusProperties { exit = { FocusRequester.Cancel } }.focusGroup()) {
+    // owner 30.12.2026: ◀ at the left edge of the page goes back to the list (not only the Back key)
+    Column(Modifier.fillMaxSize().focusProperties { exit = { dir -> if (dir == androidx.compose.ui.focus.FocusDirection.Left) NdSet.inside = false; FocusRequester.Cancel } }.focusGroup()) {
         if (names.isNotEmpty()) Row(Modifier.padding(top = 4.dp, bottom = 12.dp).focusProperties { enter = { frs.getOrNull(NdSet.tab(ctl.cat)) ?: FocusRequester.Default } }.focusGroup(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             names.forEachIndexed { i, n ->
