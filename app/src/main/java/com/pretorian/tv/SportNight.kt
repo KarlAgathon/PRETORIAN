@@ -57,9 +57,10 @@ import java.util.Date
  * from the user's active playlist; nothing about the playlist or viewing is sent to a sport service.
  */
 
-private val SN_CARD = Color(0xCC111C30)
-private val SN_CARD_F = Color(0xE61B2A44)
-private val SN_LINE = Color(0x2EFFFFFF)
+// owner 30.12.: NEW DAWN — see-through dark glass with a thin white edge, no solid blue boxes and no pills
+private val SN_CARD get() = if (Nd.on) Color(0x40000000) else Color(0xCC111C30)
+private val SN_CARD_F get() = if (Nd.on) Color(0x33FFFFFF) else Color(0xE61B2A44)
+private val SN_LINE get() = if (Nd.on) Color(0x33FFFFFF) else Color(0x2EFFFFFF)
 private val SN_SOFT = Color(0xFFAEB8C8)
 private val SN_LIVE = Color(0xFFD32F2F)
 private val SN_FOCUS = Color(0xF2FFFFFF)
@@ -172,7 +173,8 @@ fun SportNight(nav: Nav) {
         }
     }
     Box(Modifier.fillMaxSize()) {
-        StadiumBackground(Modifier.fillMaxSize())
+        // owner 30.12.: NEW DAWN — the stadium photo under one soft dark layer (no painted floodlight dots)
+        if (Nd.on) { NdBackground(R.drawable.nd_bg_set_stadium); Box(Modifier.fillMaxSize().background(Color(0x73000000))) } else StadiumBackground(Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize()) {
             SportHeader()
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -764,10 +766,15 @@ private fun MatchCenter(e: SportEvent, nav: Nav) {
                 value = if (e.fromGuide) null else try { withContext(Dispatchers.IO) { McData.extra(e) } } catch (x: kotlinx.coroutines.CancellationException) { throw x } catch (_: Exception) { null }
             }
             Row(Modifier.fillMaxWidth().height(118.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (!e.fromGuide) FormCard(e, extra, Modifier.weight(1f).fillMaxHeight())
+                // owner 30.12.: every card can be reached with ◀ ▶ (form opens head-to-head, information the other channels)
+                if (!e.fromGuide) Focusable(onClick = { SportNav.focus = "c:form"; SportNav.sheet = "h2h" }, onFocus = { SportNav.focus = "c:form" }, focusRequester = fr("c:form"),
+                    shape = Rnd(16.dp), normal = Color.Transparent, focused = Color.Transparent, focusBorderColor = SN_FOCUS, zoom = 1f,
+                    modifier = Modifier.weight(1f).fillMaxHeight()) { _ -> FormCard(e, extra, Modifier.fillMaxSize()) }
                 val odds = extra?.odds
                 if (odds != null && !hidden && e.state == "pre") OddsCard(e, odds, Modifier.weight(1f).fillMaxHeight())
-                else InfoCard(e, external, Modifier.weight(1f).fillMaxHeight())
+                else Focusable(onClick = { SportNav.focus = "c:info"; ask = "channels" }, onFocus = { SportNav.focus = "c:info" }, focusRequester = fr("c:info"),
+                    shape = Rnd(16.dp), normal = Color.Transparent, focused = Color.Transparent, focusBorderColor = SN_FOCUS, zoom = 1f,
+                    modifier = Modifier.weight(1f).fillMaxHeight()) { _ -> InfoCard(e, external, Modifier.fillMaxSize()) }
                 BestCard(e, ranked, fr("a:watch"), Modifier.weight(1.25f).fillMaxHeight(), onMore = { SportNav.focus = "a:watch"; ask = "channels" }) { play(it) }
             }
             Spacer(Modifier.height(12.dp))
@@ -903,7 +910,7 @@ private fun InfoStrip(e: SportEvent) {
         add(R.drawable.lc_calendar to SimpleDateFormat("EEE, d. MMM yyyy", appLocale()).format(Date(e.start)))  // i18n-ignore
         add(R.drawable.lc_clock to SimpleDateFormat("HH:mm", appLocale()).format(Date(e.start)))  // i18n-ignore
     }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 60.dp).height(40.dp).clip(Rnd(20.dp)).background(Color(0x8C091222)).border(1.dp, SN_LINE, Rnd(20.dp)),
+    Row(Modifier.fillMaxWidth().padding(horizontal = 60.dp).height(40.dp).clip(Rnd(if (Nd.on) 10.dp else 20.dp)).background(if (Nd.on) Color(0x33000000) else Color(0x8C091222)).border(1.dp, SN_LINE, Rnd(if (Nd.on) 10.dp else 20.dp)),
         horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
         parts.forEachIndexed { i, (icon, text) ->
             if (i > 0) Box(Modifier.width(1.dp).height(18.dp).background(SN_LINE))
@@ -918,7 +925,12 @@ private fun InfoStrip(e: SportEvent) {
 private fun RowScope.McAction(id: String, label: String, icon: Int, enabled: Boolean, on: Boolean, fr: FocusRequester, onClick: () -> Unit) {
     Focusable(onClick = onClick, onFocus = { SportNav.focus = id }, focusRequester = fr, shape = Rnd(14.dp),
         normal = if (on) Color(0x33FFFFFF) else SN_CARD, focused = SN_CARD_F, borderColor = SN_LINE, focusBorderColor = SN_FOCUS, zoom = 1f,
-        modifier = Modifier.weight(1f).height(50.dp)) { f ->
+        modifier = Modifier.weight(1f).height(if (Nd.on) 60.dp else 50.dp)) { f ->
+        // owner 30.12.: NEW DAWN — the sign above a short name (like the player bar), never a cut "Follow te…"
+        if (Nd.on) Column(Modifier.fillMaxSize().padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Ico(icon, 20.dp, if (enabled) Color.White else Color(0x66FFFFFF)); Spacer(Modifier.height(4.dp))
+            NdCutText(label, 14f, if (enabled) Color.White else Color(0x80FFFFFF), if (f) FontWeight.SemiBold else FontWeight.Normal)
+        } else
         Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             Ico(icon, 19.dp, if (enabled) Color.White else Color(0x66FFFFFF)); Spacer(Modifier.width(8.dp))
             T(label, 16.sp, if (enabled) Color.White else Color(0x80FFFFFF), if (f) FontWeight.SemiBold else FontWeight.Normal)
@@ -1397,8 +1409,9 @@ private fun NdSportMain(feed: SportFeed, nav: Nav) {
     val catFr = remember { cats.associate { it.first to FocusRequester() } }
     val firstMatch = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(60); (catFr[NdSportMem.cat] ?: catFr.values.first()).tryFocus() }
-    Row(Modifier.fillMaxSize().padding(start = 34.dp, end = 34.dp, top = 6.dp, bottom = 10.dp)) {
-        Column(Modifier.width(300.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    // owner 30.12.: the list at the left edge, the matches to the right edge, one font size
+    Row(Modifier.fillMaxSize().padding(start = 14.dp, end = 18.dp, top = 6.dp, bottom = 10.dp)) {
+        Column(Modifier.width(260.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             NdSportLeft(R.drawable.lc_search, tr("Traži"), null, false, null) { openSportSearch(nav) }
             cats.forEach { (k, l) ->
                 val n = ndSportFilter(feed.list, k, NdSportMem.sport).size
@@ -1438,7 +1451,7 @@ private fun NdSportMain(feed: SportFeed, nav: Nav) {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 T("OK", 15.sp, Color.White, FontWeight.Bold); T(" · " + tr("Utakmica") + "    ", 15.sp, Nd.Soft)  // i18n-ignore
                 T(tr("Drži OK"), 15.sp, Color.White, FontWeight.Bold); T(" · " + tr("Prati utakmicu") + "    ", 15.sp, Nd.Soft)  // i18n-ignore
-                Ico(R.drawable.lc_tv, 16.dp, Nd.Soft); T(" = " + tr("ima u tvojoj listi"), 15.sp, Nd.Soft)  // i18n-ignore
+                Spacer(Modifier.weight(1f)); Ico(R.drawable.lc_tv, 16.dp, Nd.Soft); T(" = " + tr("ima u tvojoj listi"), 15.sp, Nd.Soft, maxLines = 1)  // i18n-ignore
             }
         }
     }
@@ -1457,7 +1470,7 @@ private fun NdSportNote(title: String, sub: String?) {
 @Composable
 private fun NdSportLeft(icon: Int?, label: String, count: String?, on: Boolean, fr: FocusRequester?, liveDot: Boolean = false, onRight: (() -> Boolean)? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().height(56.dp).then(if (fr != null) Modifier.focusRequester(fr) else Modifier)
+    Row(Modifier.fillMaxWidth().height(52.dp).then(if (fr != null) Modifier.focusRequester(fr) else Modifier)
         .onFocusChanged { f = it.isFocused; if (it.isFocused && fr != null) onClick() }
         .onPreviewKeyEvent { e -> if (onRight != null && e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) onRight() else false }
         .clickable { onClick() }.clip(Rnd(10.dp)).background(if (f) Nd.GlassFill else Color.Transparent)
@@ -1465,8 +1478,8 @@ private fun NdSportLeft(icon: Int?, label: String, count: String?, on: Boolean, 
         .padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         if (liveDot) Box(Modifier.size(14.dp).background(SN_LIVE, CircleShape)) else if (icon != null) Ico(icon, 22.dp, Color.White) else Spacer(Modifier.width(22.dp))
         Spacer(Modifier.width(14.dp))
-        T(label, 20.sp, Color.White, if (on) FontWeight.Bold else FontWeight.Normal, maxLines = 1, modifier = Modifier.weight(1f))
-        count?.let { T(it, 18.sp, Nd.Soft) }
+        NdCutText(label, 18f, Color.White, if (on) FontWeight.Bold else FontWeight.Normal, Modifier.weight(1f))
+        count?.let { T(it, 17.sp, Nd.Soft) }
     }
 }
 
@@ -1474,7 +1487,7 @@ private fun NdSportLeft(icon: Int?, label: String, count: String?, on: Boolean, 
 private fun NdMatchRow(e: SportEvent, fr: FocusRequester?, onLeft: () -> Unit, onLong: () -> Unit, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     var longDone by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().height(80.dp).then(if (fr != null) Modifier.focusRequester(fr) else Modifier)
+    Row(Modifier.fillMaxWidth().height(72.dp).then(if (fr != null) Modifier.focusRequester(fr) else Modifier)
         .onFocusChanged { f = it.isFocused }
         .onPreviewKeyEvent { k ->
             val ok = k.key == Key.DirectionCenter || k.key == Key.Enter || k.key == Key.NumPadEnter
@@ -1488,20 +1501,21 @@ private fun NdMatchRow(e: SportEvent, fr: FocusRequester?, onLeft: () -> Unit, o
         }.focusable().clip(Rnd(12.dp)).background(if (f) Nd.GlassFill else Color.Transparent)
         .border(if (f) 1.5.dp else 0.dp, if (f) Color.White.copy(alpha = .8f) else Color.Transparent, Rnd(12.dp)).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(e.league, maxLines = 2, fontSize = 14.sp, color = Nd.Soft, modifier = Modifier.width(150.dp))
+        Text(e.league, maxLines = 2, fontSize = 14.sp, color = Nd.Soft, modifier = Modifier.width(140.dp))
         val h = e.home; val a = e.away
         if (h != null && a != null) {
-            T(h.name, 22.sp, Color.White, maxLines = 1, modifier = Modifier.weight(1f), align = androidx.compose.ui.text.style.TextAlign.End)
+            // owner 30.12.: the team names always show, in one line, the same size as the list on the left
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { NdCutText(h.name.ifBlank { h.abbr }, 18f, Color.White) }
             Spacer(Modifier.width(12.dp)); TeamBadge(h, 40.dp)
             Column(Modifier.width(130.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (e.live || e.over) T(scoreOrTime(e), 30.sp, Color.White, FontWeight.Bold) else T("–", 24.sp, Color.White)  // i18n-ignore
+                if (e.live || e.over) T(scoreOrTime(e), 26.sp, Color.White, FontWeight.Bold) else T("–", 20.sp, Color.White)  // i18n-ignore
                 if (e.live) Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(9.dp).background(SN_LIVE, CircleShape)); Spacer(Modifier.width(5.dp)); T(e.clock ?: tr("uživo"), 15.sp, SN_LIVE, FontWeight.SemiBold) }
                 else if (!e.over) T(shortWhen(e.start), 15.sp, Nd.Soft) else T(tr("kraj"), 14.sp, Nd.Soft)
             }
             TeamBadge(a, 40.dp); Spacer(Modifier.width(12.dp))
-            T(a.name, 22.sp, Color.White, maxLines = 1, modifier = Modifier.weight(1f))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { NdCutText(a.name.ifBlank { a.abbr }, 18f, Color.White) }
         } else {
-            T(e.title, 22.sp, Color.White, maxLines = 1, modifier = Modifier.weight(1f))
+            NdCutText(e.title, 18f, Color.White, modifier = Modifier.weight(1f))
             T(if (e.live) (e.clock ?: tr("uživo")) else shortWhen(e.start), 16.sp, if (e.live) SN_LIVE else Nd.Soft)
         }
         Spacer(Modifier.width(10.dp))

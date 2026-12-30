@@ -6,6 +6,7 @@
 - Live sleep timer: modern icons, 15 min added, a clock with the stop time and one sentence on the right.
 - The right side starts in one line with the first row of the list.
 - Posters stand in the middle of the height, a little closer together.
+- Sport: list at the left edge, team names always shown, one font size; match screen in see-through glass with the stadium photo, every card reachable with ◀ ▶, buttons with the sign above a short name.
 
 3.0.3.4 – NEW DAWN like the approved pictures
 
