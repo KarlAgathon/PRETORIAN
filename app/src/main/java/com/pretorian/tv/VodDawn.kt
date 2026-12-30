@@ -733,7 +733,7 @@ private fun StreamingTwoPane(p: Playlist, mem: HashMap<String, Int>, nav: Nav) {
     }
     Row(Modifier.fillMaxSize()) {
         // owner 30.11.: the arc from corner to corner of the TV, bigger service logos
-        Box(Modifier.fillMaxWidth(if (Nd.on) .25f else .30f).fillMaxHeight()) { androidx.compose.runtime.CompositionLocalProvider(LocalWindowArc provides true) {
+        Box(Modifier.fillMaxWidth(if (Nd.on) .30f else .30f).fillMaxHeight()) { androidx.compose.runtime.CompositionLocalProvider(LocalWindowArc provides true) {  // owner 30.12.: PARAMOUNT whole
             Rotor(SERVICES.map { s -> RotorItem(s.name, s.name, lead = { d -> ServiceLogo(s, d * 1.1f) }, check = if (s.name == committed) true else null) },
                 sel, onSelect = { sel = it.id; mem["st"] = SERVICES.indexOfFirst { s -> s.name == it.id } },
                 rowsWidth = .92f, focusRequester = rotorFr, scale = if (Nd.on) 1f else 1.08f,
