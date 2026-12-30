@@ -245,7 +245,7 @@ fun copyLocalM3u(ctx: android.content.Context, src: java.io.File): String {
 }
 
 /** Connection errors in plain words instead of technical messages. */
-private fun connectionError(e: Exception): String {
+internal fun connectionError(e: Exception): String {
     val m = (e.message ?: "").lowercase()
     return when {
         e is java.net.UnknownHostException || "unable to resolve" in m -> tr("Server nije pronađen. Provjeri adresu.")

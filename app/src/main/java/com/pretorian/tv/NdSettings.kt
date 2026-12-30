@@ -77,6 +77,7 @@ object NdSet {
         "appearance" to listOf("Jezik", "Izgled", "Brzina"),
         "home" to listOf("Početna", "Mreža"),
         "notify" to listOf("Podsjetnici", "Obavještenja"),
+        "search" to emptyList(),
         "system" to listOf("Pregled", "Ažuriranje", "Statistika", "Dijagnostika", "Backup"),
     )
 
@@ -177,10 +178,14 @@ fun NdSettingsRoot(nav: Nav, ses: SetSession, e: SetEntry) {
             // ---- the categories (never focusable while the page on the right has the focus)
             Column(Modifier.width(330.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                // owner-approved set_search: the search opens on the right, results while typing
                 NdRow(tr("Traži postavku"), caps = true, height = 46.dp, focusRequester = rowFrs["search"],
                     lead = { NdIconBadge(R.drawable.lc_search, 30.dp) },
-                    modifier = Modifier.focusProperties { canFocus = !inside },
-                    onFocus = { e.focus = SettingsTree.SEARCH_ROW }) { openScopedSearch(nav, "settings") }
+                    modifier = Modifier
+                        .then(if (cat == "search" && inside) Modifier.clip(Rnd(10.dp)).border(1.dp, Color.White.copy(alpha = .45f), Rnd(10.dp)).background(Nd.GlassFill2) else Modifier)
+                        .focusProperties { canFocus = !inside }
+                        .onPreviewKeyEvent { k -> if (k.key == Key.DirectionRight) { if (k.type == KeyEventType.KeyDown) open("search"); true } else false },
+                    onFocus = { NdSet.cat = "search"; e.focus = SettingsTree.SEARCH_ROW }) { open("search") }
                 ND_CATS.forEach { c ->
                     val on = c.id == cat
                     NdRow(tr(c.title), caps = true, height = 46.dp, focusRequester = rowFrs[c.id],
@@ -218,6 +223,10 @@ private fun NdCatPreview(cat: String) {
     Column(Modifier.fillMaxSize().padding(top = 6.dp, bottom = 26.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val c = ND_CATS.firstOrNull { it.id == cat }
         when (cat) {
+            "search" -> {
+                NdCatHead(tr("Traži postavku"), tr("Pronađi bilo koju postavku po imenu"))
+                NdSearchPreview()
+            }
             "system" -> {
                 NdCatHead(tr(c?.title ?: ""), tr("Stanje aplikacije na prvi pogled. OK otvara detalje."))
                 NdSystemOverview(null)
@@ -305,6 +314,7 @@ private fun NdTabbed(ctl: NdSetCtl) {
                     "appearance" -> NdLookTab(cur, ctl)
                     "home" -> NdHomeTab(cur, ctl)
                     "notify" -> NdNotifyTab(cur, ctl)
+                    "search" -> NdSettingsSearch(ctl)
                 }
             }
         }
