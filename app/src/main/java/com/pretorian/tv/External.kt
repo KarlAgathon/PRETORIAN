@@ -53,6 +53,17 @@ object ExtPlayer {
         }
     }
 
+    // owner 30.12.2026: only real video players — no gallery, file manager, browser or system stub
+    private val PLAYERS = listOf("org.videolan", "com.mxtech.videoplayer", "com.brouken.player", "is.xyz.mpv", "org.xbmc.kodi", "net.gtvbox.videoplayer",  // i18n-ignore
+        "com.archos.mediacenter", "com.bsplayer", "com.newin.nplayer", "org.courville.nova", "com.kmplayer", "video.player.videoplayer", "com.mxtech")  // i18n-ignore
+    private val NOT = listOf("gallery", "galerie", "file", "manager", "stub", "photo", "browser", "chrome", "drive", "explorer", "launcher", "system", "share")  // i18n-ignore
+    internal fun isVideoPlayer(a: AppChoice): Boolean {
+        val p = a.pkg.lowercase(); val l = a.label.lowercase()
+        if (PLAYERS.any { p.startsWith(it) }) return true
+        if (NOT.any { p.contains(it) || l.contains(it) }) return false
+        return listOf("player", "vlc", "kodi", "mpv", "vimu", "video").any { p.contains(it) || l.contains(it) }  // i18n-ignore
+    }
+
     fun installed(ctx: Context): List<AppChoice> {
         val pm = ctx.packageManager
         val probe = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("http://example.com/v.mp4"), "video/*")
@@ -60,7 +71,7 @@ object ExtPlayer {
         val found = pm.queryIntentActivities(probe, 0).map { it.activityInfo.packageName }
         return found.distinct().filter { it != ctx.packageName }.mapNotNull { pkg ->
             try { val ai = pm.getApplicationInfo(pkg, 0); AppChoice(pkg, pm.getApplicationLabel(ai).toString(), pm.getApplicationIcon(pkg)) } catch (e: Exception) { null }
-        }.sortedBy { if (it.pkg.startsWith("org.videolan")) 0 else 1 }
+        }.filter { isVideoPlayer(it) }.sortedBy { if (it.pkg.startsWith("org.videolan")) 0 else 1 }
     }
 
     /** the intent each player understands: VLC, MX Player, Just Player, Kodi, mpv, others */
@@ -109,6 +120,7 @@ fun ExternalPicker(url: String, title: String, posMs: Long, onDismiss: () -> Uni
     val ctx = LocalContext.current
     val apps = remember { ExtPlayer.installed(ctx) }
     var always by remember { mutableIntStateOf(0) }
+    if (Nd.on) { NdExternalPicker(apps, url, title, posMs, onDismiss); return }
     Popup("Otvori u playeru", onDismiss) {
         if (apps.isEmpty()) { T("Nema instaliranog eksternog playera. Instaliraj VLC iz Google Play prodavnice.", 14.sp, C.Soft, maxLines = 3); return@Popup }
         Segmented(listOf("Samo jednom", "Uvijek"), always) { always = it }
@@ -133,3 +145,53 @@ fun ExternalPicker(url: String, title: String, posMs: Long, onDismiss: () -> Uni
 /** Opens [url] in the saved external player, or asks which one. Returns true when it opened right away. */
 fun openExternalOrAsk(ctx: Context, url: String, title: String, posMs: Long, ask: () -> Unit): Boolean =
     if (ExtPlayer.openSaved(ctx, url, title, posMs)) true else { ask(); false }
+
+
+/**
+ * owner 30.12.2026 (photo from the TV + "like a menu, on the left"): Drugi plejer is the same list as every other menu —
+ * INTERNI PLEJER first, then only the video players; the one that opens by default has the green ✓.
+ * OK on a player opens the film there from the same point (and, with "Zapamti izbor" on, makes it the default);
+ * OK on the internal player makes it the default again and stays here.
+ */
+@Composable
+private fun NdExternalPicker(apps: List<AppChoice>, url: String, title: String, posMs: Long, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    var remember0 by remember { androidx.compose.runtime.mutableStateOf(true) }
+    var saved by remember { androidx.compose.runtime.mutableStateOf(ExtPlayer.saved) }
+    val mmss = MMSS.format(posMs / 60_000, posMs / 1000 % 60)
+    val at = if (posMs > 0) trf("Nastavlja od %s", mmss) else tr("Od početka")
+    val items = buildList {
+        add(RotorItem("h:pl", tr("Plejer")))
+        add(RotorItem("int", tr("Interni plejer"), R.drawable.lc_play, check = if (saved.isBlank() || apps.none { it.pkg == saved }) true else null))
+        apps.forEach { a -> add(RotorItem("p:" + a.pkg, a.label, lead = { d -> androidx.compose.foundation.layout.Box(Modifier.size(d * .8f), contentAlignment = Alignment.Center) { AppIcon(a.icon) } },
+            check = if (saved == a.pkg) true else null)) }
+        add(RotorItem("h:set", tr("Podešavanje")))
+        add(RotorItem("rem", tr("Zapamti izbor"), R.drawable.lc_check, value = tr(if (remember0) "Uključeno" else "Isključeno")))
+    }
+    RotorSheet(onDismiss, bg = R.drawable.nd_bg_set_vhs) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalNdCaps provides true, LocalNdTop provides true) {
+            Rotor(items, items.firstOrNull { it.check == true }?.id ?: "int", onSelect = {}, rowsWidth = .40f, title = tr("Drugi plejer"),
+                onActivate = { a ->
+                    when {
+                        a.id == "rem" -> remember0 = !remember0
+                        a.id == "int" -> { ExtPlayer.saved = ""; saved = ""; onDismiss() }
+                        a.id.startsWith("p:") -> {
+                            apps.firstOrNull { "p:" + it.pkg == a.id }?.let { app ->
+                            if (remember0) { ExtPlayer.saved = app.pkg; saved = app.pkg; Toast.makeText(ctx, trf("Uvijek: %s", app.label), Toast.LENGTH_SHORT).show() }
+                            onDismiss()
+                            ExtPlayer.launch(ctx, app.pkg, url, title, posMs)
+                            }
+                        }
+                    }
+                }) { a ->
+                when {
+                    a.id == "int" -> RotorInfo(R.drawable.lc_play, a.label, tr("Ugrađeni plejer Media Centera: titlovi, audio, tajmer i sve iz ovog menija."), null)
+                    a.id == "rem" -> RotorInfo(R.drawable.lc_check, a.label, tr("Uključeno: plejer koji izabereš postaje zadani (zeleni ✓), filmovi i serije se odmah otvaraju u njemu."), null)
+                    else -> RotorInfo(R.drawable.lc_external_link, a.label, at + " · " + title, null)
+                }
+            }
+        }
+    }
+}
+
+private const val MMSS = "%d:%02d"  // i18n-ignore
