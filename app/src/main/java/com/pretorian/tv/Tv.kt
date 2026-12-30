@@ -1530,7 +1530,8 @@ fun NdTvSide(ch: Channel?) {
         // owner 29.12.: a slightly smaller window, so the programme below has room for several shows
         // owner 29.12.: the window sits at the right edge, the programme stays readable below it
         // owner 30.12.: the window a bit to the right and a bit smaller, so three programme lines always fit under it
-        Box(Modifier.align(Alignment.End).fillMaxWidth(.9f).aspectRatio(16f / 9f).ndGlass(false, 12.dp).background(Color(0x99000000)), contentAlignment = Alignment.Center) {
+        // owner 30.12.2026 (photo from the TV): four programme lines, down to the level of the last channels — the window a touch smaller
+        Box(Modifier.align(Alignment.End).fillMaxWidth(.84f).aspectRatio(16f / 9f).ndGlass(false, 12.dp).background(Color(0x99000000)), contentAlignment = Alignment.Center) {
             if (playing != null) PreviewBox(playing, Modifier.fillMaxSize().clip(Rnd(12.dp)))
             else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 NdIcon(R.drawable.lc_play, 44.dp, Nd.Soft)
@@ -1545,7 +1546,7 @@ fun NdTvSide(ch: Channel?) {
         }
         if (ch == null) return@Column
         // owner 29.12.: no channel name here (the list shows it) — the programme starts right under the window
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
         val st by load(ch.url, EpgShift.rev) { Store.byId(ctx, ch.pid)?.let { Repo.epg(it, ch, 10) } ?: emptyList() }
         val now = System.currentTimeMillis()
         // owner 29.12.: now and the next two or three shows, not only one
@@ -1554,25 +1555,26 @@ fun NdTvSide(ch: Channel?) {
         val hm = remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()) }
         // owner 30.12.: always three lines of the same size; a missing show is a soft grey "no EPG" line, never an empty space
         // owner 30.12.2026: never a cut line — only as many programme rows as fit in the space under the window
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.align(Alignment.End).fillMaxWidth(.9f).weight(1f)) {
-        val fit = ((maxHeight.value - 8f) / 40f).toInt().coerceIn(1, 4)
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.align(Alignment.End).fillMaxWidth(.84f).weight(1f)) {
+        // every row has a fixed height (30 dp, the running show 8 dp more for its bar), so the count is exact and nothing is cut
+        val fit = ((maxHeight.value - 8f) / 30f).toInt().coerceIn(1, 4)
         Column {
         val list = all.take(fit)   // owner 30.12.: the current show and the ones after it, as many as fit
         Column {
         list.forEach { e ->
             val cur = e.start <= now
-            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                Row {
+            Column(Modifier.fillMaxWidth().height(if (cur) 38.dp else 30.dp), verticalArrangement = Arrangement.Center) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     T(hm.format(java.util.Date(e.start)), 16.sp, if (cur) Nd.Text else Nd.Dim, modifier = Modifier.width(64.dp))
                     T(e.title, 17.sp, if (cur) Nd.Text else Nd.Soft, if (cur) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, modifier = Modifier.weight(1f))
                 }
-                if (cur) Box(Modifier.padding(top = 5.dp, start = 64.dp).fillMaxWidth().height(3.dp).clip(Rnd(2.dp)).background(Color(0x33FFFFFF))) {
+                if (cur) Box(Modifier.padding(top = 4.dp, start = 64.dp).fillMaxWidth().height(3.dp).clip(Rnd(2.dp)).background(Color(0x33FFFFFF))) {
                     Box(Modifier.fillMaxWidth(e.progress(now)).fillMaxHeight().background(Nd.Red))
                 }
             }
         }
         repeat(fit - list.size) {
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
                 T("--:--", 16.sp, Color.White.copy(alpha = .3f), modifier = Modifier.width(64.dp))  // i18n-ignore
                 T(if (st is Load.Loading) tr("Učitavam program…") else tr("Nema EPG-a za ovaj kanal"), 17.sp, Color.White.copy(alpha = .35f), maxLines = 1, modifier = Modifier.weight(1f))
             }
