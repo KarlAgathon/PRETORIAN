@@ -446,6 +446,42 @@ private fun SportPicker(kind: String, onClose: () -> Unit) {
         }
         rev++
     }
+    // owner 30.12.: NEW DAWN — search and its results on the left, what is already chosen on the right; no small window
+    if (Nd.on) { RotorSheet(onClose, bg = R.drawable.nd_bg_set_stadium) { key(rev) {
+        val sel = chosen(); val n = Sports.norm(q.trim())
+        Row(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxWidth(.5f).fillMaxHeight()) {
+                T(tr(title), 24.sp, Color.White, FontWeight.Bold); Spacer(Modifier.height(10.dp))
+                Field(tr("Traži…"), q, { q = it }, Modifier.fillMaxWidth())
+                Spacer(Modifier.height(10.dp))
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    if (n.isEmpty()) item { T(tr("Upiši 2–3 slova i izaberi rezultat."), 16.sp, Nd.Soft, modifier = Modifier.padding(12.dp)) }
+                    else when (val s = source) {
+                        is Load.Loading -> item { T(tr("Učitavam…"), 16.sp, Nd.Soft, modifier = Modifier.padding(12.dp)) }
+                        is Load.Err -> item { T(tr("Pretraga trenutno nije dostupna"), 16.sp, Nd.Soft, modifier = Modifier.padding(12.dp)) }
+                        is Load.Ok -> {
+                            val hits = s.value.filter { o -> Sports.norm(o.name).contains(n) || Sports.norm(tr(o.name)).contains(n) || Sports.norm(o.id) == n ||
+                                (kind == "comp" && SportPrefs.ALIASES[o.id]?.split(',')?.any { a -> Sports.norm(a.trim()).contains(n) } == true) }.take(30)
+                            if (hits.isEmpty()) item { T(tr("Nema rezultata!"), 16.sp, Nd.Soft, modifier = Modifier.padding(12.dp)) }
+                            items(hits.size, key = { "r:" + keyOf(hits[it]) }) { i -> val o = hits[i]; val on = sel.any { it.first == keyOf(o) }
+                                NdRow(o.name, if (on) R.drawable.lc_circle_check else R.drawable.lc_plus, sub = o.sub, height = 54.dp) { toggle(o) } }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.width(36.dp))
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                T(trf("Izabrano · %s", sel.size), 22.sp, Color.White, FontWeight.Bold)
+                T(tr("OK na izabrano ga uklanja."), 15.sp, Nd.Soft)
+                Spacer(Modifier.height(10.dp))
+                if (sel.isEmpty()) T(tr("Još ništa nije izabrano."), 16.sp, Nd.Soft, modifier = Modifier.padding(12.dp))
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(sel.size, key = { "s:" + sel[it].first }) { i -> val (k, name) = sel[i]
+                        NdRow(name, R.drawable.lc_circle_check, value = tr("Ukloni"), height = 50.dp) { remove(k) } }
+                }
+            }
+        }
+    } }; return }
     Popup(title, onClose, width = 720.dp) {
         Field(tr("Traži…"), q, { q = it }, Modifier.fillMaxWidth())
         key(rev) {

@@ -536,7 +536,8 @@ internal fun UpdatesRotary() {
     var checked by remember { mutableStateOf(Prefs.long("upd_last")) }
     var rev by remember { mutableIntStateOf(0) }
     androidx.activity.compose.BackHandler(enabled = child != null) { child = null }
-    if (child == "details") { UpdateV2(); return }
+    // owner 30.12.: in NEW DAWN Updates is the one centred page (like Signum), not a list with a side panel
+    if (child == "details" || Nd.on) { UpdateV2(); return }
     if (child == "now") { Updater.available?.let { UpdateNowCentered(it) } ?: run { child = null }; return }
     // owner 30.11.: hourly, daily, every few days, weekly, monthly (older choices stay valid)
     val freqs = listOf("1" to "Svaki sat", "2" to "Dnevno", "3d" to "Svaka 3 dana", "w" to "Sedmično", "3" to "Mjesečno")
@@ -713,6 +714,8 @@ internal fun UpdateV2() {
                 Updater.status?.let { T(it, 14.sp, C.Amber, maxLines = 3) }
                 SetDrop("Provjeravaj", "nove verzije", listOf("Pri pokretanju", "Svaki sat", "Dnevno", "Mjesečno"),
                     Prefs.str("upd_every", "1").toIntOrNull() ?: 1) { Prefs.put("upd_every", it.toString()); rev++ }
+                SetSwitch("Automatsko ažuriranje", "Nova verzija se preuzme u pozadini i instalira pri sljedećem pokretanju (nikad za vrijeme gledanja).",
+                    Prefs.str("upd_inst", "0") == "1") { Prefs.put("upd_inst", if (it) "1" else "0") }
                 val p0 = prev.firstOrNull()
                 SetRow("Prethodna verzija", p0?.let { it.name + " · " + it.date } ?: if (rels is Load.Loading) tr("Učitavam verzije…") else tr("Nema starijih verzija za vraćanje."),
                     if (p0 != null) "›" else "", onLong = { p0?.let { back = it } }) { p0?.let { back = it } }

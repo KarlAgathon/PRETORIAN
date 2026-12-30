@@ -3649,6 +3649,10 @@ SUTRA|TOMORROW|MORGEN|SUTRA|СУТРА|УТРЕ|MÂINE|YARIN|DOMANI|غدًا
 MOJI TIMOVI|MY TEAMS|MEINE TEAMS|MOJE MOMČADI|МОЈИ ТИМОВИ|МОИТЕ ОТБОРИ|ECHIPELE MELE|TAKIMLARIM|LE MIE SQUADRE|فرقي
 ZAVRŠENO|FINISHED|BEENDET|ZAVRŠENO|ЗАВРШЕНО|ЗАВЪРШЕНИ|TERMINATE|BİTENLER|FINITE|انتهت
 Postavke › Sistem › Ažuriranje · jedan OK instalira|Settings › System › Updates · one OK installs|Einstellungen › System › Updates · ein OK installiert|Postavke › Sustav › Ažuriranje · jedan OK instalira|Подешавања › Систем › Ажурирање · један OK инсталира|Настройки › Система › Обновяване · едно OK инсталира|Setări › Sistem › Actualizări · un OK instalează|Ayarlar › Sistem › Güncelleme · tek OK kurar|Impostazioni › Sistema › Aggiornamenti · un OK installa|الإعدادات › النظام › التحديثات · ضغطة OK واحدة تثبّت
+Upiši 2–3 slova i izaberi rezultat.|Type 2–3 letters and pick a result.|Tippe 2–3 Buchstaben und wähle ein Ergebnis.|Upiši 2–3 slova i odaberi rezultat.|Упиши 2–3 слова и изабери резултат.|Въведи 2–3 букви и избери резултат.|Scrie 2–3 litere și alege un rezultat.|2–3 harf yaz ve bir sonuç seç.|Scrivi 2–3 lettere e scegli un risultato.|اكتب 2–3 أحرف واختر نتيجة.
+Izabrano · %s|Chosen · %s|Ausgewählt · %s|Odabrano · %s|Изабрано · %s|Избрани · %s|Alese · %s|Seçilen · %s|Scelti · %s|المختار · %s
+OK na izabrano ga uklanja.|OK on a chosen one removes it.|OK auf einem Eintrag entfernt ihn.|OK na odabrano ga uklanja.|OK на изабрано га уклања.|OK върху избран го премахва.|OK pe unul ales îl elimină.|Seçilende OK onu kaldırır.|OK su un elemento scelto lo rimuove.|يزيله OK على العنصر المختار.
+Još ništa nije izabrano.|Nothing chosen yet.|Noch nichts ausgewählt.|Još ništa nije odabrano.|Још ништа није изабрано.|Още нищо не е избрано.|Încă nu ai ales nimic.|Henüz bir şey seçilmedi.|Ancora niente di scelto.|لم يُختر شيء بعد.
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {

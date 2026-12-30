@@ -168,7 +168,7 @@ fun SetRow(title: String, sub: String? = null, value: String? = null, arrow: Str
         onClick = { SetFocus.last = id; SetFocus.pending = true; onClick() }, onMenu = onLong,
         onFocus = { SetFocus.last = id; SetInfo.show(SetMeta.icon(title), tr(title), sub?.let { tr(it) } ?: SetMeta.desc(title), listOfNotNull(value?.takeIf { it.isNotBlank() && it != "›" && it != "↺" }?.let { tr(it) })) },
         focusRequester = fr, shape = Rnd(if (Nd.on) 10.dp else 3.dp), normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color.Transparent, focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f) { f ->
-        Row(Modifier.fillMaxWidth().padding(start = if (Nd.on) 14.dp else ARC_ROW_START, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = rotRowH()).padding(start = if (Nd.on) 14.dp else ARC_ROW_START, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             // NEW DAWN (owner 29.12.): every settings row has its icon, and the chosen value stands on the right
             if (Nd.on) { NdIconBadge(SetMeta.icon(title), LocalSetDims.current.icon * 1.25f); Spacer(Modifier.width(14.dp)) }
             SetName(title, f, Modifier.weight(1f))
@@ -251,7 +251,7 @@ fun SetSwitch(title: String, sub: String? = null, on: Boolean, new: Boolean = fa
         onClick = { SetFocus.last = id; if (Nd.on) { cur = !cur; info(cur); onChange(cur) } else ask = true }, onMenu = onLong,
         onFocus = { SetFocus.last = id; info(cur) }, focusRequester = fr,
         shape = Rnd(if (Nd.on) 10.dp else 3.dp), normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color.Transparent, focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f) { f ->
-        Row(Modifier.fillMaxWidth().padding(start = if (Nd.on) 14.dp else ARC_ROW_START, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = rotRowH()).padding(start = if (Nd.on) 14.dp else ARC_ROW_START, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (Nd.on) { NdIconBadge(SetMeta.icon(title), LocalSetDims.current.icon * 1.25f); Spacer(Modifier.width(14.dp)) }
             SetName(title, f, Modifier.weight(1f))
             if (Nd.on) NdToggle(cur)
@@ -288,7 +288,7 @@ fun SetSlider(title: String, sub: String?, value: Int, min: Int, max: Int, step:
     Focusable(modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = rotRowH()),
         onClick = { SetFocus.last = id; SliderOpen.id = "sl:$title" }, onFocus = { SetFocus.last = id; SetInfo.show(SetMeta.icon(title), tr(title), sub?.let { tr(it) } ?: SetMeta.desc(title), listOf(fmt(cur))) }, focusRequester = fr,
         shape = Rnd(if (Nd.on) 10.dp else 3.dp), normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color.Transparent, focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f) { f ->
-        Row(Modifier.fillMaxWidth().padding(start = if (Nd.on) 14.dp else ARC_ROW_START, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = rotRowH()).padding(start = if (Nd.on) 14.dp else ARC_ROW_START, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             if (Nd.on) { NdIconBadge(SetMeta.icon(title), LocalSetDims.current.icon * 1.25f); Spacer(Modifier.width(14.dp)) }
             SetName(title, f, Modifier.weight(1f))
             if (Nd.on) T(fmt(cur), 16.sp, Nd.Soft)

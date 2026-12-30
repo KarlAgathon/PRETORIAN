@@ -576,7 +576,7 @@ fun RotorInfo(icon: Int?, title: String, line: String? = null, ok: String? = nul
             androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth(.84f).verticalScroll(sc).padding(end = 14.dp, top = 0.dp, bottom = 48.dp)) {
                 icon?.let { Box(Modifier.size(72.dp).clip(Rnd(16.dp)).background(Color(0x26FFFFFF)), contentAlignment = Alignment.Center) { Ico(it, 40.dp, Color.White) }; Spacer(Modifier.height(18.dp)) }
                 // owner 30.12.: the name always in one line, in the same size as the explanation's heading everywhere
-                NdCutText(title, 26f, Color.White, FontWeight.Bold)
+                NdCutText(title, 22f, Color.White, FontWeight.Bold)
                 line?.let { Spacer(Modifier.height(10.dp)); T(it, 18.sp, Color(0xFFDDE1E6), maxLines = 9) }
                 extra?.let { Spacer(Modifier.height(20.dp)); it() }
                 ok?.let { Spacer(Modifier.height(22.dp))

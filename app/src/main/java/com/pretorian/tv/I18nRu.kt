@@ -3180,4 +3180,8 @@ SUTRA|ЗАВТРА
 MOJI TIMOVI|МОИ КОМАНДЫ
 ZAVRŠENO|ЗАВЕРШЕНО
 Postavke › Sistem › Ažuriranje · jedan OK instalira|Настройки › Система › Обновления · один OK устанавливает
+Upiši 2–3 slova i izaberi rezultat.|Введи 2–3 буквы и выбери результат.
+Izabrano · %s|Выбрано · %s
+OK na izabrano ga uklanja.|OK на выбранном удаляет его.
+Još ništa nije izabrano.|Пока ничего не выбрано.
 """.trimIndent()
