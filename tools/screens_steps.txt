@@ -1,0 +1,1 @@
+shot 01_home;key DPAD_CENTER;wait 8;shot 02_after_ok;key DPAD_RIGHT;wait 3;shot 03_right

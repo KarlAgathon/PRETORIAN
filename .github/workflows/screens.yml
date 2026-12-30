@@ -2,12 +2,10 @@ name: Screens
 
 # Owner 30.12.2026: real screenshots of the app on an Android TV emulator, with a PUBLIC free list only.
 # Builds the beta APK, signs it with a throw-away key for the emulator, publishes nothing.
+# Runs only when a branch "screens/..." is pushed (main is never touched); the steps are in tools/screens_steps.txt
 on:
-  workflow_dispatch:
-    inputs:
-      steps:
-        description: "shot NAME | key KEYCODE[xN] | wait S, separated by ;"
-        default: "shot 01_home"
+  push:
+    branches: ["screens/**"]
 
 permissions:
   contents: read
@@ -45,7 +43,7 @@ jobs:
           profile: tv_1080p
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash tools/screens.sh "${{ github.event.inputs.steps }}"
+          script: bash tools/screens.sh "$(cat tools/screens_steps.txt)"
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: screens, path: screens }
