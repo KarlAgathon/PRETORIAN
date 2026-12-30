@@ -1552,7 +1552,7 @@ fun NdTvSide(ch: Channel?) {
         val hm = remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()) }
         // owner 30.12.: always three lines of the same size; a missing show is a soft grey "no EPG" line, never an empty space
         Column(Modifier.align(Alignment.End).fillMaxWidth(.9f)) {
-        val list = all.take(3)
+        val list = all.take(4)   // owner 30.12.: the current show and three after it, down to the last channel row
         Column {
         list.forEach { e ->
             val cur = e.start <= now
@@ -1566,7 +1566,7 @@ fun NdTvSide(ch: Channel?) {
                 }
             }
         }
-        repeat(3 - list.size) {
+        repeat(4 - list.size) {
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 T("--:--", 16.sp, Color.White.copy(alpha = .3f), modifier = Modifier.width(64.dp))  // i18n-ignore
                 T(if (st is Load.Loading) tr("Učitavam program…") else tr("Nema EPG-a za ovaj kanal"), 17.sp, Color.White.copy(alpha = .35f), maxLines = 1, modifier = Modifier.weight(1f))
