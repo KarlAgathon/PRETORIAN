@@ -76,11 +76,13 @@ fun AddPlaylistScreen(nav: Nav) {
     var serial by remember { mutableStateOf(old?.serial ?: "") }
     var devId by remember { mutableStateOf(old?.deviceId ?: "") }
     var devId2 by remember { mutableStateOf(old?.deviceId2 ?: "") }
-    var name by remember { mutableStateOf(old?.name ?: "") }
-    var server by remember { mutableStateOf(old?.server ?: "") }
-    var user by remember { mutableStateOf(old?.user ?: "") }
-    var pass by remember { mutableStateOf(old?.pass ?: "") }
-    var url by remember { mutableStateOf(old?.url ?: "") }
+    // first run (fr2): what the phone already sent fills the form; it is used once and forgotten
+    val pre = remember { if (old == null) SetupPhone.data.also { SetupPhone.data = null } else null }
+    var name by remember { mutableStateOf(old?.name ?: pre?.name ?: "") }
+    var server by remember { mutableStateOf(old?.server ?: pre?.server ?: "") }
+    var user by remember { mutableStateOf(old?.user ?: pre?.user ?: "") }
+    var pass by remember { mutableStateOf(old?.pass ?: pre?.pass ?: "") }
+    var url by remember { mutableStateOf(old?.url ?: pre?.url ?: "") }
     val oldEpg = remember { old?.let { o -> EpgSources.list().firstOrNull { it.pid == o.id } } }
     var epg by remember { mutableStateOf(oldEpg?.url ?: "") }
     var live by remember { mutableStateOf(old?.live ?: true) }
@@ -91,10 +93,11 @@ fun AddPlaylistScreen(nav: Nav) {
     // Phase B: a new playlist is switched on only when no other one is active; you may switch it on yourself
     var activate by remember { mutableStateOf(Store.actives(ctx).isEmpty()) }
     var more by remember { mutableStateOf(false) }
-    var picking by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(SetupPhone.pickFile.also { SetupPhone.pickFile = false }) }
     var askLeave by remember { mutableStateOf(false) }
     val first = remember { listOf(old?.name ?: "", old?.server ?: "", old?.user ?: "", old?.pass ?: "", old?.url ?: "", old?.mac ?: "") }
     val dirty = listOf(name, server, user, pass, url, mac) != first
+    val firstRun = remember { old == null && Store.playlists(ctx).isEmpty() }
     androidx.activity.compose.BackHandler(enabled = dirty && Store.playlists(ctx).isNotEmpty() && !askLeave) { askLeave = true }
 
     // type on the phone: a QR code opens a small form served by the box; what is sent fills these fields
@@ -116,7 +119,108 @@ fun AddPlaylistScreen(nav: Nav) {
     }
     val qr = remember(phoneUrl) { phoneUrl?.let { PhoneLink.qr(it) }?.asImageBitmap() }
 
+    fun save() {
+        if (busy) return
+                    val base = Playlist(
+                        id = old?.id ?: System.currentTimeMillis().toString(),
+                        name = name.trim().ifBlank { when (tab) { 0 -> "Xtream"; 2 -> "Stalker"; else -> "M3U" } },  // i18n-ignore
+                        type = when (tab) { 0 -> SourceType.XTREAM; 2 -> SourceType.STALKER; else -> SourceType.M3U },
+                        server = server.trim(), user = user.trim(), pass = pass.trim(), url = url.trim(), active = old?.active ?: activate,
+                        live = live, vod = vod, series = series,
+                        mac = if (tab == 2) mac.trim().uppercase() else "", serial = serial.trim(), deviceId = devId.trim(), deviceId2 = devId2.trim(),
+                    )
+                    if (tab == 0 && (base.server.isBlank() || base.user.isBlank() || base.pass.isBlank())) { error = "Unesi server, korisničko ime i lozinku"; return }
+                    if (tab == 1 && base.url.isBlank()) { error = "Unesi M3U link"; return }
+                    if (tab == 2 && (base.server.isBlank() || !Regex("([0-9A-F]{2}:){5}[0-9A-F]{2}").matches(base.mac))) { error = "Unesi portal i MAC adresu (00:1A:79:XX:XX:XX)"; return }
+                    busy = true; error = null
+                    scope.launch {
+                        try {
+                            val info = Repo.test(base)
+                            val pl = if (base.type != SourceType.M3U) base.copy(exp = info) else base
+                            // EPG typed in the form: kept as this playlist's own guide (default for it), loaded at once
+                            val e = epg.trim()
+                            val epgSrc = when {
+                                e.isBlank() -> null
+                                oldEpg != null && oldEpg.url == e -> null
+                                oldEpg != null -> oldEpg.copy(url = e).also { EpgSources.update(it) }
+                                else -> EpgSources.add(e, pl.id, def = setOf(pl.id))
+                            }
+                            if (epgSrc != null) launch { try { EpgSources.refresh(epgSrc) } catch (_: Exception) {} }
+                            if (old != null) {
+                                Store.savePlaylists(ctx, Store.playlists(ctx).map { if (it.id == old.id) pl else it })
+                                Toast.makeText(ctx, tr("Spremljeno"), Toast.LENGTH_SHORT).show()
+                                val conn = listOf(old.server, old.user, old.pass, old.url, old.mac, old.type.name, old.live, old.vod, old.series) !=
+                                    listOf(pl.server, pl.user, pl.pass, pl.url, pl.mac, pl.type.name, pl.live, pl.vod, pl.series)
+                                PlCheck.put(pl.id, true, null)
+                                EditPlaylist.target = null; Repo.clear(); nav.playlistsChanged(); nav.back()
+                                if (conn) { Repo.dropCatalogs(); if (pl.active) Import.run(pl, reset = true) else CatalogDb.forget(old.id) }
+                            } else {
+                                // at most one playlist is active: switched on here, the others go off; otherwise it is only saved
+                                PlCheck.put(pl.id, true, null)
+                                if (activate) {
+                                    Store.savePlaylists(ctx, Store.playlists(ctx).map { it.copy(active = false) } + pl.copy(active = true))
+                                    Import.run(pl.copy(active = true))
+                                } else Store.savePlaylists(ctx, Store.playlists(ctx) + pl.copy(active = false))
+                                // first run in NEW DAWN (fr4): the loading page with a bar per part instead of a toast
+                                if (Nd.on && firstRun && activate) Onboard.loading = true
+                                else Toast.makeText(ctx, if (pl.type != SourceType.M3U) tr("Povezano ✓") else trf("Učitano: %s", info), Toast.LENGTH_LONG).show()
+                                Onboard.finish(); nav.playlistsChanged(); nav.root(Screen.Home)
+                            }
+                        } catch (e: Exception) {
+                            error = connectionError(e)
+                        } finally { busy = false }
+                    }
+                    }
     val saveFr = remember { FocusRequester() }
+    // owner-approved first run fr3 (30.12.2026): the form for the chosen kind on the left, the phone QR and a tip on the right
+    if (Nd.on && firstRun) {
+        val fFr = remember { FocusRequester() }
+        LaunchedEffect(phoneGot) { if (phoneGot) { delay(150); saveFr.tryFocus() } }
+        NdSetupFrame(2, R.drawable.nd_bg_onb_remote, tr("▲▼ polje · OK piši · ▶ telefon"), left = {
+            T(when (tab) { 0 -> "Xtream Codes"; 2 -> "Stalker portal"; else -> tr("M3U link") }, 38.sp, Nd.Text, FontWeight.Bold)  // i18n-ignore
+            T(tr("Podatke ti je poslao provajder (mail, WhatsApp…)."), 16.sp, Nd.Soft)
+            Spacer(Modifier.height(6.dp))
+            Field("Naziv (po želji)", name, { name = it }, Modifier.fillMaxWidth().focusRequester(fFr))
+            when (tab) {
+                0 -> Field("Server", server, { server = it }, Modifier.fillMaxWidth(), KeyboardType.Uri)
+                2 -> Field("Portal (http://server:port/c/)", server, { server = it }, Modifier.fillMaxWidth(), KeyboardType.Uri)
+                else -> Field("M3U link", url, { url = it }, Modifier.fillMaxWidth(), KeyboardType.Uri)
+            }
+            if (tab == 2) Field("MAC adresa (00:1A:79:…)", mac, { mac = it }, Modifier.fillMaxWidth())
+            if (tab == 0 || tab == 2) {
+                Field(if (tab == 2) "Korisničko ime (nije obavezno)" else "Korisničko ime", user, { user = it }, Modifier.fillMaxWidth())
+                Field(if (tab == 2) "Lozinka (nije obavezno)" else "Lozinka", pass, { pass = it }, Modifier.fillMaxWidth(), password = true)
+            }
+            if (tab == 1) NdSetupChoice(tr("M3U fajl"), tr("sa USB-a ili iz memorije boxa")) { picking = true }
+            error?.let { T(it, 14.sp, C.Danger, maxLines = 3) }
+            if (phoneGot) T("✓ " + tr("Primljeno s telefona"), 14.sp, C.Green)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                NdSetupButton(if (busy) tr("Provjeravam…") else tr("Spoji se"), saveFr) { save() }
+                NdSetupButton(tr("Nazad"), primary = false) { Welcome.tab = -1 }
+            }
+            LaunchedEffect(Unit) { delay(100); if (!phoneGot) fFr.tryFocus() }
+        }, right = {
+            NdSetupCard(null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (qr != null) androidx.compose.foundation.Image(qr, null, Modifier.size(170.dp).clip(Rnd(10.dp)).background(Color.White).padding(6.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        T(tr("Ili s telefona").uppercase(), 11.sp, Nd.Dim, FontWeight.SemiBold)
+                        T(tr("Kopiraj podatke iz poruke na telefonu — bez kucanja daljinskim."), 15.sp, Nd.Text, maxLines = 3)
+                        if (qr == null) T(tr("QR kod nije dostupan bez kućne mreže."), 12.sp, Nd.Dim, maxLines = 2)
+                    }
+                }
+            }
+            NdSetupCard(tr("Savjet")) {
+                T(when (tab) { 0 -> tr("Server obično izgleda ovako: http://ime.servera:8080"); 2 -> tr("Portal obično završava s /c/"); else -> tr("Link obično počinje s http i završava s m3u ili m3u_plus.") }, 14.sp, Nd.Text, maxLines = 2)
+                T(tr("Lozinka ostaje samo na ovom TV-u."), 14.sp, Nd.Text)
+            }
+        })
+        if (picking) FileBrowser(tr("Izaberi M3U fajl"), setOf("m3u", "m3u8", "txt"), onDismiss = { picking = false }) { f ->
+            picking = false
+            try { url = copyLocalM3u(ctx, f); if (name.isBlank()) name = f.nameWithoutExtension } catch (e: Exception) { error = e.message }
+        }
+        return
+    }
     // phone "Done": the fields are filled and the focus waits on "Save and load" (nothing is imported by itself)
     LaunchedEffect(phoneGot) { if (phoneGot) { delay(150); saveFr.tryFocus() } }
     Column(Modifier.fillMaxSize()) {
@@ -159,56 +263,7 @@ fun AddPlaylistScreen(nav: Nav) {
             T("Dugačke linkove i lozinke možeš kucati s telefona: Google TV aplikacija › Daljinski › ikona tastature.", 12.sp, C.Muted, maxLines = 2)
             error?.let { T(it, 14.sp, C.Danger, maxLines = 3) }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(if (busy) "Provjeravam…" else "Sačuvaj", R.drawable.lc_check, primary = true, focusRequester = saveFr) {
-                    if (busy) return@Button
-                    val base = Playlist(
-                        id = old?.id ?: System.currentTimeMillis().toString(),
-                        name = name.trim().ifBlank { when (tab) { 0 -> "Xtream"; 2 -> "Stalker"; else -> "M3U" } },  // i18n-ignore
-                        type = when (tab) { 0 -> SourceType.XTREAM; 2 -> SourceType.STALKER; else -> SourceType.M3U },
-                        server = server.trim(), user = user.trim(), pass = pass.trim(), url = url.trim(), active = old?.active ?: activate,
-                        live = live, vod = vod, series = series,
-                        mac = if (tab == 2) mac.trim().uppercase() else "", serial = serial.trim(), deviceId = devId.trim(), deviceId2 = devId2.trim(),
-                    )
-                    if (tab == 0 && (base.server.isBlank() || base.user.isBlank() || base.pass.isBlank())) { error = "Unesi server, korisničko ime i lozinku"; return@Button }
-                    if (tab == 1 && base.url.isBlank()) { error = "Unesi M3U link"; return@Button }
-                    if (tab == 2 && (base.server.isBlank() || !Regex("([0-9A-F]{2}:){5}[0-9A-F]{2}").matches(base.mac))) { error = "Unesi portal i MAC adresu (00:1A:79:XX:XX:XX)"; return@Button }
-                    busy = true; error = null
-                    scope.launch {
-                        try {
-                            val info = Repo.test(base)
-                            val pl = if (base.type != SourceType.M3U) base.copy(exp = info) else base
-                            // EPG typed in the form: kept as this playlist's own guide (default for it), loaded at once
-                            val e = epg.trim()
-                            val epgSrc = when {
-                                e.isBlank() -> null
-                                oldEpg != null && oldEpg.url == e -> null
-                                oldEpg != null -> oldEpg.copy(url = e).also { EpgSources.update(it) }
-                                else -> EpgSources.add(e, pl.id, def = setOf(pl.id))
-                            }
-                            if (epgSrc != null) launch { try { EpgSources.refresh(epgSrc) } catch (_: Exception) {} }
-                            if (old != null) {
-                                Store.savePlaylists(ctx, Store.playlists(ctx).map { if (it.id == old.id) pl else it })
-                                Toast.makeText(ctx, tr("Spremljeno"), Toast.LENGTH_SHORT).show()
-                                val conn = listOf(old.server, old.user, old.pass, old.url, old.mac, old.type.name, old.live, old.vod, old.series) !=
-                                    listOf(pl.server, pl.user, pl.pass, pl.url, pl.mac, pl.type.name, pl.live, pl.vod, pl.series)
-                                PlCheck.put(pl.id, true, null)
-                                EditPlaylist.target = null; Repo.clear(); nav.playlistsChanged(); nav.back()
-                                if (conn) { Repo.dropCatalogs(); if (pl.active) Import.run(pl, reset = true) else CatalogDb.forget(old.id) }
-                            } else {
-                                // at most one playlist is active: switched on here, the others go off; otherwise it is only saved
-                                PlCheck.put(pl.id, true, null)
-                                if (activate) {
-                                    Store.savePlaylists(ctx, Store.playlists(ctx).map { it.copy(active = false) } + pl.copy(active = true))
-                                    Import.run(pl.copy(active = true))
-                                } else Store.savePlaylists(ctx, Store.playlists(ctx) + pl.copy(active = false))
-                                Toast.makeText(ctx, if (pl.type != SourceType.M3U) tr("Povezano ✓") else trf("Učitano: %s", info), Toast.LENGTH_LONG).show()
-                                nav.playlistsChanged(); nav.root(Screen.Home)
-                            }
-                        } catch (e: Exception) {
-                            error = connectionError(e)
-                        } finally { busy = false }
-                    }
-                }
+                Button(if (busy) "Provjeravam…" else "Sačuvaj", R.drawable.lc_check, primary = true, focusRequester = saveFr) { save() }
                 if (Store.playlists(ctx).isNotEmpty()) Button("Odustani", R.drawable.lc_x) { EditPlaylist.target = null; nav.back() }
                 else Button("Nazad", R.drawable.lc_x) { Welcome.tab = -1 }
             }

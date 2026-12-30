@@ -406,7 +406,7 @@ fun PretorianApp() {
             if (top !is Screen.Player && !DeviceIdentity.hasName() && remember(version) { Store.playlists(ctx).isNotEmpty() })
                 Popup("Identitet uređaja", { DeviceIdentity.setName(DeviceIdentity.suggestion()) }, width = 680.dp) { DeviceIdentityStep(title = false) { } }
             WhatsNewDialog()
-            ImportDialog()
+            if (Nd.on && Onboard.loading) NdFirstLoad() else ImportDialog()
             UpdateAskDialog(nav)
             CrashGuardDialog(nav)
             MatchFollowOverlay()

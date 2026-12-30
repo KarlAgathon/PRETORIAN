@@ -3584,4 +3584,47 @@ Nema programa|Нет программы
 Isti kanal · %s izvora|Тот же канал · %s источников
 Tražim iste kanale…|Ищу те же каналы…
 Nema drugih izvora za ovaj kanal|Нет других источников для этого канала
+▲▼ jezik · ▶ napomena · OK dalje|▲▼ язык · ▶ примечание · OK далее
+Dobro došli|Добро пожаловать
+Izaberi jezik — mijenja se odmah.|Выбери язык — он меняется сразу.
+Važno prije početka|Важно перед началом
+PRETORIAN je samo plejer — ne sadrži nikakve kanale ni filmove.|PRETORIAN — только плеер, он не содержит каналов и фильмов.
+Koristi ga samo s legalnom IPTV pretplatom ili besplatnim, slobodnim kanalima. Autor ne podržava nelegalan sadržaj.|Используй его только с легальной IPTV-подпиской или бесплатными открытыми каналами. Автор не поддерживает нелегальный контент.
+Provjeri šta zakoni tvoje zemlje dozvoljavaju.|Проверь, что разрешают законы твоей страны.
+Razumijem, dalje|Понятно, далее
+▲▼ izaberi · OK dalje · Nazad jezik|▲▼ выбрать · OK далее · Назад язык
+Dodaj svoju listu|Добавь свой список
+Kako ti je provajder dao pristup?|Как провайдер дал тебе доступ?
+server, korisničko ime i lozinka — najčešće|сервер, имя пользователя и пароль — чаще всего
+preporučeno|рекомендуется
+jedan dugi link (http…m3u)|одна длинная ссылка (http…m3u)
+M3U fajl|M3U-файл
+sa USB-a ili iz memorije boxa|с USB или из памяти приставки
+portal adresa i MAC|адрес портала и MAC
+Lakše s telefona|Проще с телефона
+Skeniraj kamerom telefona.|Отсканируй камерой телефона.
+Upiši podatke na telefonu i pritisni „Pošalji na TV“.|Введи данные на телефоне и нажми «Отправить на ТВ».
+Telefon i TV moraju biti na istoj kućnoj mreži.|Телефон и ТВ должны быть в одной домашней сети.
+▲▼ polje · OK piši · ▶ telefon|▲▼ поле · OK ввод · ▶ телефон
+Podatke ti je poslao provajder (mail, WhatsApp…).|Данные тебе прислал провайдер (почта, WhatsApp…).
+Naziv (po želji)|Название (по желанию)
+Primljeno s telefona|Получено с телефона
+Spoji se|Подключиться
+Ili s telefona|Или с телефона
+Kopiraj podatke iz poruke na telefonu — bez kucanja daljinskim.|Скопируй данные из сообщения на телефоне — без набора пультом.
+Server obično izgleda ovako: http://ime.servera:8080|Сервер обычно выглядит так: http://server.name:8080
+Portal obično završava s /c/|Портал обычно заканчивается на /c/
+Link obično počinje s http i završava s m3u ili m3u_plus.|Ссылка обычно начинается с http и заканчивается на m3u или m3u_plus.
+Lozinka ostaje samo na ovom TV-u.|Пароль остаётся только на этом ТВ.
+OK · kreni gledati|OK · начать просмотр
+Učitavam tvoju listu|Загружаю твой список
+čeka…|ждёт…
+Možeš već gledati TV — filmovi, serije i program se dovršavaju u pozadini.|Можно уже смотреть ТВ — фильмы, сериалы и программа догружаются в фоне.
+Prvo se učitavaju TV kanali, to traje kratko.|Сначала загружаются ТВ-каналы, это недолго.
+Kreni gledati TV|Смотреть ТВ
+Dok čekaš|Пока ждёшь
+Dugi OK na grupi ili kanalu: pomjeri, sakrij, zaključaj.|Долгий OK на группе или канале: переместить, скрыть, заблокировать.
+Strelica dole u gledanju: isti kanal iz drugih izvora.|Стрелка вниз при просмотре: тот же канал из других источников.
+Dugi OK na posteru: Moja lista.|Долгий OK на постере: Мой список.
+Zvono gore desno: novi filmovi i epizode.|Колокольчик справа вверху: новые фильмы и серии.
 """.trimIndent()

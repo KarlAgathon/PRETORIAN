@@ -445,3 +445,13 @@ fun BoxScope.NdSheetFrame(content: @Composable BoxScope.() -> Unit) {
         Box(Modifier.fillMaxSize().padding(start = 10.dp, end = 16.dp, top = 24.dp, bottom = 24.dp), content = content)   // owner 29.12.: the same margin as everywhere
     }
 }
+
+
+/** owner 30.12.2026 (real TV photos): pages designed as 1920×1080 mockups are drawn at the mockup proportions — text and boxes
+ *  together 28 % under the big NEW DAWN scale, and never bigger with the system font size */
+@Composable
+fun NdMockScale(content: @Composable () -> Unit) {
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    val small = androidx.compose.runtime.remember(d) { androidx.compose.ui.unit.Density(d.density * .72f, d.fontScale.coerceAtMost(1f)) }
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides small, content = content)
+}

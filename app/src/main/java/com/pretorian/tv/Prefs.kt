@@ -294,7 +294,7 @@ object Parental {
     fun migrate() {
         if (Prefs.bool("par_v2")) return
         val adult = Prefs.bool("par_adult", true)
-        if (!Prefs.has("par_18plus")) Prefs.put("par_18plus", adult)
+        if (!Prefs.has("par_18plus")) Prefs.put("par_18plus", adult)  // i18n-ignore
         if (!Prefs.has("par_xxx")) Prefs.put("par_xxx", adult)  // i18n-ignore
         if (!Prefs.has("par_adult")) Prefs.put("par_adult", adult)
         val lg = Prefs.bool("par_lgbt", false)
