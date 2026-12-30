@@ -657,6 +657,33 @@ fun GroupOptions(kind: String, g: Category, ovr: Ovr, current: List<Category>, o
     }
     if (carry) { MoveDialog(g.name, current.map { it.name }, pos, onDone = { to -> placeAt(to); carry = false; onChanged(true) }, onCancel = { carry = false }); return }
     val pick = onPick ?: if (pos >= 0) ({ carry = true }) else null
+    // owner 30.12.2026: holding OK on a group in TV, Movies and Series gives the same menu as Settings › Grupe i kanali —
+    // Pomjeri (the group shakes, ▲▼, OK leaves it), Sakrij, Zaključaj, Preimenuj, Obriši (own groups only, with a question)
+    var delAsk by remember { mutableStateOf(false) }
+    if (Nd.on) {
+        if (delAsk) {
+            NdActionMenu(trf("Obrisati grupu %s?", g.name), listOf(
+                NdAction(R.drawable.lc_x, tr("Odustani")) { delAsk = false },
+                NdAction(R.drawable.lc_trash_2, tr("Obriši")) { ovr.deleteGroup(g.id); delAsk = false; onChanged(true); Nd.say(tr("Obrisano")) },
+            ), focus = 0) { delAsk = false }
+            return
+        }
+        // the menu closes itself before an action runs: the options stay open only for an action that shows its own window next
+        var closing by remember { mutableStateOf(false) }
+        LaunchedEffect(closing) { if (closing) { androidx.compose.runtime.withFrameNanos { }; if (!rename && !setup && !delAsk && !carry) onDismiss(); closing = false } }
+        if (closing) return
+        val hidden = ovr.isHidden(kind, g.id); val lk = ovr.isLocked(kind, g.id)
+        val move: (() -> Unit)? = if (pos >= 0 && current.size > 1) (onRearrange ?: pick) else null
+        NdActionMenu(g.name, listOfNotNull(
+            move?.let { m -> NdAction(R.drawable.lc_grip_vertical, tr("Pomjeri")) { m() } },
+            NdAction(if (hidden) R.drawable.lc_eye else R.drawable.lc_eye_off, tr(if (hidden) "Prikaži" else "Sakrij")) { ovr.toggleHidden(kind, g.id); onChanged(true) },
+            NdAction(if (lk) R.drawable.lc_lock_open else R.drawable.lc_lock, tr(if (lk) "Otključaj" else "Zaključaj PIN-om")) {
+                if (!Lock.hasPin()) setup = true else { ovr.toggleLocked(kind, g.id); onChanged(true) } },
+            NdAction(R.drawable.lc_pencil, tr("Preimenuj")) { rename = true },
+            if (custom) NdAction(R.drawable.lc_trash_2, tr("Obriši")) { delAsk = true } else null,
+        ), focus = 0, onDismiss = { closing = true })
+        return
+    }
     val top = onTop ?: if (pos >= 0) ({ placeAt(0); onChanged(true) }) else null
     val bottom = onBottom ?: if (pos >= 0) ({ placeAt(current.lastIndex); onChanged(true) }) else null
     Popup(g.name, onDismiss) {
@@ -930,7 +957,10 @@ private fun ChannelList(g: GroupRef, nav: Nav, gate: PinGate, rows: Load<List<GR
                                 else Ovr(ctx, ch.pid.ifBlank { g.pid ?: Store.active(ctx)?.id ?: "" }).setChannelOrder(g.cat.id, order)
                                 listRev++; onChanged()
                             }
-                        }), extra = {
+                        }), ndExtra = if (g.cat.id == RECENT_GROUP) listOf(
+                            NdAction(R.drawable.lc_x, tr("Ukloni iz historije")) { Recent.remove(ch.url); quickMenu = null; listRev++ },
+                            NdAction(R.drawable.lc_trash_2, tr("Obriši historiju")) { Recent.clear(); clearPlayerChannelHistory(); quickMenu = null; onBackToGroups() },
+                        ) else emptyList(), extra = {
                         if (g.cat.id == RECENT_GROUP) {
                             OptionRow("Ukloni iz historije", R.drawable.lc_x) { Recent.remove(ch.url); quickMenu = null; listRev++ }
                             OptionRow("Obriši historiju", R.drawable.lc_trash_2, color = C.Danger) { Recent.clear(); clearPlayerChannelHistory(); quickMenu = null; onBackToGroups() }
@@ -1012,7 +1042,7 @@ fun FavPicker(ch: Channel, onDismiss: () -> Unit) {
 @Composable
 fun ChannelOptions(g: GroupRef, ch: Channel, list: List<Channel>, groups: List<Category>,
                    onDismiss: () -> Unit, quick: Boolean = false, extra: (@Composable () -> Unit)? = null,
-                   onRearrange: (() -> Unit)? = null,
+                   onRearrange: (() -> Unit)? = null, ndExtra: List<NdAction> = emptyList(),
                    onChanged: (reload: Boolean, close: Boolean) -> Unit) {
     val ctx = LocalContext.current
     val favId = if (g.pid == null) favListId(g.cat.id) else null
@@ -1074,6 +1104,27 @@ fun ChannelOptions(g: GroupRef, ch: Channel, list: List<Channel>, groups: List<C
             }
             return
         }
+    }
+    // owner 30.12.2026: holding OK on a channel in TV gives the Settings menu (dark glass card): Pomjeri, Sakrij, Zaključaj,
+    // Preimenuj, Favorit, Obriši (with a question); actions that open their own window keep this menu's state
+    if (Nd.on && quick) {
+        var closing by remember { mutableStateOf(false) }
+        LaunchedEffect(closing) { if (closing) { androidx.compose.runtime.withFrameNanos { }; if (mode == "menu") onDismiss(); closing = false } }
+        if (closing) return
+        val inFav = if (favId != null) Favs.contains(favId, ch) else Favs.inAny(ctx, ch)
+        val hid = ovr.isChHidden(ch); val lk = ovr.isChLocked(ch)
+        val canMove = g.cat.id != ALL_GROUP && pos >= 0 && list.size > 1
+        NdActionMenu(ovr.chName(ch), listOfNotNull(
+            if (canMove) NdAction(R.drawable.lc_grip_vertical, tr("Pomjeri")) { if (onRearrange != null) onRearrange() else mode = "carry" } else null,
+            NdAction(if (hid) R.drawable.lc_eye else R.drawable.lc_eye_off, tr(if (hid) "Prikaži" else "Sakrij")) { ovr.toggleChHidden(ch); Nd.say(tr("Spremljeno")); onChanged(true, true) },
+            NdAction(if (lk) R.drawable.lc_lock_open else R.drawable.lc_lock, tr(if (lk) "Otključaj" else "Zaključaj PIN-om")) {
+                if (!Lock.hasPin()) mode = "pin" else { ovr.toggleChLocked(ch); onChanged(true, true) } },
+            NdAction(R.drawable.lc_pencil, tr("Preimenuj")) { mode = "rename" },
+            NdAction(if (inFav) R.drawable.lc_star_filled else R.drawable.lc_star, tr(if (inFav) "Ukloni iz favorita" else "Dodaj u favorite")) {
+                if (favId != null) Favs.toggle(favId, ch) else Favs.flip(ctx, ch)
+                Nd.say(tr(if (inFav) "Uklonjeno iz favorita" else "Dodano u favorite")); onChanged(true, true) },
+        ) + ndExtra + NdAction(R.drawable.lc_trash_2, tr("Obriši")) { mode = "delete" }, focus = 0, onDismiss = { closing = true })
+        return
     }
     Popup(ch.name, onDismiss) {
         if (quick) {
