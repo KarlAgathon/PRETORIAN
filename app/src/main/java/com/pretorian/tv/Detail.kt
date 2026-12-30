@@ -382,12 +382,18 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
         val seasonRows = seasons.sorted().map { n ->
             val list = all.filter { it.season == n }
             val seen = list.isNotEmpty() && list.all { Watch.get(ctx, it.url)?.watched == true }
-            RotorItem("s:$n", trf("Sezona %s", n), R.drawable.lc_layers, check = if (seen) true else null, value = if (list.isEmpty()) tr("uskoro") else null)
+            // owner 30.12.2026 (approved mockup seasons): ODGLEDANO · 4/10 · USKORO on every season
+            val nSeen = if (Nd.on) list.count { Watch.get(ctx, it.url)?.watched == true } else 0
+            RotorItem("s:$n", trf("Sezona %s", n), R.drawable.lc_layers, check = if (seen) true else null,
+                value = when { list.isEmpty() -> tr("uskoro"); Nd.on && seen -> tr("Odgledano"); Nd.on && nSeen > 0 -> "$nSeen/${list.size}"; Nd.on -> trf("%s epizoda", list.size); else -> null })  // i18n-ignore
         }
         val left0 = listOf(RotorItem("play", playLabel, R.drawable.lc_play)) + seasons.sorted().map { n ->
             val list = all.filter { it.season == n }
             val seen = list.isNotEmpty() && list.all { Watch.get(ctx, it.url)?.watched == true }
-            RotorItem("s:$n", trf("Sezona %s", n), R.drawable.lc_layers, check = if (seen) true else null, value = if (list.isEmpty()) tr("uskoro") else null)
+            // owner 30.12.2026 (approved mockup seasons): ODGLEDANO · 4/10 · USKORO on every season
+            val nSeen = if (Nd.on) list.count { Watch.get(ctx, it.url)?.watched == true } else 0
+            RotorItem("s:$n", trf("Sezona %s", n), R.drawable.lc_layers, check = if (seen) true else null,
+                value = when { list.isEmpty() -> tr("uskoro"); Nd.on && seen -> tr("Odgledano"); Nd.on && nSeen > 0 -> "$nSeen/${list.size}"; Nd.on -> trf("%s epizoda", list.size); else -> null })  // i18n-ignore
         } + listOf(
             RotorItem("trailer", tr("Trailer"), R.drawable.ic_trailer_red),
             RotorItem("my", tr("Moja lista"), if (onList) R.drawable.lc_check else R.drawable.lc_plus, value = if (onList) "✓" else null),  // i18n-ignore
@@ -457,7 +463,11 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
                     val unreleased = e == null
                     val soft = unreleased || (!watched && pr?.started != true)
                     RotorItem("e:${r.num}", "E%02d · ".format(r.num) + name, null, leadW = 1.35f, dim = unreleased,  // i18n-ignore
-                        value = if (unreleased) fmtDate(r.t?.air).ifBlank { tr("uskoro") } else r.t?.runtime?.takeIf { it > 0 }?.let { trf("%s min", it) },
+                        value = when {
+                            unreleased -> fmtDate(r.t?.air).ifBlank { tr("uskoro") }
+                            watched -> "✓ " + tr("Odgledano")  // i18n-ignore
+                            pr?.started == true && pr.dur > pr.pos -> trf("Još %s min", ((pr.dur - pr.pos) / 60_000).coerceAtLeast(1))
+                            else -> r.t?.runtime?.takeIf { it > 0 }?.let { trf("%s min", it) } },
                         lead = { d -> Box(Modifier.size(d * 1.75f, d).clip(Rnd(6.dp)).background(Color(0xFF1C2230))) {
                             r.t?.still?.let { u -> AsyncImage(model = u, contentDescription = null, contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize().then(if (soft) Modifier.blur(6.dp) else Modifier)) }

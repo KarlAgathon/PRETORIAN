@@ -3265,4 +3265,6 @@ Kako slika stane na ekran.|Как картинка помещается на э�
 Jezik, veličina i pomak titla.|Язык, размер и сдвиг субтитров.
 Kvalitet slike, zvuk i veza.|Качество картинки, звук и соединение.
 Otvori u drugom plejeru, od istog mjesta.|Открыть в другом плеере с того же места.
+Još %s min|Ещё %s мин
+Spajam ponovo %s/4 · nastavlja od istog mjesta|Переподключаюсь %s/4 · продолжит с того же места
 """.trimIndent()

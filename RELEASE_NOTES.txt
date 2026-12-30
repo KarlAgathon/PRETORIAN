@@ -1,3 +1,19 @@
+3.0.3.7 – film, series and player
+
+- Film and series page: big title on top with the first button, longer description, rating, year, length, genre, cast; chosen subtitles and sound as small tags; ADVANCED with Sound, Speed and Picture showing their current value.
+- Series: seasons show WATCHED, 4/10 or SOON; episodes show ✓ WATCHED or "x min left".
+- Language and subtitles on one screen: SOUND, SUBTITLES (language names, best match first, "From the film" / "Online"), SUBTITLE SETTINGS with a preview.
+- Sound: track with 5.1 / 2.0, a drawing of the speakers it uses, Dolby straight to the TV, sound shift that adds up with every press and shows the total.
+- Speed: words instead of numbers, a speedometer, when the film will end.
+- Sleep timer: "In 15 min" with the clock time, and "When the film / episode ends".
+- Picture: two small TVs — how it is now and how it will be.
+- Player bar: PAUSE · SUBTITLES · AUDIO · TIMER · MORE, the language as a small flag; one press on SUBTITLES turns them on/off, holding OK opens the menu.
+- Seeking: UP to the bar, holding ◀ ▶ goes faster (10 s → 30 s → 1 min → 5 min → 10 min) with a bubble showing how far.
+- MORE: sections Playback, Picture and subtitles, Sound, Other; series get Next episode.
+- The provider's own default subtitle is shown first when you have not chosen subtitle languages.
+- Films and episodes: a small "Reconnecting 1/4 · continues from the same point" while the app retries.
+- Channel lists start at the top; programme lines on the right are never cut.
+
 3.0.3.6 – one look everywhere
 
 - Home: Search on top, TV chosen at every start; everything in capitals; Settings apart under a thin line.

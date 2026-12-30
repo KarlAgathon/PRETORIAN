@@ -1007,11 +1007,12 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
             }
         }
         // NEW DAWN: a quiet pill top right while the same channel reconnects (the last picture stays on screen)
-        if (Nd.on && s.live && Recover.on && Recover.showSteps && reconnect >= 1 && error == null && ndOffer == null) {
+        // owner 30.12.2026 (approved mockup stream cards): films and episodes show the same pill — the position is kept
+        if (Nd.on && Recover.on && (Recover.showSteps || !s.live) && reconnect >= 1 && error == null && ndOffer == null) {
             Row(Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 36.dp).ndPanel(20.dp).padding(horizontal = 14.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Nd.Yellow))
-                T(trf("Slika stala · spajam ponovo %s/4", reconnect.coerceAtMost(4)), 14.sp, Nd.Text)
+                T(if (s.live) trf("Slika stala · spajam ponovo %s/4", reconnect.coerceAtMost(4)) else trf("Spajam ponovo %s/4 · nastavlja od istog mjesta", reconnect.coerceAtMost(4)), 14.sp, Nd.Text)
             }
         }
         ndOffer?.let { o ->
