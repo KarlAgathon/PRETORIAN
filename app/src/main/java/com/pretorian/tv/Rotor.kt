@@ -584,9 +584,12 @@ fun RotorInfo(icon: Int?, title: String, line: String? = null, ok: String? = nul
     if (Nd.on) {
         // owner 30.12.: the explanation stands on the right side of the screen, bigger, with room, never a lost small column
         // owner 30.12. (TV groups, then "the whole system must be like this"): the explanation in the middle of the height
-        Box(Modifier.fillMaxSize(), contentAlignment = if (center) Alignment.CenterEnd else Alignment.TopEnd) {
-            androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth(.84f).verticalScroll(sc).padding(end = 14.dp, top = 0.dp, bottom = if (center) 0.dp else 48.dp)) {
-                icon?.let { Box(Modifier.size(56.dp).clip(Rnd(14.dp)).background(Color(0x26FFFFFF)), contentAlignment = Alignment.Center) { Ico(it, 30.dp, Color.White) }; Spacer(Modifier.height(14.dp)) }
+        // owner 30.12.2026 (more_v2): in menus over the player / film the explanation starts at the height of the first row,
+        // not alone in the middle
+        val cen = center && LocalNdListScale.current >= 1f
+        Box(Modifier.fillMaxSize(), contentAlignment = if (cen) Alignment.CenterEnd else Alignment.TopEnd) {
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth(.84f).verticalScroll(sc).padding(end = 14.dp, top = 0.dp, bottom = if (cen) 0.dp else 48.dp)) {
+                icon?.let { Box(Modifier.size(56.dp).clip(Rnd(14.dp)).background(if (LocalNdIconBadge.current) ndSoftColor(it) else Color(0x26FFFFFF)), contentAlignment = Alignment.Center) { Ico(it, 30.dp, Color.White) }; Spacer(Modifier.height(14.dp)) }
                 // owner 30.12.: the name always in one line, in the same size as the explanation's heading everywhere
                 // owner 30.12. (approved pictures): the name a little bigger than the list, the explanation smaller than the list
                 val ls = LocalNdListScale.current

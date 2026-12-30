@@ -361,8 +361,9 @@ fun RotorSheet(onDismiss: () -> Unit, bg: Int? = null, content: @Composable BoxS
             // NEW DAWN (owner 29.12.): menus stand away from the TV's edges and are as big as the rest of the app
             // owner 29.12.: one soft dark layer over a matching photo, no second box behind the text
             if (Nd.on) {
-                if (bg != null) { NdBackground(bg); Box(Modifier.fillMaxSize().background(Color(0x59000000))) }
-                androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides true, LocalNdListScale provides .8f) { NdSheetFrame { content() } }
+                // owner 30.12.2026 (approved mockup more_v2): a lighter photo, coloured icon tiles, everything 20 % smaller
+                if (bg != null) { NdBackground(bg); Box(Modifier.fillMaxSize().background(Color(0x26000000))) }
+                androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides true, LocalNdListScale provides .8f, LocalNdIconBadge provides true) { NdSheetFrame { content() } }
             } else content()
         }
     }
