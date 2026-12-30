@@ -1,3 +1,10 @@
+3.0.4.0 – smaller, cleaner, real flags
+
+- Everything more proportional: TV, Movies, Series and Settings lists 14 % smaller; the film and series page smaller with the whole title on two lines; nothing cut at the bottom.
+- Real mini flags on SUBTITLES and AUDIO in the player bar and in the short lists; AUDIO shows its flag also with one sound track.
+- Subtitles: the film's own subtitle in your subtitle language comes first, then the one the provider marks as default.
+- Episodes (as approved): the list nearer the left edge, a bigger picture, smaller text, the story down to the bottom, no dark band; ✓ Watched in green, coming episodes in blue.
+
 3.0.3.9 – player lists and menus
 
 - Player › AUDIO and SUBTITLES: the short list opens above the bar without moving the bar; one Back closes it; the focus goes back to the bar (no more stuck buttons).
