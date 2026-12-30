@@ -73,6 +73,7 @@ object NdSet {
     val TABBED: Map<String, List<String>> = mapOf(
         "sources" to listOf("Playliste", "EPG", "Grupe i kanali"),
         "playback" to listOf("Plejer", "Titlovi", "Zvuk", "Zaštita od zamrzavanja"),
+        "privacy" to listOf("Pregled", "Zaključano", "Vrijeme gledanja", "PIN"),
         "system" to listOf("Pregled", "Ažuriranje", "Statistika", "Dijagnostika", "Backup"),
     )
 
@@ -89,6 +90,8 @@ object NdSet {
             "epg", "plepg" -> "sources" to 1
             "groups" -> "sources" to 2
             "playback", "player" -> "playback" to 0
+            "privacy", "parental" -> "privacy" to 0
+            "pin" -> "privacy" to 3
             else -> null
         } ?: return null
         return r.takeIf { it.first in TABBED }
@@ -103,7 +106,7 @@ object NdSet {
         return true
     }
 
-    fun reset() { inside = false }
+    fun reset() { inside = false; NdParMem.open = false }
 }
 
 /** title, icon and the short grey value of each category on the left */
@@ -214,6 +217,10 @@ private fun NdCatPreview(cat: String) {
                 NdCatHead(tr(c?.title ?: ""), tr("Dodaj, uredi, osvježi, EPG"))
                 NdSourcesPreview()
             }
+            "privacy" -> {
+                NdCatHead(tr(c?.title ?: ""), tr("PIN i skrivene kategorije"))
+                NdPrivacyPreview()
+            }
             "playback" -> {
                 NdCatHead(tr(c?.title ?: ""), tr("Plejer, titlovi, zvuk, stream"))
                 NdPlaybackPreview()
@@ -273,6 +280,7 @@ private fun NdTabbed(ctl: NdSetCtl) {
                     "system" -> NdSystemTab(cur, ctl)
                     "sources" -> NdSourcesTab(cur, ctl)
                     "playback" -> NdPlaybackTab(cur, ctl)
+                    "privacy" -> NdPrivacyTab(cur, ctl)
                 }
             }
         }

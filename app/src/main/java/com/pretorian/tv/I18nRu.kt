@@ -3496,4 +3496,30 @@ drugi izvor|другой источник
 Uvijek se prvo zatvori stari tok — provajder dozvoljava samo jednu vezu, nikad dvije odjednom.|Старый поток всегда закрывается первым — провайдер разрешает одно подключение, никогда два сразу.
 Zadnjih 7 dana|Последние 7 дней
 zastoja popravljeno samo|зависаний исправлено само
+Sakrivene kategorije|Скрытые категории
+Traži PIN za Postavke|Запрашивать PIN для Настроек
+Zaključane grupe|Заблокированные группы
+Zaključani kanali|Заблокированные каналы
+Zaključaj grupu ili kanal|Заблокировать группу или канал
+Sakrij kategorije|Скрыть категории
+Sigurnost|Безопасность
+PIN je samo na ovom TV-u. Ne ide u backup, izvještaj ni QR. Nema glavnog PIN-a za zaobilaženje.|PIN хранится только на этом ТВ. Не попадает в копию, отчёт или QR. Мастер-PIN для обхода нет.
+u grupi %s|в группе %s
+Traži grupe i kanale · TV, filmovi, serije|Поиск групп и каналов · ТВ, фильмы, сериалы
+Više riječi odvoji zarezom · OK označi|Разделяй слова запятыми · OK отметить
+Označi sve pronađeno|Отметить всё найденное
+Za zaključavanje · %s|К блокировке · %s
+Grupa: %s · kanala: %s|Групп: %s · каналов: %s
+Zaključaj sve (%s)|Заблокировать всё (%s)
+Sakriveno|Скрыто
+Zaključano = vidi se s katancem, traži PIN. Sakriveno = ne vidi se nigdje.|Заблокировано = видно с замком, просит PIN. Скрыто = нигде не видно.
+Već zaključano · %s|Уже заблокировано · %s
+OK otključa|OK разблокирует
+Vrijeme gledanja · zadnjih 7 dana|Время просмотра · последние 7 дней
+limit %s|лимит %s
+Sve što se gledalo na ovom TV-u (TV, filmovi, serije).|Всё, что смотрели на этом ТВ (ТВ, фильмы, сериалы).
+Ograničenja|Ограничения
+Dnevni limit|Дневной лимит
+Do kraja dana|До конца дня
+Kad vrijeme istekne, plejer stane i traži PIN.|Когда время выйдет, плеер остановится и попросит PIN.
 """.trimIndent()
