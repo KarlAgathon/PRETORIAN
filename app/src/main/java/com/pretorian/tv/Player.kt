@@ -1253,7 +1253,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         }
                         MI_PLAYBACK -> PlaybackMenu(player.playbackParameters.speed, { player.setPlaybackSpeed(it); vmenu = null },
                             onStartOver = { player.seekTo(0); player.play(); vmenu = null },
-                            startOverLabel = if (item.season != null) "Pusti epizodu od početka" else "Pusti od početka", series = item.season != null, onDismiss = { vmenu = null })
+                            startOverLabel = if (item.season != null) "Pusti epizodu od početka" else "Pusti od početka", series = item.season != null,
+                            remainMs = (player.duration - player.currentPosition).takeIf { player.duration > 0 }, onDismiss = { vmenu = null })
                         MI_PICTURE -> PictureMenu(resize, { resize = it; Prefs.put("vod_fmt", it.toLong()); vmenu = null }) { vmenu = null }
                         "vmore" -> Popup(tr("Više"), { vmenu = null }) {
                             MenuRow(tr("Audio")) { vmenu = MI_AUDIO }

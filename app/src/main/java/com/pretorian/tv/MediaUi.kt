@@ -83,24 +83,35 @@ fun MenuRow(label: String, on: Boolean = false, sub: String? = null, fr: FocusRe
 @Composable
 fun PlaybackMenu(
     speed: Float, onSpeed: (Float) -> Unit, onStartOver: (() -> Unit)?, startOverLabel: String = "Pusti od početka",
-    series: Boolean = false, onDismiss: () -> Unit,
+    series: Boolean = false, remainMs: Long? = null, onDismiss: () -> Unit,
 ) {
+    val hm = androidx.compose.runtime.remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.GERMANY) }  // i18n-ignore
+    fun at(ms: Long) = hm.format(java.util.Date(System.currentTimeMillis() + ms))
     val left = if (Sleep.until > 0) ((Sleep.until - System.currentTimeMillis()) / 60_000 + 1).toInt() else 0
     val auto = Prefs.bool("next_ep", true)
     val skip = Prefs.long("skip_intro", 0).toInt() != 2
     val items = buildList {
-        if (onStartOver != null) add(RotorItem("start", tr(startOverLabel), R.drawable.lc_rotate_ccw))
+        // owner 30.12.2026 (approved mockup speed_idea): no "start over" here in NEW DAWN (it is on the film page),
+        // every speed says what it means, every timer the clock time it stops at
+        if (onStartOver != null && !Nd.on) add(RotorItem("start", tr(startOverLabel), R.drawable.lc_rotate_ccw))
         add(RotorItem("h:speed", tr("Brzina").uppercase()))
-        SPEEDS.forEach { sp -> add(RotorItem("sp:$sp", speedLabel(sp), if (Nd.on) speedIcon(sp) else null, check = if (speed == sp) true else null)) }
+        SPEEDS.forEach { sp -> add(RotorItem("sp:$sp", speedLabel(sp), if (Nd.on) R.drawable.lc_gauge2 else null, check = if (speed == sp) true else null,
+            value = if (Nd.on) tr(speedWord(sp)) else null)) }
         if (series) {
             add(RotorItem("h:series", tr("Serije").uppercase()))
             add(RotorItem("auto", tr("Automatski sljedeća epizoda"), if (Nd.on) R.drawable.lc_play else null, check = auto))
             add(RotorItem("skip", tr("Preskoči uvod"), if (Nd.on) R.drawable.lc_rotate_cw else null, check = skip))
         }
         add(RotorItem("h:sleep", tr("Tajmer za spavanje").uppercase()))
-        SLEEP_MIN.forEach { m -> add(RotorItem("sl:$m", if (m == 0) tr("Isključen") else trf("%s min", m), if (Nd.on) sleepIcon(m) else null, check = if (m == 0 && Sleep.until <= 0) true else null)) }
+        SLEEP_MIN.forEach { m ->
+            add(RotorItem("sl:$m", if (m == 0) tr("Isključen") else if (Nd.on) trf("Za %s min", m) else trf("%s min", m), if (Nd.on) sleepIcon(m) else null,
+                check = if (m == 0 && Sleep.until <= 0) true else null, value = if (Nd.on && m > 0) at(m * 60_000L) else null))
+            if (m == 0 && Nd.on && remainMs != null && remainMs > 60_000L)
+                add(RotorItem("sl:end", tr(if (series) "Kad epizoda završi" else "Kad film završi"), R.drawable.lc_flag, value = at((remainMs / speed).toLong())))
+        }
     }
     RotorSheet(onDismiss, bg = R.drawable.nd_bg_set_vhs) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalNdCaps provides Nd.on, LocalNdTop provides Nd.on) {
         Rotor(items, "sp:$speed", onSelect = {}, rowsWidth = if (Nd.on) .40f else .38f, title = tr("Reprodukcija"),
             onActivate = { a ->
                 when {
@@ -108,6 +119,7 @@ fun PlaybackMenu(
                     a.id.startsWith("sp:") -> onSpeed(a.id.removePrefix("sp:").toFloat())
                     a.id == "auto" -> { Prefs.put("next_ep", !auto); onDismiss() }
                     a.id == "skip" -> { Prefs.put("skip_intro", if (skip) 2L else 0L); onDismiss() }
+                    a.id == "sl:end" -> { Sleep.until = System.currentTimeMillis() + ((remainMs ?: 0L) / speed).toLong(); onDismiss() }
                     a.id.startsWith("sl:") -> { val m = a.id.removePrefix("sl:").toInt(); Sleep.until = if (m == 0) 0 else System.currentTimeMillis() + m * 60_000L; onDismiss() }
                 }
             },
@@ -130,9 +142,39 @@ fun PlaybackMenu(
             }
             val sp = a.id.removePrefix("sp:").toFloatOrNull()
             val sl = a.id.removePrefix("sl:").toIntOrNull()?.takeIf { a.id.startsWith("sl:") }
-            MenuExplain(if (sp != null && Nd.on) speedIcon(sp) else ic, head, body, active = a.check == true,
+            if (Nd.on && sp != null) {
+                // owner 30.12.2026: a speedometer and what the speed does to the rest of the film
+                val lines = remainMs?.takeIf { it > 60_000L }?.let { r -> listOf(
+                    tr("Ostalo") + ": " + trf("%s min", (r / 60_000).toInt()) + " → " + trf("%s min", (r / sp / 60_000).toInt()),
+                    tr("Završava u") + ": " + at((r / sp).toLong()) + (if (sp != 1f) " · " + trf("umjesto %s", at(r)) else "")) } ?: emptyList()
+                RotorInfo(R.drawable.lc_gauge2, speedLabel(sp) + " · " + tr(speedWord(sp)), tr(speedLine(sp)), null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { NdSpeedDial(sp); lines.forEach { T(it, 15.sp, Color.White) } } }
+            } else if (Nd.on && a.id == "sl:end") RotorInfo(R.drawable.lc_flag, a.label, trf("Zaustavlja se kad završi, u %s.", a.value ?: ""), null)
+            else MenuExplain(if (sp != null && Nd.on) speedIcon(sp) else ic, head, body, active = a.check == true,
                 art = if (sp != null && Nd.on) ({ SpeedScale(sp) }) else if (sl != null && Nd.on) ({ SleepClock(sl) }) else null)
         }
+        }
+    }
+}
+
+/** owner 30.12.2026: what a speed means, in one word and one line */
+fun speedWord(sp: Float): String = when { sp < 1f -> "Sporije"; sp == 1f -> "Normalno"; sp <= 1.25f -> "Malo brže"; sp < 2f -> "Brže"; else -> "Duplo" }
+fun speedLine(sp: Float): String = when { sp < 1f -> "Film ide sporije, a glas zadržava normalnu visinu."; sp == 1f -> "Normalna brzina, kako je film snimljen."
+    else -> "Film ide brže, a glas zadržava normalnu visinu." }
+
+/** a half-circle speedometer from 0,75× to 2× with a needle and a green arc up to the chosen speed */
+@Composable
+internal fun NdSpeedDial(sp: Float) {
+    androidx.compose.foundation.Canvas(Modifier.size(240.dp, 130.dp)) {
+        val r = size.width * .40f; val c = androidx.compose.ui.geometry.Offset(size.width / 2, size.height * .92f)
+        val tl = androidx.compose.ui.geometry.Offset(c.x - r, c.y - r); val sz = androidx.compose.ui.geometry.Size(r * 2, r * 2)
+        val st = androidx.compose.ui.graphics.drawscope.Stroke(width = 14f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawArc(Color(0x33FFFFFF), 180f, 180f, false, tl, sz, style = st)
+        val f = ((sp - .75f) / 1.25f).coerceIn(0f, 1f)
+        drawArc(Color(0xFF34B27B), 180f, 180f * f, false, tl, sz, style = st)
+        val a = Math.toRadians((180.0 + 180.0 * f))
+        drawLine(Color.White, c, androidx.compose.ui.geometry.Offset(c.x + (r * .78f * Math.cos(a)).toFloat(), c.y + (r * .78f * Math.sin(a)).toFloat()), 8f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawCircle(Color.White, 12f, c)
     }
 }
 
@@ -202,16 +244,30 @@ fun MenuExplain(icon: Int?, head: String, body: String, active: Boolean = false,
 @Composable
 fun PictureMenu(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     RotorSheet(onDismiss, bg = R.drawable.nd_bg_set_tablet) {
-        Rotor(PICTURE_MODES.map { (i, label) -> RotorItem("p:$i", tr(label), if (Nd.on) pictureIcon(i) else null, check = if (current == i) true else null) },
+        androidx.compose.runtime.CompositionLocalProvider(LocalNdCaps provides Nd.on, LocalNdTop provides Nd.on) {
+        // owner 30.12.2026 (approved mockup pic_idea): every mode says in two words what it does; on the right the
+        // way it looks now next to the way it will look
+        Rotor(listOf(RotorItem("h:pic", tr("Slika"))).takeIf { Nd.on }.orEmpty() + PICTURE_MODES.map { (i, label) -> RotorItem("p:$i", tr(label), if (Nd.on) pictureIcon(i) else null, check = if (current == i) true else null,
+                value = if (Nd.on) tr(PICTURE_WORD[i] ?: "") else null) },
             "p:$current", onSelect = {}, rowsWidth = .36f, title = tr("Slika"),
             onActivate = { a -> onPick(a.id.removePrefix("p:").toInt()) },
         ) { a ->
-            val m = a.id.removePrefix("p:").toInt()
-            if (Nd.on) MenuExplain(null, a.label, tr(PICTURE_DESC[m] ?: ""), active = m == current, art = { PictureDrawing(m) })
+            val m = a.id.removePrefix("p:").toIntOrNull() ?: current
+            if (Nd.on) RotorInfo(R.drawable.lc_rectangle_horizontal, a.label + " · " + tr(PICTURE_WORD[m] ?: ""), tr(PICTURE_DESC[m] ?: ""), null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { PictureDrawing(current); T(tr(PICTURE_MODES.firstOrNull { it.first == current }?.second ?: "").uppercase(), 13.sp, Color(0xCCFFFFFF), modifier = Modifier.padding(top = 6.dp)) }
+                    T("→", 22.sp, Color.White)  // i18n-ignore
+                    Column(Modifier.weight(1f)) { PictureDrawing(m); T(a.label.uppercase(), 13.sp, Color.White, FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp)) }
+                }
+            }
             else MenuExplain(null, a.label, tr(PICTURE_DESC[m] ?: ""), active = m == current, art = { PictureModeArt(m) })
+        }
         }
     }
 }
+
+/** owner 30.12.2026: the two words beside each picture mode */
+val PICTURE_WORD = mapOf(0 to "Kako šalje", 6 to "Cijela slika", 5 to "Bez traka", 4 to "Razvučeno", 1 to "Stari format")
 
 val PICTURE_DESC = mapOf(
     0 to "Slika onako kako je šalje izvor.",

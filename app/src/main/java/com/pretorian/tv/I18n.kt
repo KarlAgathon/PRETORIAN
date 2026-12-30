@@ -3683,6 +3683,27 @@ OK · gledaj · Drži OK · favoriti i više|OK · watch · Hold OK · favourite
 OK · otvori|OK · open|OK · öffnen|OK · otvori|OK · отвори|OK · отвори|OK · deschide|OK · aç|OK · apri|OK · فتح
 Sezone i epizode|Seasons and episodes|Staffeln und Folgen|Sezone i epizode|Сезоне и епизоде|Сезони и епизоди|Sezoane și episoade|Sezonlar ve bölümler|Stagioni ed episodi|المواسم والحلقات
 Odgledano %s od %s epizoda|Watched %s of %s episodes|%s von %s Folgen gesehen|Pogledano %s od %s epizoda|Одгледано %s од %s епизода|Гледани %s от %s епизода|Vizionate %s din %s episoade|%s / %s bölüm izlendi|Visti %s di %s episodi|تمت مشاهدة %s من %s حلقة
+Za %s min|In %s min|In %s Min.|Za %s min|За %s мин|След %s мин|În %s min|%s dk sonra|Tra %s min|بعد %s دقيقة
+Kad epizoda završi|When the episode ends|Wenn die Folge endet|Kad epizoda završi|Кад епизода заврши|Когато епизодът свърши|Când se termină episodul|Bölüm bitince|Quando finisce l'episodio|عند انتهاء الحلقة
+Kad film završi|When the film ends|Wenn der Film endet|Kad film završi|Кад филм заврши|Когато филмът свърши|Când se termină filmul|Film bitince|Quando finisce il film|عند انتهاء الفيلم
+Završava u|Ends at|Endet um|Završava u|Завршава у|Свършва в|Se termină la|Bitiş|Finisce alle|ينتهي عند
+umjesto %s|instead of %s|statt %s|umjesto %s|уместо %s|вместо %s|în loc de %s|%s yerine|invece delle %s|بدلًا من %s
+Zaustavlja se kad završi, u %s.|Stops when it ends, at %s.|Stoppt, wenn es endet, um %s.|Zaustavlja se kad završi, u %s.|Зауставља се кад заврши, у %s.|Спира, когато свърши, в %s.|Se oprește când se termină, la %s.|Bitince durur, saat %s.|Si ferma quando finisce, alle %s.|يتوقف عند الانتهاء، الساعة %s.
+Kako šalje|As sent|Wie gesendet|Kako šalje|Како шаље|Както е изпратено|Cum e trimis|Gönderildiği gibi|Come inviato|كما يُرسل
+Cijela slika|Whole picture|Ganzes Bild|Cijela slika|Цела слика|Цялата картина|Imagine întreagă|Tüm görüntü|Immagine intera|الصورة كاملة
+Bez traka|No bars|Ohne Balken|Bez traka|Без трака|Без ленти|Fără benzi|Şeritsiz|Senza bande|بلا أشرطة
+Razvučeno|Stretched|Gestreckt|Razvučeno|Развучено|Разтеглено|Întins|Gerilmiş|Allungato|ممدودة
+Stari format|Old format|Altes Format|Stari format|Стари формат|Стар формат|Format vechi|Eski format|Vecchio formato|التنسيق القديم
+Podešavanje titla|Subtitle settings|Untertitel-Einstellungen|Postavke titla|Подешавање титла|Настройки на субтитрите|Setări subtitrare|Altyazı ayarları|Impostazioni sottotitoli|إعدادات الترجمة
+Iz filma|From the film|Aus dem Film|Iz filma|Из филма|От филма|Din film|Filmden|Dal film|من الفيلم
+Drugi titlovi|Other subtitles|Andere Untertitel|Drugi titlovi|Други титлови|Други субтитри|Alte subtitrări|Diğer altyazılar|Altri sottotitoli|ترجمات أخرى
+Ovako će izgledati titl na ekranu.|This is how the subtitle will look on screen.|So sieht der Untertitel auf dem Bildschirm aus.|Ovako će izgledati titl na ekranu.|Овако ће изгледати титл на екрану.|Така ще изглеждат субтитрите на екрана.|Așa va arăta subtitrarea pe ecran.|Altyazı ekranda böyle görünecek.|Ecco come apparirà il sottotitolo.|هكذا ستبدو الترجمة على الشاشة.
+Sporije|Slower|Langsamer|Sporije|Спорије|По-бавно|Mai încet|Daha yavaş|Più lento|أبطأ
+Malo brže|A bit faster|Etwas schneller|Malo brže|Мало брже|Малко по-бързо|Puțin mai repede|Biraz daha hızlı|Un po' più veloce|أسرع قليلًا
+Brže|Faster|Schneller|Brže|Брже|По-бързо|Mai repede|Daha hızlı|Più veloce|أسرع
+Film ide sporije, a glas zadržava normalnu visinu.|The film plays slower and voices keep their normal pitch.|Der Film läuft langsamer, Stimmen behalten ihre Tonhöhe.|Film ide sporije, a glas zadržava normalnu visinu.|Филм иде спорије, а глас задржава нормалну висину.|Филмът върви по-бавно, а гласът запазва нормалната си височина.|Filmul merge mai încet, iar vocile își păstrează tonul.|Film daha yavaş oynar, ses normal tonda kalır.|Il film va più lento e le voci mantengono il tono normale.|يُعرض الفيلم أبطأ ويحافظ الصوت على طبقته العادية.
+Normalna brzina, kako je film snimljen.|Normal speed, as the film was made.|Normale Geschwindigkeit, wie gedreht.|Normalna brzina, kako je film snimljen.|Нормална брзина, како је филм снимљен.|Нормална скорост, както е заснет филмът.|Viteză normală, cum a fost filmat.|Normal hız, film çekildiği gibi.|Velocità normale, come è stato girato.|السرعة العادية كما صُوّر الفيلم.
+Film ide brže, a glas zadržava normalnu visinu.|The film plays faster and voices keep their normal pitch.|Der Film läuft schneller, Stimmen behalten ihre Tonhöhe.|Film ide brže, a glas zadržava normalnu visinu.|Филм иде брже, а глас задржава нормалну висину.|Филмът върви по-бързо, а гласът запазва нормалната си височина.|Filmul merge mai repede, iar vocile își păstrează tonul.|Film daha hızlı oynar, ses normal tonda kalır.|Il film va più veloce e le voci mantengono il tono normale.|يُعرض الفيلم أسرع ويحافظ الصوت على طبقته العادية.
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {

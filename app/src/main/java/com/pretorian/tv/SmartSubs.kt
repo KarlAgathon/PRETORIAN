@@ -179,7 +179,9 @@ fun SubsPanel(item: PlayItem, tracks: List<TrackItem>, current: String?, online:
 @Composable
 fun SubsMenu(search: String, season: Int?, episode: Int?, online: Boolean, provider: List<String>, providerOn: (Int) -> Boolean,
              offOn: Boolean, onOff: () -> Unit, onProvider: (Int) -> Unit, onlineOn: (String) -> Boolean, onDismiss: () -> Unit,
-             onShift: (() -> Unit)? = null, shiftOk: Boolean = false, shift: SubShift? = null, onOnline: (String, java.io.File) -> Unit) {
+             onShift: (() -> Unit)? = null, shiftOk: Boolean = false, shift: SubShift? = null,
+             audio: List<String> = emptyList(), audioOn: (Int) -> Boolean = { false }, onAudio: ((Int) -> Unit)? = null,
+             onOnline: (String, java.io.File) -> Unit) {
     // ROTOR 12 (final): ONE vertical rotor — PROVIDER (the stream's own tracks, or None), ONLINE (six real matches for the
     // subtitle language, most downloaded first), MORE; the focused version's real data on the right, nothing invented
     val ctx = LocalContext.current
@@ -193,10 +195,17 @@ fun SubsMenu(search: String, season: Int?, episode: Int?, online: Boolean, provi
     var moreMsg by remember { mutableStateOf<String?>(null) }
     val st = if (online) SmartSubs.state(search, season, episode) else SmartSubs.State.None
     // most downloaded first; unknown counts after known ones; ties by provider and release (stable order)
+    // owner 30.12.2026: best match first — release words that fit the title (quality, source, year), then downloads
     val ranked = ((st as? SmartSubs.State.Found)?.list ?: emptyList()).filter { it.lang == lang }
         .distinctBy { it.provider + "|" + it.ref }
-        .sortedWith(compareBy<SubResult>({ if (it.downloads >= 0) 0 else 1 }, { -it.downloads }, { it.provider }, { it.release }))
+        .sortedWith(compareBy<SubResult>({ -SubScore.of(it, search) }, { if (it.downloads >= 0) 0 else 1 }, { -it.downloads }, { it.provider }, { it.release }))
     val items = buildList {
+        // owner 30.12.2026 (approved mockup subs_idea): SOUND and SUBTITLES on one screen
+        if (Nd.on && audio.isNotEmpty() && onAudio != null) {
+            add(RotorItem("h:aud", tr("Zvuk")))
+            audio.forEachIndexed { i, n -> add(RotorItem("a:$i", n, R.drawable.lc_volume, check = if (audioOn(i)) true else null)) }
+            add(RotorItem("h:subs", tr("Titlovi")))
+        }
         add(RotorItem("off", tr("Isključeno"), check = if (offOn) true else null))
         add(RotorItem("h:prov", tr("Provider").uppercase()))
         if (provider.isEmpty()) add(RotorItem("none", tr("Nema")))
@@ -209,32 +218,35 @@ fun SubsMenu(search: String, season: Int?, episode: Int?, online: Boolean, provi
             }
             ranked.take(shown).forEachIndexed { k, res ->
                 val id = res.provider + "|" + res.ref
-                add(RotorItem("o:$id", subShort(lang) + " ver. " + (k + 1), check = if (onlineOn(id)) true else null,  // i18n-ignore
-                    value = if (busy == id) tr("Preuzimam…") else null))
+                add(RotorItem("o:$id", if (Nd.on) langName(lang) + (if (k > 0) " · " + (k + 1) else "") else subShort(lang) + " ver. " + (k + 1), check = if (onlineOn(id)) true else null,  // i18n-ignore
+                    value = if (busy == id) tr("Preuzimam…") else if (Nd.on) tr("Online") + (if (res.downloads > 0) " · " + SubScore.short(res.downloads) else "") else null))
             }
             if (ranked.isNotEmpty()) add(RotorItem("more", tr("Više").uppercase()))
         }
         // owner 30.11.: size and timing right here, without going to Settings
-        add(RotorItem("size", tr("Veličina titla"), chevron = true))
+        if (Nd.on) add(RotorItem("h:set", tr("Podešavanje titla")))
+        add(RotorItem("size", tr("Veličina titla"), chevron = !Nd.on, value = if (Nd.on) tr(SubStyle.SIZES[SubStyle.size()]) else null))
         if (shift != null) add(RotorItem("shift", tr("Pomak titla (sync)"), chevron = true))
         else if (onShift != null) add(RotorItem("shift", tr("Pomak titla"), chevron = shiftOk))
     }.let { l ->
         // NEW DAWN (owner 29.12.): every row has its icon; "Više" is a row that loads more, not a heading
-        if (!Nd.on) l else l.map { r -> when {
+        if (!Nd.on) l else l.filter { it.id != "h:prov" && it.id != "h:on" && !(it.id == "none") }.map { r -> when {
             r.id.startsWith("h:") -> r
+            r.id.startsWith("a:") -> r
             r.id == "off" -> r.copy(icon = R.drawable.lc_x)
             // owner 29.12.: the stream's own subtitles carry their language flag too (when the app knows the language)
             r.id.startsWith("p:") -> { val n = r.label.substringBefore(" (")
                 Langs.MEDIA.firstOrNull { l -> n.equals(Langs.label(l.code), true) || n.equals(l.native, true) }?.flag
                 ?.let { f -> r.copy(lead = { d -> androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(f), null,
                     Modifier.size(d * 1.2f, d * .8f).clip(Rnd(3.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }) }
-                ?: emojiFlag(n)?.let { r.copy(flag = it, label = langName(n)) } ?: r.copy(icon = R.drawable.lc_captions) }
+                ?.let { it.copy(value = tr("Iz filma")) }
+                ?: emojiFlag(n)?.let { r.copy(flag = it, label = langName(n), value = tr("Iz filma")) } ?: r.copy(icon = R.drawable.lc_captions, value = tr("Iz filma")) }
             r.id == "none" -> r.copy(icon = R.drawable.lc_captions)
             // owner 29.12.: online versions carry the flag of their language
             r.id.startsWith("o:") -> subFlag(lang)?.let { f -> r.copy(lead = { d -> androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(f), null,
                 Modifier.size(d * 1.2f, d * .8f).clip(Rnd(3.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop) }) } ?: r.copy(icon = R.drawable.lc_globe)
             r.id == "wait" || r.id == "na" -> r.copy(icon = R.drawable.lc_globe)
-            r.id == "more" -> r.copy(icon = R.drawable.lc_plus, label = tr("Još titlova"))
+            r.id == "more" -> r.copy(icon = R.drawable.lc_plus, label = tr("Drugi titlovi"))
             r.id == "size" -> r.copy(icon = R.drawable.lc_type)
             r.id == "shift" -> r.copy(icon = R.drawable.lc_clock)
             else -> r
@@ -257,10 +269,12 @@ fun SubsMenu(search: String, season: Int?, episode: Int?, online: Boolean, provi
     } }
     if (page == "shift" && shift != null) { RotorSheet({ page = "" }) { SubShiftRotor(shift, autoOnline) { page = "" } }; return }
     RotorSheet(onDismiss, bg = R.drawable.nd_bg_set_glass) {
-        Rotor(items, items.firstOrNull { it.check == true }?.id ?: items.first().id, onSelect = { moreMsg = null }, rowsWidth = .34f,
+        androidx.compose.runtime.CompositionLocalProvider(LocalNdCaps provides Nd.on, LocalNdTop provides Nd.on) {
+        Rotor(items, items.firstOrNull { it.check == true && !it.id.startsWith("a:") }?.id ?: items.first { !it.id.startsWith("h:") }.id, onSelect = { moreMsg = null }, rowsWidth = .34f,
             title = tr("Titlovi"), focusRequester = first,
             onActivate = act@{ a ->
                 when {
+                    a.id.startsWith("a:") -> onAudio?.invoke(a.id.removePrefix("a:").toInt())
                     a.id == "off" -> onOff()
                     a.id.startsWith("p:") -> onProvider(a.id.removePrefix("p:").toInt())
                     a.id == "size" -> page = "size"
@@ -287,8 +301,37 @@ fun SubsMenu(search: String, season: Int?, episode: Int?, online: Boolean, provi
                     }
                 }
             },
-        ) { a -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) { SubInfoPanel(a, ranked, provider, lang, moreMsg, onlineOn) } }
+        ) { a -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+            if (Nd.on && a.id.startsWith("a:")) RotorInfo(R.drawable.lc_volume, a.label.uppercase(), tr("Zvuk filma na ovom jeziku i u ovom formatu."), null)
+            else Column {
+                SubInfoPanel(a, ranked, provider, lang, moreMsg, onlineOn)
+                if (Nd.on && (a.id.startsWith("o:") || a.id.startsWith("p:") || a.id == "size")) {
+                    // owner 30.12.2026: a small window that shows how the subtitle will look
+                    Box(Modifier.padding(top = 16.dp).fillMaxWidth(.9f).height(110.dp).clip(Rnd(12.dp)).background(Color(0xFF14181F))
+                        .border(1.dp, Color(0x33FFFFFF), Rnd(12.dp)), contentAlignment = Alignment.BottomCenter) {
+                        T(tr("Ovako će izgledati titl na ekranu."), (14 + SubStyle.size() * 3).sp, Color.White, FontWeight.SemiBold, modifier = Modifier.padding(bottom = 12.dp))
+                    }
+                }
+            }
+        } }
+        }
     }
+}
+
+/** owner 30.12.2026: how well an online subtitle fits the title (release words, year) and how popular it is */
+object SubScore {
+    private val Q = setOf("2160p", "1080p", "720p", "480p", "web", "webrip", "webdl", "web-dl", "bluray", "brrip", "bdrip", "hdtv", "dvdrip", "x264", "x265", "h264", "h265", "hevc", "remux", "hdr")  // i18n-ignore
+    private fun words(s: String) = s.lowercase().split(Regex("[^a-z0-9-]+")).filter { it.isNotBlank() }.toSet()
+    fun of(r: SubResult, title: String): Int {
+        val rel = words(r.release); val t = words(title)
+        val year = t.firstOrNull { it.length == 4 && it.all(Char::isDigit) && (it.startsWith("19") || it.startsWith("20")) }
+        var s = (rel intersect Q).size.coerceAtMost(2) + (t intersect rel).count { it.length > 2 }.coerceAtMost(3)
+        if (year != null && year in rel) s += 2
+        s += when { r.downloads >= 5000 -> 3; r.downloads >= 1000 -> 2; r.downloads >= 100 -> 1; else -> 0 }
+        return s
+    }
+    fun label(r: SubResult, title: String): String = when (of(r, title)) { in 7..99 -> "odlično"; in 4..6 -> "dobro"; else -> "slabo" }  // i18n-ignore
+    fun short(n: Int): String = if (n >= 1000) "${n / 1000}k" else "$n"  // i18n-ignore
 }
 
 /** ROTOR 12: the right-hand information of the focused entry — only real data; "Nije dostupno" where the source gives nothing. */

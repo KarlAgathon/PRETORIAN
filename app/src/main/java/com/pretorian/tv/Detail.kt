@@ -220,10 +220,12 @@ fun OnyxMovieDetail(v: Vod, nav: Nav) {
             }
         } }
         when (menu) {
-            MI_SUBS -> FilmSubsPicker(v.name, (probe as? Load.Ok)?.value?.second ?: emptyList(), choice, onDismiss = { menu = null }, onPick = { c -> choice = c; menu = null })
+            MI_SUBS -> FilmSubsPicker(v.name, (probe as? Load.Ok)?.value?.second ?: emptyList(), choice, onDismiss = { menu = null }, onPick = { c -> choice = c; menu = null },
+                audioFmts = (probe as? Load.Ok)?.value?.first ?: emptyList())
             MI_AUDIO -> AudioPicker(v.url, choice.audio?.title, onDismiss = { menu = null }) { t -> choice = choice.copy(audio = t); menu = null }
             MI_PLAYBACK -> PlaybackMenu(choice.speed, { choice = choice.copy(speed = it); menu = null },
-                onStartOver = if (started) ({ menu = null; startOver() }) else null, onDismiss = { menu = null })
+                onStartOver = if (started) ({ menu = null; startOver() }) else null,
+                remainMs = if (started) (pr!!.dur - pr.pos) else mins?.let { it * 60_000L }, onDismiss = { menu = null })
             MI_PICTURE -> PictureMenu(if (choice.fmt < 0) Prefs.long("vod_fmt", 0).toInt() else choice.fmt, { choice = choice.copy(fmt = it); menu = null }) { menu = null }
         }
     }
@@ -254,7 +256,8 @@ fun MediaIconsRow(open: String?, setOpen: (String?) -> Unit, subsOn: Boolean, au
 /** Film page › Subtitles: one list, one press (approved) — Provider tracks, a line, then online versions per chosen language. */
 @Composable
 fun FilmSubsPicker(search: String, provider: List<androidx.media3.common.Format>, choice: TrackChoice, onDismiss: () -> Unit, onPick: (TrackChoice) -> Unit,
-                   season: Int? = null, episode: Int? = null) {
+                   season: Int? = null, episode: Int? = null, audioFmts: List<androidx.media3.common.Format> = emptyList()) {
+    val aud = audioFmts.map { StreamTrack(iso2(it.language), it.label, trackLabel(it, true)) }
     val tracks = provider.map { StreamTrack(iso2(it.language), it.label, trackLabel(it, false)) }
     val names = run {
         val seen = HashMap<String, Int>()
@@ -267,7 +270,8 @@ fun FilmSubsPicker(search: String, provider: List<androidx.media3.common.Format>
     SubsMenu(search, season, episode, true, names, { i -> choice.sub?.title == tracks[i].title && choice.subFile == null },
         offOn = choice.subOff, onOff = { onPick(choice.copy(sub = null, subFile = null, subOff = true)) },
         onProvider = { i -> onPick(choice.copy(sub = tracks[i], subFile = null, subOff = false)) },
-        onlineOn = { id -> choice.subFile != null && Prefs.str("subpick_film_" + search.hashCode()) == id }, onDismiss = onDismiss) { id, f ->
+        onlineOn = { id -> choice.subFile != null && Prefs.str("subpick_film_" + search.hashCode()) == id }, onDismiss = onDismiss,
+        audio = aud.map { it.title }, audioOn = { i -> choice.audio?.title == aud[i].title }, onAudio = if (aud.size > 1) ({ i -> onPick(choice.copy(audio = aud[i])) }) else null) { id, f ->
         Prefs.put("subpick_film_" + search.hashCode(), id)
         onPick(choice.copy(subFile = f, sub = null, subOff = false))
     }
@@ -520,7 +524,8 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
                 season = first?.season, episode = first?.num)
             MI_AUDIO -> AudioPicker(first?.url ?: "", choice.audio?.title, onDismiss = { menu = null }) { t -> choice = choice.copy(audio = t); menu = null }
             MI_PLAYBACK -> PlaybackMenu(choice.speed, { choice = choice.copy(speed = it); menu = null },
-                onStartOver = next?.let { e -> ({ menu = null; playEp(e, true) }) }, startOverLabel = "Pusti epizodu od početka", series = true, onDismiss = { menu = null })
+                onStartOver = next?.let { e -> ({ menu = null; playEp(e, true) }) }, startOverLabel = "Pusti epizodu od početka", series = true,
+                remainMs = np?.takeIf { it.started }?.let { it.dur - it.pos }, onDismiss = { menu = null })
             MI_PICTURE -> PictureMenu(if (choice.fmt < 0) Prefs.long("vod_fmt", 0).toInt() else choice.fmt, { choice = choice.copy(fmt = it); menu = null }) { menu = null }
         }
     }

@@ -3214,4 +3214,25 @@ OK · gledaj · Drži OK · favoriti i više|OK · смотреть · Удер�
 OK · otvori|OK · открыть
 Sezone i epizode|Сезоны и серии
 Odgledano %s od %s epizoda|Просмотрено %s из %s серий
+Za %s min|Через %s мин
+Kad epizoda završi|Когда серия закончится
+Kad film završi|Когда фильм закончится
+Završava u|Закончится в
+umjesto %s|вместо %s
+Zaustavlja se kad završi, u %s.|Остановится, когда закончится, в %s.
+Kako šalje|Как передаёт
+Cijela slika|Вся картинка
+Bez traka|Без полос
+Razvučeno|Растянуто
+Stari format|Старый формат
+Podešavanje titla|Настройки субтитров
+Iz filma|Из фильма
+Drugi titlovi|Другие субтитры
+Ovako će izgledati titl na ekranu.|Так будут выглядеть субтитры на экране.
+Sporije|Медленнее
+Malo brže|Чуть быстрее
+Brže|Быстрее
+Film ide sporije, a glas zadržava normalnu visinu.|Фильм идёт медленнее, голос сохраняет обычную высоту.
+Normalna brzina, kako je film snimljen.|Обычная скорость, как снят фильм.
+Film ide brže, a glas zadržava normalnu visinu.|Фильм идёт быстрее, голос сохраняет обычную высоту.
 """.trimIndent()
