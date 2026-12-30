@@ -3556,4 +3556,29 @@ Zadnji pad|Последний обрыв
 Aplikacija samo bilježi kad VPN padne. VPN aplikacija se nikad ne gasi iz ove aplikacije.|Приложение только отмечает обрывы VPN. Приложение VPN никогда не отключается отсюда.
 Telefon|Телефон
 Slanje s telefona (QR) radi samo u kućnoj mreži.|Отправка с телефона (QR) работает только в домашней сети.
+sutra %s|завтра %s
+počelo|началось
+za %s min|через %s мин
+za %s h|через %s ч
+za %s dana|через %s дн.
+Moji podsjetnici · OK otvori · drži OK ukloni|Мои напоминания · OK открыть · удерживай OK удалить
+Obriši prošle (%s)|Удалить прошедшие (%s)
+Kako podsjeća|Как напоминает
+Obavještenja (zvono)|Уведомления (колокольчик)
+Tiho|Тихо
+Sport ide u svoj meni, nikad u zvono.|Спорт идёт в своё меню, никогда в колокольчик.
+uključeno|включено
+isključeno|выключено
+Zadnje traženo|Недавно искали
+Još ništa.|Пока ничего.
+Česta pitanja|Частые вопросы
+„Nema zvuka“ → Zvuk › Dolby · „Kanal koči“ → Zaštita od zamrzavanja · „Nema programa“ → EPG|«Нет звука» → Звук › Dolby · «Канал тормозит» → Защита от зависаний · «Нет программы» → EPG
+%s pronađeno · rezultati dok pišeš · OK vodi ravno na postavku|найдено %s · результаты по мере ввода · OK ведёт прямо к настройке
+pregled|просмотр
+Pomjeri se na rezultat: ovdje ga možeš odmah promijeniti.|Перейди к результату: здесь его можно сразу изменить.
+Mijenjaš odmah ovdje — ne moraš ići na stranicu.|Меняешь прямо здесь — открывать страницу не нужно.
+Otvori stranicu|Открыть страницу
+Nema zvuka|Нет звука
+Kanal koči|Канал тормозит
+Nema programa|Нет программы
 """.trimIndent()

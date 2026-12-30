@@ -76,6 +76,7 @@ object NdSet {
         "privacy" to listOf("Pregled", "Zaključano", "Vrijeme gledanja", "PIN"),
         "appearance" to listOf("Jezik", "Izgled", "Brzina"),
         "home" to listOf("Početna", "Mreža"),
+        "notify" to listOf("Podsjetnici", "Obavještenja"),
         "system" to listOf("Pregled", "Ažuriranje", "Statistika", "Dijagnostika", "Backup"),
     )
 
@@ -97,6 +98,8 @@ object NdSet {
             "appearance", "language" -> "appearance" to 0
             "look" -> "appearance" to 1
             "home", "general" -> "home" to 0
+            "notify", "reminders" -> "notify" to 0
+            "notifications" -> "notify" to 1
             else -> null
         } ?: return null
         return r.takeIf { it.first in TABBED }
@@ -154,7 +157,7 @@ class NdSetCtl(val nav: Nav, val ses: SetSession, val cat: String) {
 /** the Settings root in NEW DAWN */
 @Composable
 fun NdSettingsRoot(nav: Nav, ses: SetSession, e: SetEntry) {
-    val rowFrs = remember { ND_CATS.associate { it.id to FocusRequester() } + (SettingsTree.SEARCH_ROW to FocusRequester()) }
+    val rowFrs = remember { ND_CATS.associate { it.id to FocusRequester() } + ("search" to FocusRequester()) }
     if (NdSet.cat == null) NdSet.cat = SettingsNav.last?.takeIf { s -> ND_CATS.any { it.id == s } } ?: ND_CATS.first().id
     val cat = NdSet.cat ?: ND_CATS.first().id
     val inside = NdSet.inside && cat in NdSet.TABBED
@@ -165,15 +168,16 @@ fun NdSettingsRoot(nav: Nav, ses: SetSession, e: SetEntry) {
     }
     androidx.activity.compose.BackHandler(enabled = inside) { NdSet.inside = false }
     LaunchedEffect(inside) {
-        Dawn.crumb = if (inside) tr(ND_CATS.firstOrNull { it.id == cat }?.title ?: "") else ""
-        if (!inside) (rowFrs[e.focus?.takeIf { it == SettingsTree.SEARCH_ROW } ?: cat] ?: rowFrs[cat])?.tryFocus()
+        val crumbTitle = ND_CATS.firstOrNull { it.id == cat }?.title ?: if (cat == "search") "Traži postavku" else ""  // i18n-ignore
+        Dawn.crumb = if (inside) tr(crumbTitle) else ""
+        if (!inside) rowFrs[cat]?.tryFocus()
     }
     CompositionLocalProviderIcon {
         Row(Modifier.fillMaxSize().padding(start = 4.dp, end = 18.dp)) {
             // ---- the categories (never focusable while the page on the right has the focus)
             Column(Modifier.width(330.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                NdRow(tr("Traži postavku"), caps = true, height = 46.dp, focusRequester = rowFrs[SettingsTree.SEARCH_ROW],
+                NdRow(tr("Traži postavku"), caps = true, height = 46.dp, focusRequester = rowFrs["search"],
                     lead = { NdIconBadge(R.drawable.lc_search, 30.dp) },
                     modifier = Modifier.focusProperties { canFocus = !inside },
                     onFocus = { e.focus = SettingsTree.SEARCH_ROW }) { openScopedSearch(nav, "settings") }
@@ -222,6 +226,10 @@ private fun NdCatPreview(cat: String) {
                 NdCatHead(tr(c?.title ?: ""), tr("Dodaj, uredi, osvježi, EPG"))
                 NdSourcesPreview()
             }
+            "notify" -> {
+                NdCatHead(tr(c?.title ?: ""), tr("Emisije i utakmice"))
+                NdNotifyPreview()
+            }
             "home" -> {
                 NdCatHead(tr(c?.title ?: ""), tr("Pokretanje s boxom, rad u pozadini, mreža"))
                 NdHomePreview()
@@ -267,11 +275,11 @@ fun NdCatHead(title: String, sub: String?) {
 private fun NdTabbed(ctl: NdSetCtl) {
     val names = NdSet.TABBED[ctl.cat] ?: return
     @Suppress("UNUSED_VARIABLE") val tr0 = NdSet.tabRev
-    val cur = NdSet.tab(ctl.cat).coerceIn(0, names.lastIndex)
+    val cur = NdSet.tab(ctl.cat).coerceIn(0, maxOf(0, names.lastIndex))
     val frs = remember(ctl.cat) { List(names.size) { FocusRequester() } }
     LaunchedEffect(NdSet.focusTick, ctl.cat) { frs.getOrNull(cur)?.tryFocus() }
     Column(Modifier.fillMaxSize().focusProperties { exit = { FocusRequester.Cancel } }.focusGroup()) {
-        Row(Modifier.padding(top = 4.dp, bottom = 12.dp).focusProperties { enter = { frs.getOrNull(NdSet.tab(ctl.cat)) ?: FocusRequester.Default } }.focusGroup(),
+        if (names.isNotEmpty()) Row(Modifier.padding(top = 4.dp, bottom = 12.dp).focusProperties { enter = { frs.getOrNull(NdSet.tab(ctl.cat)) ?: FocusRequester.Default } }.focusGroup(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             names.forEachIndexed { i, n ->
                 val sel = i == cur
@@ -296,6 +304,7 @@ private fun NdTabbed(ctl: NdSetCtl) {
                     "privacy" -> NdPrivacyTab(cur, ctl)
                     "appearance" -> NdLookTab(cur, ctl)
                     "home" -> NdHomeTab(cur, ctl)
+                    "notify" -> NdNotifyTab(cur, ctl)
                 }
             }
         }

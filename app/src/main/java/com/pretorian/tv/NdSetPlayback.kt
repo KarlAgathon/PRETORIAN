@@ -178,7 +178,7 @@ private fun NdSubsTab(rev: Int, changed: () -> Unit) {
 
 /** a sample line drawn with the chosen size, look and font over a soft picture */
 @Composable
-private fun NdSubPreview() {
+internal fun NdSubPreview() {
     @Suppress("UNUSED_VARIABLE") val r = SubStyle.rev
     val style = Prefs.str("sub_style", "0").toIntOrNull() ?: 0
     val fam = when (SubStyle.FONTS[SubStyle.font()].second) { "serif" -> FontFamily.Serif; "monospace" -> FontFamily.Monospace; "casual" -> FontFamily.Cursive; else -> FontFamily.SansSerif }  // i18n-ignore
