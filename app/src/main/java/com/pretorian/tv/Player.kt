@@ -1270,7 +1270,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         if (!Nd.on) all else listOf(
                             all[1],
                             RotorItem(MI_SUBS, tr("Titlovi"), R.drawable.lc_captions, badge = subsOn, flag = if (subsOn) subLang?.take(2) else null),
-                            RotorItem(MI_AUDIO, tr("Audio"), R.drawable.lc_volume, flag = audLang?.take(2)?.takeIf { audT.size > 1 }),
+                            RotorItem(MI_AUDIO, tr("Audio"), R.drawable.lc_volume, flag = audLang?.take(2)),
                             RotorItem("vsleep", tr("Tajmer"), R.drawable.lc_moon, badge = Sleep.until > 0),
                             RotorItem("vmore", tr("Više"), R.drawable.lc_more_horizontal))
                     }

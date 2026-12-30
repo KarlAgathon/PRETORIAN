@@ -999,6 +999,11 @@ fun androidx.compose.foundation.ScrollState.canMore(): Boolean = maxValue in 1 u
 @Composable
 fun NdLangBadge(code: String) {
     val c = code.lowercase().take(2)
+    // owner 30.12.2026: the real flag when the app has it (picture, then the system's emoji flag); the coloured code only otherwise
+    subFlag(c)?.let { res ->
+        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(res), null, Modifier.size(26.dp, 18.dp).clip(Rnd(3.dp)).border(1.dp, Color(0x66FFFFFF), Rnd(3.dp)),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop); return }
+    emojiFlag(c)?.let { e -> T(e, 15.sp, Color.White, maxLines = 1); return }
     val cols = when (c) {  // i18n-ignore
         "bs" -> listOf(Color(0xFF002395), Color(0xFFFECB00)); "hr" -> listOf(Color(0xFFFF0000), Color(0xFFFFFFFF), Color(0xFF171796))
         "sr" -> listOf(Color(0xFFC6363C), Color(0xFF0C4076), Color(0xFFFFFFFF)); "de" -> listOf(Color(0xFF000000), Color(0xFFDD0000), Color(0xFFFFCE00))
