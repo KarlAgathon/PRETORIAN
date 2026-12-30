@@ -156,7 +156,27 @@ fun LiveInfoOverlay(item: PlayItem, number: Int, quality: String?, epg: List<Epg
 
 /** STATE C: the six small actions, grouped and centred (not stretched across the screen). */
 @Composable
-fun LiveActionBar(fav: Boolean, catchupOk: Boolean, frs: Map<String, FocusRequester>, playing: Boolean = true, behind: Boolean = false, band: Boolean = true, onAction: (String) -> Unit) {
+fun LiveActionBar(fav: Boolean, catchupOk: Boolean, frs: Map<String, FocusRequester>, playing: Boolean = true, behind: Boolean = false, band: Boolean = true,
+                  subsOn: Boolean = false, subFlag: String? = null, audFlag: String? = null, sleepOn: Boolean = false, onAction: (String) -> Unit) {
+    // owner-approved live1 (30.12.2026): the TV bar is the film bar — OD POČETKA (only with archive) · PAUZA · FAVORIT · TITLOVI · AUDIO ·
+    // TAJMER · VIŠE, the languages as flags; TITLOVI and AUDIO open the same short lists above the bar; EPG stays on ▶
+    if (Nd.on) {
+        val items = listOfNotNull(
+            if (behind) RotorItem("live", tr("Uživo"), R.drawable.lc_radio) else null,
+            if (catchupOk) RotorItem("start", tr("Od početka"), R.drawable.lc_rotate_ccw) else null,
+            RotorItem("pause", tr(if (playing) "Pauza" else "Pusti"), if (playing) R.drawable.lc_pause else R.drawable.lc_play),
+            RotorItem("fav", tr("Favorit"), if (fav) R.drawable.lc_star_filled else R.drawable.lc_star, keepColor = fav),
+            RotorItem("lsubs", tr("Titlovi"), R.drawable.lc_captions, badge = subsOn, flag = if (subsOn) subFlag else null),
+            RotorItem("laudio", tr("Audio"), R.drawable.lc_volume, flag = audFlag),
+            RotorItem(LiveUi.MORE_SLEEP, tr("Tajmer"), R.drawable.lc_moon, badge = sleepOn),
+            RotorItem(LiveUi.MORE, tr("Više"), R.drawable.lc_more_horizontal),
+        )
+        Box(Modifier.reveal().fillMaxWidth().background(androidx.compose.ui.graphics.Brush.verticalGradient(if (band) listOf(Color(0xBF000000), Color(0xCC000000)) else listOf(Color.Transparent, Color.Transparent)))) {
+            RotorBar(items, LiveBarMem.sel?.takeIf { k -> items.any { it.id == k } } ?: "pause", onSelect = { LiveBarMem.sel = it.id }, onActivate = { onAction(it.id) },
+                focusRequester = frs.values.firstOrNull())
+        }
+        return
+    }
     // ROTARY 2027 (owner 29.11., reference CH_OPT): the live actions are the horizontal rotor at the bottom, Pause in the middle first
     // NEW DAWN: Od početka only with archive (unsupported buttons are hidden), "Uživo" while behind live
     val lead = if (!Nd.on) emptyList() else listOfNotNull(

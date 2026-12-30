@@ -91,7 +91,9 @@ fun NdLiveInfo(item: PlayItem, quality: String?, epg: List<EpgItem>?, shiftFrom:
                     Box(Modifier.fillMaxHeight().fillMaxWidth(cur.progress(now)).background(Nd.Red))
                 }
             } else T("Nema EPG-a za ovaj kanal", 15.sp, Nd.Dim)
-            next?.let { T(trf("Zatim %s", hm.format(java.util.Date(it.start)) + "  " + it.title), 17.sp, Nd.Soft, maxLines = 1, modifier = Modifier.padding(top = 6.dp)) }  // i18n-ignore
+            // owner-approved live1: the next three shows on one line
+            val nexts = epg?.filter { it.start > now }?.take(3).orEmpty()
+            if (next != null) T(trf("Zatim %s", nexts.joinToString("  ·  ") { hm.format(java.util.Date(it.start)) + "  " + it.title }), 15.sp, Nd.Soft, maxLines = 1, modifier = Modifier.padding(top = 6.dp))  // i18n-ignore
         }
     }
 }

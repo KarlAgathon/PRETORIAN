@@ -338,6 +338,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     /** full screen only: other channels of your playlist that show this same programme (a match from Sport, the same match by the guide, or the same channel from another source) */
     var sameShow by remember { mutableStateOf<List<Channel>>(emptyList()) }
     var sameReady by remember { mutableStateOf(false) }
+    var liveDrop by remember { mutableStateOf<String?>(null) }
     var dialog by remember { mutableStateOf<String?>(null) }   // menu, audio, subs, info, fav, ext
     var side by remember { mutableStateOf<String?>(null) }     // channels, groups, epg (live only)
     // the player owns the focus: a left menu that held it before must not block the lists here
@@ -1638,11 +1639,17 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 if (lv != LiveUi.OPTIONS && !epgDirect) Spacer(Modifier.height(if (Nd.on) 4.dp else 14.dp))
                 @Suppress("UNUSED_VARIABLE") val favRev = Favs.rev
                 if (Nd.on && lv == LiveUi.OPTIONS) NdLiveInfo(item, if (videoH > 0) qualityLabel(videoH) else null, liveEpg, shiftFrom)
+                val lSubT = tracksOf(player, MC.TRACK_TYPE_TEXT)
+                val lSubsOn = !player.trackSelectionParameters.disabledTrackTypes.contains(MC.TRACK_TYPE_TEXT) && lSubT.any { it.selected }
+                val lSubLang = lSubT.firstOrNull { it.selected }?.let { t -> t.group.getTrackFormat(t.index).language }?.let { iso2(it) ?: it }
+                val lAudLang = tracksOf(player, MC.TRACK_TYPE_AUDIO).firstOrNull { it.selected }?.let { t -> t.group.getTrackFormat(t.index).language }?.let { iso2(it) ?: it }
                 if (!(lv == LiveUi.EPG && epgDirect)) LiveActionBar(fav = ch != null && Favs.inAny(ctx, ch), catchupOk = catchupOk, frs = liveFrs, playing = playing, behind = shiftFrom > 0L,
-                    band = !(Nd.on && lv in LIVE_ROTOR_PAGES)) { id ->   // owner 29.12.: with a panel open the one foil is enough
+                    band = !(Nd.on && lv in LIVE_ROTOR_PAGES), subsOn = lSubsOn, subFlag = lSubLang?.take(2), audFlag = lAudLang?.take(2), sleepOn = Sleep.until > 0) { id ->   // owner 29.12.: with a panel open the one foil is enough
                     lastAct = id
                     when (id) {
                         "pause" -> if (player.isPlaying) player.pause() else player.play()
+                        "lsubs" -> liveDrop = "subs"
+                        "laudio" -> liveDrop = "audio"
                         "start" -> { lv = LiveUi.NONE; liveFromStart(liveEpg) }
                         "live" -> { lv = LiveUi.NONE; shiftFrom = 0L; loadMedia(items[index], null, 0L) }
                         "fav" -> ch?.let { c -> Toast.makeText(ctx, tr(if (Favs.flip(ctx, c)) "Dodano u favorite" else "Uklonjeno iz favorita"), Toast.LENGTH_SHORT).show() }
@@ -1653,6 +1660,28 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 }
             }
         }
+        // owner-approved live1: TITLOVI / AUDIO open the same short lists above the bar as in films; Back closes them in one press
+        if (s.live && Nd.on && liveDrop != null) {
+            val subT = tracksOf(player, MC.TRACK_TYPE_TEXT)
+            if (liveDrop == "subs") {
+                val off = player.trackSelectionParameters.disabledTrackTypes.contains(MC.TRACK_TYPE_TEXT) || subT.none { it.selected }
+                val pref = Prefs.subLangs.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+                val ranked = subT.sortedBy { t -> val l = iso2(t.group.getTrackFormat(t.index).language); pref.indexOf(l).let { if (it < 0) 99 else it } }.take(5)
+                NdSubsDrop(ranked.map { t -> Triple(t.group.getTrackFormat(t.index), t.selected && !off, t) }, off = off,
+                    onOff = { player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, true).build(); liveDrop = null },
+                    onMore = { liveDrop = null; lv = LiveUi.NONE; dialog = "subs" }, onDismiss = { liveDrop = null }) { t ->
+                    player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, false)
+                        .setOverrideForType(TrackSelectionOverride(t.group.mediaTrackGroup, t.index)).build()
+                    liveDrop = null
+                }
+            } else NdAudioDrop(tracksOf(player, MC.TRACK_TYPE_AUDIO).map { t -> Triple(t.group.getTrackFormat(t.index), t.selected, t) },
+                shift = if (Tech.audioDelay) AudioDelay.label(AudioDelay.of(item.url)) else null,
+                onShift = { liveDrop = null; lv = LiveUi.NONE; dialog = "adelay" }, onDismiss = { liveDrop = null }) { t ->
+                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setOverrideForType(TrackSelectionOverride(t.group.mediaTrackGroup, t.index)).build()
+                liveDrop = null }
+            LaunchedEffect(Unit) { lv = LiveUi.OPTIONS }
+        }
+        LaunchedEffect(liveDrop) { if (liveDrop == null && s.live && lv == LiveUi.OPTIONS) { delay(80); (liveFrs[lastAct] ?: liveFrs.values.firstOrNull())?.tryFocus() } }
         if (clearAsk) Popup(tr("Obrisati nedavno gledane kanale?"), { clearAsk = false }) {
             OptionRow("Odustani", R.drawable.lc_x) { clearAsk = false }
             OptionRow("Obriši sve", R.drawable.lc_trash_2, color = C.Danger) { Recent.clear(); PlayerChannelHistory.clear(); clearAsk = false }
