@@ -239,11 +239,13 @@ fun DawnVod(nav: Nav, series: Boolean) {
                     )
                     // NEW DAWN order (approved): Traži, Nastavi, U kinima, Nedavno dodano, (Nove epizode), Moja lista, Streaming,
                     // then the extra lists (kept, not removed) and the provider's categories
-                    val ndOrder = listOf("find", "cont", "cinema", "new", "newep", "my", "stream", "mstream", "top", "fr", "bec")
-                    val fixedRows = if (Nd.on) fixed.sortedBy { ndOrder.indexOf(it.id).let { i -> if (i < 0) 99 else i } } else fixed
+                    // owner 30.12.2026 (Movies): ONLY Search, Continue watching, Recently added, My list, In cinemas, Streaming, then the groups
+                    val ndOrder = if (series) listOf("find", "cont", "cinema", "new", "newep", "my", "stream", "mstream", "top", "fr", "bec")
+                        else listOf("find", "cont", "new", "my", "cinema", "mstream")
+                    val fixedRows = if (Nd.on) fixed.filter { series || it.id in ndOrder }.sortedBy { ndOrder.indexOf(it.id).let { i -> if (i < 0) 99 else i } } else fixed
                     val provider = ((groups as? Load.Ok)?.value ?: emptyList()).mapIndexed { i, g ->
                         val locked = ovr.isLocked(kind, g.id)
-                        BrowseRow("g:" + g.id, g.name, if (locked) R.drawable.lc_lock else R.drawable.lc_layers, count = totals[g.id]?.takeIf { it > 0 }?.toString(),
+                        BrowseRow("g:" + g.id, if (Nd.on) ndGroupLabel(g.name, max = 40) else g.name, if (locked) R.drawable.lc_lock else R.drawable.lc_layers, count = totals[g.id]?.takeIf { it > 0 }?.toString(),
                             badge = if (locked) null else plus(newByCat[g.id] ?: 0), gapBefore = i == 0, onLong = { groupMenu = g }) {
                             gate.run("$kind:${g.id}", locked) { stack.add(VL.Gallery(g.id, g.name, R.drawable.lc_layers)) }
                         }
@@ -266,7 +268,9 @@ fun DawnVod(nav: Nav, series: Boolean) {
                                 else -> if (series) "Pregledaj serije u ovoj kategoriji." else "Pregledaj filmove u ovoj kategoriji."
                             }
                             val facts = listOfNotNull(r.count?.let { trf("Naslova: %s", it) }, r.badge).joinToString(" · ").ifBlank { null }
-                            BrowsePanelText(tr("KATEGORIJA"), r.title, facts, tr(desc))
+                            // owner 30.12.: the same right side as TV — icon, name, one line, OK · Otvori, in the middle of the height
+                            if (Nd.on) RotorInfo(r.icon, r.title, facts ?: tr(desc), tr("OK · Otvori"))
+                            else BrowsePanelText(tr("KATEGORIJA"), r.title, facts, tr(desc))
                         })
                 }
                 is VL.Gallery -> VodGalleryLevel(p, series, top, mem, nav)

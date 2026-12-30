@@ -69,8 +69,9 @@ fun TwoColBrowser(
     // ROTARY 2027: the categories are the shared rotor; the right side describes the centred one
     val items = remember(rows) {
         rows.map { r ->
-            RotorItem(r.id, tr(r.title), icon = if (r.ch == null) r.icon else null, value = listOfNotNull(r.badge, r.count).joinToString("  ").ifBlank { null },
-                chevron = r.count == null && r.badge == null,
+            // owner 30.12. (NEW DAWN, like TV): only the name and the arrow in the row; counts stand on the right side
+            RotorItem(r.id, tr(r.title), icon = if (r.ch == null) r.icon else null, value = if (Nd.on) null else listOfNotNull(r.badge, r.count).joinToString("  ").ifBlank { null },
+                chevron = Nd.on || (r.count == null && r.badge == null),
                 lead = r.ch?.let { c -> @Composable { d: androidx.compose.ui.unit.Dp -> Box(Modifier.size(d * 1.25f, d)) { ChannelLogo(c.logo, c.name) } } })
         }
     }
@@ -79,7 +80,7 @@ fun TwoColBrowser(
         onSelect = { ri -> val i = rows.indexOfFirst { it.id == ri.id }; if (i >= 0) { sel = i; mem[key] = i; focusedRowId[rk] = ri.id } },
         onActivate = { ri -> val r = byId[ri.id] ?: return@Rotor; if (r.direct) { mem[key] = rows.indexOf(r); focusedRowId[rk] = r.id; r.open() } else openNow(r) },
         onLong = { ri -> byId[ri.id]?.onLong?.invoke() },
-        rowsWidth = .40f,
+        rowsWidth = if (Nd.on) .48f else .40f,
     ) { ri ->
         val r = byId[ri.id] ?: rows[0]
         Column(Modifier.fillMaxSize()) {
