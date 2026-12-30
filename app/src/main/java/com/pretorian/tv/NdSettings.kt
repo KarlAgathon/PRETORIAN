@@ -75,6 +75,7 @@ object NdSet {
         "playback" to listOf("Plejer", "Titlovi", "Zvuk", "Zaštita od zamrzavanja"),
         "privacy" to listOf("Pregled", "Zaključano", "Vrijeme gledanja", "PIN"),
         "appearance" to listOf("Jezik", "Izgled", "Brzina"),
+        "home" to listOf("Početna", "Mreža"),
         "system" to listOf("Pregled", "Ažuriranje", "Statistika", "Dijagnostika", "Backup"),
     )
 
@@ -95,6 +96,7 @@ object NdSet {
             "pin" -> "privacy" to 3
             "appearance", "language" -> "appearance" to 0
             "look" -> "appearance" to 1
+            "home", "general" -> "home" to 0
             else -> null
         } ?: return null
         return r.takeIf { it.first in TABBED }
@@ -220,6 +222,10 @@ private fun NdCatPreview(cat: String) {
                 NdCatHead(tr(c?.title ?: ""), tr("Dodaj, uredi, osvježi, EPG"))
                 NdSourcesPreview()
             }
+            "home" -> {
+                NdCatHead(tr(c?.title ?: ""), tr("Pokretanje s boxom, rad u pozadini, mreža"))
+                NdHomePreview()
+            }
             "appearance" -> {
                 NdCatHead(tr(c?.title ?: ""), tr("Jezik, veličina teksta, Lite / Full"))
                 NdLookPreview()
@@ -289,6 +295,7 @@ private fun NdTabbed(ctl: NdSetCtl) {
                     "playback" -> NdPlaybackTab(cur, ctl)
                     "privacy" -> NdPrivacyTab(cur, ctl)
                     "appearance" -> NdLookTab(cur, ctl)
+                    "home" -> NdHomeTab(cur, ctl)
                 }
             }
         }

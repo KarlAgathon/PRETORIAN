@@ -3531,4 +3531,29 @@ Veličina teksta · pregled|Размер текста · просмотр
 Izgled na početno — playliste i lozinke ostaju.|Вид по умолчанию — плейлисты и пароли останутся.
 Početni izgled|Вид по умолчанию
 Brzina · slabiji box|Скорость · слабая приставка
+Kad se box upali|При включении приставки
+ručno pokretanje|запуск вручную
+Mreža sada|Сеть сейчас
+Otvori na|Открывать
+Početni meni · OK sakrij · drži OK pomjeri|Главное меню · OK скрыть · удерживай OK переместить
+uvijek|всегда
+sakriven|скрыт
+vidi se|виден
+Osvježi liste i EPG|Обновлять списки и EPG
+Štednja resursa i ostalo|Экономия ресурсов и прочее
+slike, vodič, pretraga, rezultati utakmica, User-Agent, udpxy|картинки, программа, поиск, счёт матчей, User-Agent, udpxy
+povezano|подключено
+Brzina (zadnje mjerenje)|Скорость (последний замер)
+Odziv servera liste|Отклик сервера списка
+ne odgovara|не отвечает
+Lokalna IP|Локальный IP
+Testiraj brzinu|Проверить скорость
+Mjerenje nije uspjelo|Замер не удался
+Provjeri server liste|Проверить сервер списка
+Kad VPN padne|Когда VPN отключается
+Padovi VPN-a · 7 dana|Обрывы VPN · 7 дней
+Zadnji pad|Последний обрыв
+Aplikacija samo bilježi kad VPN padne. VPN aplikacija se nikad ne gasi iz ove aplikacije.|Приложение только отмечает обрывы VPN. Приложение VPN никогда не отключается отсюда.
+Telefon|Телефон
+Slanje s telefona (QR) radi samo u kućnoj mreži.|Отправка с телефона (QR) работает только в домашней сети.
 """.trimIndent()
