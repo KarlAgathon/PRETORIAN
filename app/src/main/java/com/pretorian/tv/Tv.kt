@@ -603,6 +603,7 @@ private fun TvList(nav: Nav) {
         // the channel name with NOW / NEXT — options by long OK, full screen by the second OK
         Box(Modifier.fillMaxSize()) {
             if (g != null) key(g.key, st.rev) {
+                androidx.compose.runtime.CompositionLocalProvider(LocalNdTop provides Nd.on) {
                 ChannelList(g, nav, st.gate, rows, enterTick, onFocusCh = { focusedCh = it; ChannelHealth.focus(it.url) },
                     onBackToGroups = { PreviewSel.ch = null; Preview.stop(); backToGroups() }, onChanged = { st.rev++ }, focusOnStart = true,
                     side = { c ->
@@ -610,6 +611,7 @@ private fun TvList(nav: Nav) {
                         // vertical programme schedule — no group label (the top bar has it), no second name, no hint
                         if (Nd.on) NdTvSide(c) else TvSideEpg(c)
                     })
+                }
             }
         }
         opts?.let { ch ->
@@ -1551,8 +1553,11 @@ fun NdTvSide(ch: Channel?) {
         val all = (st as? Load.Ok)?.value.orEmpty().filter { it.end > now }.sortedBy { it.start }.take(4)
         val hm = remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()) }
         // owner 30.12.: always three lines of the same size; a missing show is a soft grey "no EPG" line, never an empty space
-        Column(Modifier.align(Alignment.End).fillMaxWidth(.9f)) {
-        val list = all.take(4)   // owner 30.12.: the current show and three after it, down to the last channel row
+        // owner 30.12.2026: never a cut line — only as many programme rows as fit in the space under the window
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.align(Alignment.End).fillMaxWidth(.9f).weight(1f)) {
+        val fit = ((maxHeight.value - 8f) / 40f).toInt().coerceIn(1, 4)
+        Column {
+        val list = all.take(fit)   // owner 30.12.: the current show and the ones after it, as many as fit
         Column {
         list.forEach { e ->
             val cur = e.start <= now
@@ -1566,11 +1571,12 @@ fun NdTvSide(ch: Channel?) {
                 }
             }
         }
-        repeat(4 - list.size) {
+        repeat(fit - list.size) {
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 T("--:--", 16.sp, Color.White.copy(alpha = .3f), modifier = Modifier.width(64.dp))  // i18n-ignore
                 T(if (st is Load.Loading) tr("Učitavam program…") else tr("Nema EPG-a za ovaj kanal"), 17.sp, Color.White.copy(alpha = .35f), maxLines = 1, modifier = Modifier.weight(1f))
             }
+        }
         }
         }
         }
