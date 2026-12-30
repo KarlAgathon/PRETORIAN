@@ -3522,4 +3522,13 @@ Ograničenja|Ограничения
 Dnevni limit|Дневной лимит
 Do kraja dana|До конца дня
 Kad vrijeme istekne, plejer stane i traži PIN.|Когда время выйдет, плеер остановится и попросит PIN.
+Veličina teksta %s %%|Размер текста %s %%
+Jezik aplikacije · mijenja se odmah|Язык приложения · меняется сразу
+Jezik opisa|Язык описаний
+fotografije, staklo, liste lijevo|фото, стекло, списки слева
+rotor, tamnoplava|ротор, тёмно-синий
+Veličina teksta · pregled|Размер текста · просмотр
+Izgled na početno — playliste i lozinke ostaju.|Вид по умолчанию — плейлисты и пароли останутся.
+Početni izgled|Вид по умолчанию
+Brzina · slabiji box|Скорость · слабая приставка
 """.trimIndent()
