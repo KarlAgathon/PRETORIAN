@@ -506,6 +506,17 @@ object GuideDb {
         } catch (e: Throwable) { null }?.also { known[src] = it }
     }
     fun has(src: String) = at(src) != null
+    /** NEW DAWN Settings › EPG: the guide channel ids that have programmes on the box, and the end of the last programme */
+    fun coverage(srcs: List<String>): Pair<Set<String>, Long> {
+        if (srcs.isEmpty()) return emptySet<String>() to 0L
+        val q = srcs.joinToString(",") { "?" }
+        return try {
+            val ids = CatalogDb.db()?.rawQuery("SELECT DISTINCT ch FROM progs WHERE src IN ($q)", srcs.toTypedArray())?.use { c -> // i18n-ignore
+                val s = HashSet<String>(); while (c.moveToNext()) s += (c.getString(0) ?: ""); s } ?: emptySet()
+            val end = CatalogDb.db()?.rawQuery("SELECT MAX(e) FROM progs WHERE src IN ($q)", srcs.toTypedArray())?.use { c -> if (c.moveToFirst()) c.getLong(0) else 0L } ?: 0L // i18n-ignore
+            ids to end
+        } catch (e: Throwable) { emptySet<String>() to 0L }
+    }
 
     fun items(src: String, ch: String?, limit: Int): List<EpgItem> {
         val id = ch?.lowercase()?.ifBlank { null } ?: return emptyList()

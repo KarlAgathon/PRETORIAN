@@ -213,7 +213,7 @@ fun ToggleOption(label: String, on: Boolean, onClick: () -> Unit) {
 
 /** Add / edit an EPG: name, address (link or a file from USB / disk), time shift, refresh, default for… */
 @Composable
-private fun EpgForm(src: EpgSources.Src?, pl: Playlist?, onDismiss: () -> Unit, onOk: (String, String, Int, Int, Set<String>) -> Unit) {
+internal fun EpgForm(src: EpgSources.Src?, pl: Playlist?, onDismiss: () -> Unit, onOk: (String, String, Int, Int, Set<String>) -> Unit) {
     val ctx = LocalContext.current
     val pls = remember { Store.playlists(ctx) }
     var name by remember { mutableStateOf(src?.name ?: "") }

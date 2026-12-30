@@ -156,7 +156,7 @@ object DiagCollect {
     fun account(pid: String, ui: org.json.JSONObject) = guard("account") {
         val o = org.json.JSONObject()
             .put("status", ui.optString("status", "")).put("max", ui.optString("max_connections", "")).put("active", ui.optString("active_cons", ""))
-            .put("exp", ui.optString("exp_date", "")).put("fields", listOf("max_connections", "active_cons", "exp_date").filter { ui.has(it) }.joinToString(","))  // i18n-ignore
+            .put("exp", ui.optString("exp_date", "")).put("created", ui.optString("created_at", "")).put("fields", listOf("max_connections", "active_cons", "exp_date").filter { ui.has(it) }.joinToString(","))  // i18n-ignore
             .put("at", System.currentTimeMillis())
         Prefs.put("diag_acct_" + ChannelHealth.key("pl:$pid"), o.toString())  // i18n-ignore
     }

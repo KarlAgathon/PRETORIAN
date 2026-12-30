@@ -3375,4 +3375,61 @@ danas %s|сегодня %s
 jučer %s|вчера %s
 Playliste i EPG|Плейлисты и EPG
 Početna i mreža|Главная и сеть
+Još nema playliste. Dodaj Xtream, M3U ili Stalker — i s telefona preko QR koda.|Плейлиста пока нет. Добавь Xtream, M3U или Stalker — и с телефона через QR-код.
+Nova playlista|Новый плейлист
+server %s|сервер %s
+korisnik %s|пользователь %s
+zadnje osvježeno %s|последнее обновление %s
+nikad|никогда
+istekla|истёк
+Traje od|С
+paket %s mj.|пакет %s мес.
+Veze|Подключения
+istovremeno|одновременно
+Status|Статус
+Aktiviraj|Активировать
+Sadržaj|Содержимое
+Brojevi se vide kad je playlista aktivna i učitana.|Числа видны, когда плейлист активен и загружен.
+Sve playliste · OK otvara|Все плейлисты · OK открывает
+aktivna|активен
+isključena|выключен
+Xtream, M3U link ili fajl, Stalker portal. Podatke možeš poslati i s telefona.|Xtream, ссылка или файл M3U, портал Stalker. Данные можно отправить и с телефона.
+Automatsko osvježavanje|Автообновление
+Liste i EPG|Списки и EPG
+Osvježi program|Обновлять программу
+Pokrivenost programa|Покрытие программы
+Kanali s programom|Каналы с программой
+Program unaprijed|Программа вперёд
+Zadnje učitano|Последняя загрузка
+Kanali bez programa|Каналы без программы
+Iz playliste (provajder)|Из плейлиста (провайдер)
+ne radi|не работает
+uključen · %s kan.|вкл. · %s кан.
+Dodaj izvor|Добавить источник
+Link s telefona|Ссылка с телефона
+Program za kanal|Программа для канала
+Kanal nema program ili ima pogrešan? Traži u svim EPG izvorima i dodijeli ga.|У канала нет программы или она неверная? Ищи во всех источниках EPG и назначь.
+Traži program za kanal|Искать программу для канала
+za sve kanale ove playliste · kanal može imati svoj|для всех каналов плейлиста · у канала может быть свой
+Unaprijed|Вперёд
+OK uključi / isključi · označene playliste ga koriste prvog|OK вкл. / выкл. · отмеченные плейлисты используют его первым
+Osvježi izvor|Обновить источник
+Ukloni izvor|Удалить источник
+O izvoru|Об источнике
+Kanala u izvoru|Каналов в источнике
+radi|работает
+Ukloniti %s?|Удалить %s?
+Skeniraj QR, upiši EPG link (XMLTV) na telefonu i pošalji na TV.|Отсканируй QR, введи ссылку EPG (XMLTV) на телефоне и отправь на ТВ.
+izaberi kanal|выбери канал
+provajder|провайдер
+Trenutno: nema ručno dodijeljenog programa|Сейчас: программа вручную не назначена
+Traži u svim EPG izvorima · rezultati dok pišeš|Поиск во всех источниках EPG · результаты по мере ввода
+Pronađeno · %s|Найдено · %s
+Provjeri prije dodjele|Проверь перед назначением
+Izaberi rezultat lijevo.|Выбери результат слева.
+Ovaj vodič još nema program ovog kanala na boxu. Poslije dodjele se učita pri sljedećem osvježavanju.|В этом гиде на приставке ещё нет программы канала. После назначения она загрузится при следующем обновлении.
+Poklapa li se s onim što kanal sada prikazuje? Ako da — dodijeli.|Совпадает с тем, что канал показывает сейчас? Если да — назначь.
+Dodijeli ovom kanalu|Назначить этому каналу
+Ukloni program|Убрать программу
+Uklonjeno|Удалено
 """.trimIndent()

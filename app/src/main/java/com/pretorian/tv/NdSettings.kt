@@ -71,6 +71,7 @@ object NdSet {
 
     /** the categories drawn with tabs (the others still open their old pages) */
     val TABBED: Map<String, List<String>> = mapOf(
+        "sources" to listOf("Playliste", "EPG", "Grupe i kanali"),
         "system" to listOf("Pregled", "Ažuriranje", "Statistika", "Dijagnostika", "Backup"),
     )
 
@@ -82,6 +83,10 @@ object NdSet {
             "usage" -> "system" to 2
             "diagnostics" -> "system" to 3
             "backup" -> "system" to 4
+            "sources", "playlists" -> "sources" to 0
+            "pldetail" -> { NdPlMem.sel = PlEdit.id; "sources" to 0 }
+            "epg", "plepg" -> "sources" to 1
+            "groups" -> "sources" to 2
             else -> null
         } ?: return null
         return r.takeIf { it.first in TABBED }
@@ -203,6 +208,10 @@ private fun NdCatPreview(cat: String) {
                 NdCatHead(tr(c?.title ?: ""), tr("Stanje aplikacije na prvi pogled. OK otvara detalje."))
                 NdSystemOverview(null)
             }
+            "sources" -> {
+                NdCatHead(tr(c?.title ?: ""), tr("Dodaj, uredi, osvježi, EPG"))
+                NdSourcesPreview()
+            }
             else -> {
                 val sub = when (cat) {
                     "sources" -> "Dodaj, uredi, osvježi, EPG"
@@ -256,6 +265,7 @@ private fun NdTabbed(ctl: NdSetCtl) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (ctl.cat) {
                     "system" -> NdSystemTab(cur, ctl)
+                    "sources" -> NdSourcesTab(cur, ctl)
                 }
             }
         }
