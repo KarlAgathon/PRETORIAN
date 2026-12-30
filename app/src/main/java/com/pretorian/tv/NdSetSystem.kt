@@ -199,7 +199,7 @@ private fun NdUpdateTab(ctl: NdSetCtl) {
         val freqs = listOf("1" to "Svaki sat", "2" to "Dnevno", "3d" to "Svaka 3 dana", "w" to "Sedmično", "3" to "Mjesečno")
         val curF = Prefs.str("upd_every", "1")
         NdCard(tr("Automatsko ažuriranje"), Modifier.weight(1f), pad = 10.dp) {
-            key(rev) {
+            run {
                 NdSwitch(tr("Automatsko ažuriranje"), Prefs.str("upd_inst", "0") == "1", tr("instalira se pri sljedećem pokretanju, nikad za vrijeme gledanja")) {
                     Prefs.put("upd_inst", if (it) "1" else "0"); rev++ }
                 NdPick(tr("Koliko često"), tr(freqs.firstOrNull { it.first == curF }?.second ?: "Dnevno")) { freq = true }
@@ -549,7 +549,7 @@ private fun NdBackupTab(ctl: NdSetCtl) {
             NdBtn(tr("QR za prenos"), R.drawable.lc_smartphone) { transfer = true }
         }
         NdCard(tr("Automatski"), Modifier.weight(1f), pad = 10.dp) {
-            key(rev) {
+            run {
                 val sel = if (!Prefs.bool("backup_auto", true)) 0 else if (Prefs.bool("backup_daily")) 1 else 2
                 NdPick(tr("Backup"), tr(listOf("Isključeno", "Dnevno", "Svakih 7 dana")[sel])) { auto = true }
                 NdKv(tr("Čuva"), tr("zadnje 3"))

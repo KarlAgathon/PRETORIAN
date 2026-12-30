@@ -153,7 +153,7 @@ private fun NdPlaylistsTab(ctl: NdSetCtl) {
             NdBtn(tr("Nova playlista"), R.drawable.lc_plus) { EditPlaylist.target = null; ctl.nav.push(Screen.AddPlaylist) }
         }
         NdCard(tr("Automatsko osvježavanje"), Modifier.weight(1f), pad = 10.dp) {
-            key(rev) { NdPick(tr("Liste i EPG"), tr(AutoRefresh.OPTIONS[AutoRefresh.mode])) { autoPick = true } }
+            NdPick(tr("Liste i EPG"), tr(AutoRefresh.OPTIONS[AutoRefresh.mode])) { autoPick = true }
             if (all.size > 1) NdLink(tr("Promijeni redoslijed"), null, R.drawable.lc_move_vertical) { ctl.push("playlists") }
         }
     }
@@ -489,14 +489,5 @@ private fun NdEpgFind(p: Playlist, onBack: () -> Unit) {
                 }
             }
         }
-    }
-}
-
-/* ------------------------------------------------------------------ GRUPE I KANALI (part 3 builds the full page) */
-
-@Composable
-private fun NdGroupsTab(ctl: NdSetCtl) {
-    NdCard(tr("Grupe i kanali"), pad = 10.dp) {
-        NdLink(tr("Grupe i kanali"), tr("Redoslijed, sakrivanje i zaključavanje"), R.drawable.lc_layers) { PlEdit.id = null; ctl.push("groups") }
     }
 }

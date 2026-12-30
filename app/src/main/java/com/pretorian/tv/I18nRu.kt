@@ -3432,4 +3432,28 @@ Poklapa li se s onim što kanal sada prikazuje? Ako da — dodijeli.|Совпа�
 Dodijeli ovom kanalu|Назначить этому каналу
 Ukloni program|Убрать программу
 Uklonjeno|Удалено
+Kanali · traži u svim grupama|Каналы · поиск во всех группах
+drži OK za opcije|удерживай OK для опций
+zaključana|заблокирована
+skrivena|скрыта
+tvoja grupa, u nju premjestiš kanale|твоя группа, в которую переносишь каналы
+Pomjeranje|Перемещение
+Grupa se blago trese — znači da je u tvojoj ruci.|Группа слегка дрожит — значит, она у тебя в руке.
+▲ ▼ pomjeri gore / dole|▲ ▼ вверх / вниз
+OK — ostavi je tu (bez pitanja)|OK — оставить здесь (без вопроса)
+Nazad — vrati gdje je bila|Назад — вернуть на место
+%s kanala · OK otvara kanale grupe · drži OK za opcije|%s каналов · OK открывает каналы группы · удерживай OK для опций
+Izaberi grupu lijevo.|Выбери группу слева.
+Novo ime|Новое имя
+Ime grupe|Имя группы
+Obrisati grupu %s?|Удалить группу %s?
+%s pronađeno · OK označi · drži OK opcije|найдено %s · OK отметить · удерживай OK для опций
+zaključan|заблокирован
+skriven|скрыт
+Označeno · %s kanala|Отмечено · %s каналов
+Šta s njima?|Что с ними сделать?
+Dodano u favorite: %s|Добавлено в избранное: %s
+Poništi oznake|Снять отметки
+Premjesti = nestaju iz stare grupe i pojave se u izabranoj.|Перенести = уходят из старой группы и появляются в выбранной.
+Premješteno: %s|Перенесено: %s
 """.trimIndent()
