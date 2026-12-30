@@ -108,6 +108,8 @@ val LocalNdArrowFocus = androidx.compose.runtime.compositionLocalOf { false }
 val LocalNdCaps = androidx.compose.runtime.compositionLocalOf { false }
 /** owner 30.12.2026: channel lists start at the top (not in the middle), the preview at the height of the first channel */
 val LocalNdTop = androidx.compose.runtime.compositionLocalOf { false }
+/** owner 30.12.2026: menus that open over the player / film (sheets) are 20 % smaller than the main lists */
+val LocalNdListScale = androidx.compose.runtime.compositionLocalOf { 1f }
 /** owner 30.12.: in Settings every icon sits on its own soft, muted colour square (not loud) */
 val LocalNdIconBadge = androidx.compose.runtime.compositionLocalOf { false }
 private val SOFT = listOf(0xFF5B6FA8, 0xFF4E8F86, 0xFF8A6FB0, 0xFFB08A4E, 0xFFA8606E, 0xFF5E8FB0, 0xFF6E8F5A, 0xFF8F6A5A)

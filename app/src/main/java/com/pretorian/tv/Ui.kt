@@ -362,7 +362,7 @@ fun RotorSheet(onDismiss: () -> Unit, bg: Int? = null, content: @Composable BoxS
             // owner 29.12.: one soft dark layer over a matching photo, no second box behind the text
             if (Nd.on) {
                 if (bg != null) { NdBackground(bg); Box(Modifier.fillMaxSize().background(Color(0x59000000))) }
-                androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides true) { NdSheetFrame { content() } }
+                androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides true, LocalNdListScale provides .8f) { NdSheetFrame { content() } }
             } else content()
         }
     }

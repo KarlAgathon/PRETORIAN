@@ -1286,6 +1286,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                                     val name = subLang?.let { langName(it) } ?: subT.firstOrNull()?.label ?: ""
                                     Toast.makeText(ctx, if (off) tr("Titlovi") + ": " + name + "  ·  " + tr("Drži OK za više") else tr("Titlovi isključeni"), Toast.LENGTH_SHORT).show()
                                 }
+                                Nd.on && a.id == MI_SUBS && subFile == null -> vmenu = "vsubdrop"
                                 else -> when (a.id) {
                                 "back" -> player.seekTo((player.currentPosition - bwd).coerceAtLeast(0))
                                 "pause" -> if (player.isPlaying) player.pause() else player.play()
@@ -1300,6 +1301,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                             }
                             }
                         })
+                    // owner 30.12.2026 (bar stuck after Audio): when a list closes, the focus goes back to the bar
+                    LaunchedEffect(vmenu) { if (vmenu == null) { delay(80); playFr.tryFocus() } }
                     when (vmenu) {
                         MI_SUBS -> subsUi { vmenu = null }
                         // owner 30.12.2026 (approved mockup player_bar): holding OK on TITLOVI — a short list above the bar:

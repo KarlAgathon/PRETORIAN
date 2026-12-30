@@ -3293,4 +3293,5 @@ Online, veličina i pomak|Онлайн, размер и сдвиг
 Prebacujem na drugi izvor|Переключаюсь на другой источник
 Isti film iz tvoje liste: %s|Тот же фильм из твоего списка: %s
 Za %s s|Через %s с
+Nije počela|Не начата
 """.trimIndent()

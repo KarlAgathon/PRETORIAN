@@ -384,7 +384,8 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
             val seen = list.isNotEmpty() && list.all { Watch.get(ctx, it.url)?.watched == true }
             // owner 30.12.2026 (approved mockup seasons): ODGLEDANO · 4/10 · USKORO on every season
             val nSeen = if (Nd.on) list.count { Watch.get(ctx, it.url)?.watched == true } else 0
-            RotorItem("s:$n", trf("Sezona %s", n), R.drawable.lc_layers, check = if (seen) true else null,
+            RotorItem("s:$n", trf("Sezona %s", n), if (Nd.on && list.isNotEmpty()) null else R.drawable.lc_layers, check = if (seen && !Nd.on) true else null,
+                lead = if (Nd.on && list.isNotEmpty()) ({ d -> NdSeasonRing(nSeen.toFloat() / list.size, seen, d) }) else null,
                 value = when { list.isEmpty() -> tr("uskoro"); Nd.on && seen -> tr("Odgledano"); Nd.on && nSeen > 0 -> "$nSeen/${list.size}"; Nd.on -> trf("%s epizoda", list.size); else -> null })  // i18n-ignore
         }
         val left0 = listOf(RotorItem("play", playLabel, R.drawable.lc_play)) + seasons.sorted().map { n ->
@@ -392,7 +393,8 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
             val seen = list.isNotEmpty() && list.all { Watch.get(ctx, it.url)?.watched == true }
             // owner 30.12.2026 (approved mockup seasons): ODGLEDANO · 4/10 · USKORO on every season
             val nSeen = if (Nd.on) list.count { Watch.get(ctx, it.url)?.watched == true } else 0
-            RotorItem("s:$n", trf("Sezona %s", n), R.drawable.lc_layers, check = if (seen) true else null,
+            RotorItem("s:$n", trf("Sezona %s", n), if (Nd.on && list.isNotEmpty()) null else R.drawable.lc_layers, check = if (seen && !Nd.on) true else null,
+                lead = if (Nd.on && list.isNotEmpty()) ({ d -> NdSeasonRing(nSeen.toFloat() / list.size, seen, d) }) else null,
                 value = when { list.isEmpty() -> tr("uskoro"); Nd.on && seen -> tr("Odgledano"); Nd.on && nSeen > 0 -> "$nSeen/${list.size}"; Nd.on -> trf("%s epizoda", list.size); else -> null })  // i18n-ignore
         } + listOf(
             RotorItem("trailer", tr("Trailer"), R.drawable.ic_trailer_red),
@@ -473,8 +475,10 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
                                 modifier = Modifier.fillMaxSize().then(if (soft) Modifier.blur(6.dp) else Modifier)) }
                             if (unreleased) Box(Modifier.fillMaxSize().background(Color(0x99000000)))
                             if (watched) Box(Modifier.fillMaxSize().background(Color(0x55000000)), contentAlignment = Alignment.Center) { Ico(R.drawable.lc_check, d * .45f, Color.White) }
-                            pr?.takeIf { it.started && it.dur > 0 && !watched }?.let { p0 ->
-                                Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(p0.fraction.coerceIn(.03f, 1f)).height(3.dp).background(Nd.Red)) }
+                            // owner 30.12.2026: a clear bar along the picture — grey track, red how far, green when watched
+                            if (!unreleased) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(5.dp).background(Color(0x66000000))) {
+                                val f = if (watched) 1f else pr?.takeIf { it.started && it.dur > 0 }?.fraction?.coerceIn(.04f, 1f) ?: 0f
+                                Box(Modifier.fillMaxWidth(f).fillMaxHeight().background(if (watched) Color(0xFF34B27B) else Nd.Red)) }
                         } })
                 } else
                 RotorItem("e:${r.num}", "E%02d · ".format(r.num) + name, null, radio = !watched, check = if (watched) true else null,  // i18n-ignore
@@ -819,6 +823,14 @@ private fun NdEpisodeSide(e: Episode?, t: TmdbEp?, season: Int, num: Int, name: 
                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(p0.fraction.coerceIn(.02f, 1f)).height(4.dp).background(Nd.Red)) }
         }
         NdCutText(name, 24f, Color.White, FontWeight.SemiBold)
+        // owner 30.12.2026 (photo: only minutes, no progress): a real progress bar — green when watched, red how far, grey not started
+        val f = when { watched -> 1f; pr?.started == true && pr.dur > 0 -> pr.fraction.coerceIn(.02f, 1f); else -> 0f }
+        if (e != null) Row(Modifier.fillMaxWidth(.9f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.weight(1f).height(6.dp).clip(Rnd(3.dp)).background(Color(0x33FFFFFF))) {
+                Box(Modifier.fillMaxWidth(f).fillMaxHeight().background(if (watched) Color(0xFF34B27B) else Nd.Red)) }
+            T(when { watched -> "✓ " + tr("Odgledano"); pr?.started == true && pr.dur > pr.pos -> trf("Još %s min", ((pr.dur - pr.pos) / 60_000).coerceAtLeast(1)); else -> tr("Nije počela") },  // i18n-ignore
+                14.sp, if (watched) Color(0xFF34B27B) else Color.White.copy(alpha = .8f), FontWeight.SemiBold)
+        }
         T(listOfNotNull(trf("Sezona %s", season) + " · " + trf("Epizoda %s", num), date.ifBlank { null },
             t?.runtime?.takeIf { it > 0 }?.let { trf("%s min", it) }, t?.vote?.takeIf { it > 0 }?.let { "★ " + String.format(java.util.Locale.US, "%.1f", it) })  // i18n-ignore
             .joinToString(" · "), 15.sp, Color.White.copy(alpha = .75f), maxLines = 1)  // i18n-ignore
@@ -867,5 +879,19 @@ internal fun NdChosenChips(c: TrackChoice) {
             Box(Modifier.clip(Rnd(8.dp)).background(Color(0x1AFFFFFF)).border(1.dp, Color(0x38FFFFFF), Rnd(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp)) {
                 T(t, 13.sp, Color.White, FontWeight.SemiBold) }
         }
+    }
+}
+
+
+/** owner 30.12.2026: a season's progress as a ring — green part watched, a full green ring with ✓ when all are watched */
+@Composable
+internal fun NdSeasonRing(f: Float, done: Boolean, d: androidx.compose.ui.unit.Dp) {
+    Box(Modifier.size(d * .78f), contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val w = size.minDimension * .12f
+            drawArc(Color(0x40FFFFFF), 0f, 360f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+            if (f > 0f) drawArc(Color(0xFF34B27B), -90f, 360f * f.coerceIn(0f, 1f), false, style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+        }
+        if (done) Ico(R.drawable.lc_check, d * .34f, Color(0xFF34B27B))
     }
 }

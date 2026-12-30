@@ -482,8 +482,9 @@ private fun NdRotorList(
         .focusable()) {
         val W = maxWidth; val H = maxHeight
         // owner 29.12.: lists never smaller than normal in NEW DAWN, and a bit larger letters
-        val rowH = ((H.value * .094f).coerceIn(44f, 70f) * scale.coerceIn(1f, 1.3f)).dp  // owner 29.12.: +10 %
-        val font = (rowH.value * .39f).coerceIn(15f, 25f)
+        val ls = LocalNdListScale.current
+        val rowH = ((H.value * .094f).coerceIn(44f, 70f) * scale.coerceIn(1f, 1.3f) * ls).dp  // owner 29.12.: +10 %
+        val font = (rowH.value * .39f).coerceIn(15f * ls, 25f)
         val glyph = rowH * .6f   // owner 29.12.: bigger icons
         // NEW DAWN: the list keeps the caller's width (narrow panels in the player stay narrow); with a side panel at most half
         val listW = W * (if (side != null) rowsWidth.coerceIn(.3f, .5f) else rowsWidth.coerceIn(.3f, 1f))
@@ -588,9 +589,10 @@ fun RotorInfo(icon: Int?, title: String, line: String? = null, ok: String? = nul
                 icon?.let { Box(Modifier.size(56.dp).clip(Rnd(14.dp)).background(Color(0x26FFFFFF)), contentAlignment = Alignment.Center) { Ico(it, 30.dp, Color.White) }; Spacer(Modifier.height(14.dp)) }
                 // owner 30.12.: the name always in one line, in the same size as the explanation's heading everywhere
                 // owner 30.12. (approved pictures): the name a little bigger than the list, the explanation smaller than the list
-                if (LocalNdCaps.current) NdCutText(tr(title).uppercase(), 21f, Color.White, FontWeight.Bold, spacing = .04f)
-                else NdCutText(title, 21f, Color.White, FontWeight.Bold)
-                line?.let { Spacer(Modifier.height(8.dp)); T(it, 14.sp, Color(0xFFDDE1E6), maxLines = 9) }
+                val ls = LocalNdListScale.current
+                if (LocalNdCaps.current) NdCutText(tr(title).uppercase(), 21f * ls, Color.White, FontWeight.Bold, spacing = .04f)
+                else NdCutText(title, 21f * ls, Color.White, FontWeight.Bold)
+                line?.let { Spacer(Modifier.height(8.dp)); T(it, (14f * ls.coerceAtLeast(.9f)).sp, Color(0xFFDDE1E6), maxLines = 9) }
                 extra?.let { Spacer(Modifier.height(20.dp)); it() }
                 ok?.let { Spacer(Modifier.height(22.dp))
                     Box(Modifier.clip(Rnd(8.dp)).background(Color(0x33FFFFFF)).padding(horizontal = 10.dp, vertical = 4.dp)) { T(it, 13.sp, Color.White, FontWeight.SemiBold) } }

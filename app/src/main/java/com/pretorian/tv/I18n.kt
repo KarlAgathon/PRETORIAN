@@ -3762,6 +3762,7 @@ Online, veličina i pomak|Online, size and timing|Online, Größe und Versatz|On
 Prebacujem na drugi izvor|Switching to another source|Wechsle zu einer anderen Quelle|Prebacujem na drugi izvor|Пребацујем на други извор|Превключвам към друг източник|Trec la altă sursă|Başka kaynağa geçiliyor|Passo a un'altra fonte|التبديل إلى مصدر آخر
 Isti film iz tvoje liste: %s|The same film from your list: %s|Derselbe Film aus deiner Liste: %s|Isti film s tvoje liste: %s|Исти филм из твоје листе: %s|Същият филм от твоя списък: %s|Același film din lista ta: %s|Listendeki aynı film: %s|Lo stesso film dalla tua lista: %s|الفيلم نفسه من قائمتك: %s
 Za %s s|In %s s|In %s s|Za %s s|За %s с|След %s с|În %s s|%s sn sonra|Tra %s s|خلال %s ث
+Nije počela|Not started|Nicht begonnen|Nije počela|Није почела|Не е започнат|Neînceput|Başlamadı|Non iniziato|لم تبدأ
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {
