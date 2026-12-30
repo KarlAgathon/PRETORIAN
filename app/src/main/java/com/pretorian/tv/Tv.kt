@@ -1556,23 +1556,23 @@ fun NdTvSide(ch: Channel?) {
         if (ch == null) return@Column
         // owner 29.12.: no channel name here (the list shows it) — the programme starts right under the window
         Spacer(Modifier.height(8.dp))
-        val st by load(ch.url, EpgShift.rev) { Store.byId(ctx, ch.pid)?.let { Repo.epg(it, ch, 10) } ?: emptyList() }
+        val st by load(ch.url, EpgShift.rev) { Store.byId(ctx, ch.pid)?.let { Repo.epg(it, ch, 16) } ?: emptyList() }
         val now = System.currentTimeMillis()
         // owner 29.12.: now and the next two or three shows, not only one
         // owner 29.12.: never a cut programme line — only as many shows as fit below the window (at most four)
-        val all = (st as? Load.Ok)?.value.orEmpty().filter { it.end > now }.sortedBy { it.start }.take(4)
+        val all = (st as? Load.Ok)?.value.orEmpty().filter { it.end > now }.sortedBy { it.start }.take(5)
         val hm = remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()) }
         // owner 30.12.: always three lines of the same size; a missing show is a soft grey "no EPG" line, never an empty space
         // owner 30.12.2026: never a cut line — only as many programme rows as fit in the space under the window
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.align(Alignment.End).fillMaxWidth(.84f).weight(1f)) {
         // every row has a fixed height (30 dp, the running show 8 dp more for its bar), so the count is exact and nothing is cut
-        val fit = ((maxHeight.value - 8f) / 30f).toInt().coerceIn(1, 4)
+        val fit = ((maxHeight.value - 8f) / 28f).toInt().coerceIn(1, 5)   // owner 30.12.2026: now + at least three next
         Column {
         val list = all.take(fit)   // owner 30.12.: the current show and the ones after it, as many as fit
         Column {
         list.forEach { e ->
             val cur = e.start <= now
-            Column(Modifier.fillMaxWidth().height(if (cur) 38.dp else 30.dp), verticalArrangement = Arrangement.Center) {
+            Column(Modifier.fillMaxWidth().height(if (cur) 36.dp else 28.dp), verticalArrangement = Arrangement.Center) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     T(hm.format(java.util.Date(e.start)), 16.sp, if (cur) Nd.Text else Nd.Dim, modifier = Modifier.width(64.dp))
                     T(e.title, 17.sp, if (cur) Nd.Text else Nd.Soft, if (cur) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, modifier = Modifier.weight(1f))
@@ -1583,7 +1583,7 @@ fun NdTvSide(ch: Channel?) {
             }
         }
         repeat(fit - list.size) {
-            Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(28.dp), verticalAlignment = Alignment.CenterVertically) {
                 T("--:--", 16.sp, Color.White.copy(alpha = .3f), modifier = Modifier.width(64.dp))  // i18n-ignore
                 T(if (st is Load.Loading) tr("Učitavam program…") else tr("Nema EPG-a za ovaj kanal"), 17.sp, Color.White.copy(alpha = .35f), maxLines = 1, modifier = Modifier.weight(1f))
             }
