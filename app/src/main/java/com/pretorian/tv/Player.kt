@@ -144,7 +144,10 @@ fun buildPlayer(ctx: Context, preview: Boolean = false, diagKind: String? = null
     } else if (Nd.on) {
         // owner 30.12.2026: the provider's own subtitle comes first — with no languages chosen the player takes only a track
         // the stream marks DEFAULT or FORCED (a stream without such a track stays without subtitles); one press on TITLOVI turns it off
-        b.setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, false).setPreferredTextLanguages().setSelectUndeterminedTextLanguage(false)
+        // owner 30.12.2026: the film's own subtitle in YOUR subtitle language first (Postavke › Titlovi), only then the one the
+        // provider marks as default; a film with neither stays without subtitles
+        val mine = Prefs.subLangs.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toTypedArray()
+        b.setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, false).setPreferredTextLanguages(*mine).setSelectUndeterminedTextLanguage(false)
     } else {
         // subtitles stay off until you pick one (the audio choice never switches them on)
         b.setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, true)
