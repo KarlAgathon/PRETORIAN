@@ -152,8 +152,14 @@ val LocalSetScroll = androidx.compose.runtime.compositionLocalOf<androidx.compos
 
 /** one settings row on the arc: only its full name, one line (a long name fades out, never "…") */
 @Composable
-fun SetName(title: String, f: Boolean, modifier: Modifier = Modifier) {
-    RotorLabel(tr(title), (LocalConfiguration.current.screenHeightDp * .036f).coerceIn(16f, 30f), f, modifier)
+fun SetName(title: String, f: Boolean, modifier: Modifier = Modifier, sub: String? = null) {
+    // owner 30.12. (approved settings pictures): a short grey line under the name when it helps (server · user, 8 of 160…)
+    val sh = sub?.let { tr(it) }?.takeIf { Nd.on && it.length <= 42 }
+    if (sh == null) RotorLabel(tr(title), (LocalConfiguration.current.screenHeightDp * .036f).coerceIn(16f, 30f), f, modifier)
+    else androidx.compose.foundation.layout.Column(modifier) {
+        RotorLabel(tr(title), (LocalConfiguration.current.screenHeightDp * .036f).coerceIn(16f, 30f), f)
+        T(sh, 12.sp, Nd.Dim, maxLines = 1)
+    }
 }
 
 /** One settings row: title and a short line under it, the value on the right in a pill. */
@@ -171,7 +177,7 @@ fun SetRow(title: String, sub: String? = null, value: String? = null, arrow: Str
         Row(Modifier.fillMaxWidth().heightIn(min = rotRowH()).padding(start = if (Nd.on) 14.dp else ARC_ROW_START, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             // NEW DAWN (owner 29.12.): every settings row has its icon, and the chosen value stands on the right
             if (Nd.on) { NdIconBadge(SetMeta.icon(title), LocalSetDims.current.icon * 1.25f); Spacer(Modifier.width(14.dp)) }
-            SetName(title, f, Modifier.weight(1f))
+            SetName(title, f, Modifier.weight(1f), sub = sub)
             if (Nd.on) value?.takeIf { it.isNotBlank() && it != "›" && it != "↺" && it != "▼" }?.let { NdCutText(tr(it), 16f, Nd.Soft, modifier = Modifier.widthIn(max = 220.dp)) }
             if (Nd.on && (arrow == "›" || arrow == "▼")) { Spacer(Modifier.width(8.dp)); Ico(R.drawable.lc_chevron_right, 16.dp, Nd.Dim) }
         }
@@ -253,7 +259,7 @@ fun SetSwitch(title: String, sub: String? = null, on: Boolean, new: Boolean = fa
         shape = Rnd(if (Nd.on) 10.dp else 3.dp), normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color.Transparent, focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f) { f ->
         Row(Modifier.fillMaxWidth().heightIn(min = rotRowH()).padding(start = if (Nd.on) 14.dp else ARC_ROW_START, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             if (Nd.on) { NdIconBadge(SetMeta.icon(title), LocalSetDims.current.icon * 1.25f); Spacer(Modifier.width(14.dp)) }
-            SetName(title, f, Modifier.weight(1f))
+            SetName(title, f, Modifier.weight(1f), sub = sub)
             if (Nd.on) NdToggle(cur)
         }
     }
@@ -290,7 +296,7 @@ fun SetSlider(title: String, sub: String?, value: Int, min: Int, max: Int, step:
         shape = Rnd(if (Nd.on) 10.dp else 3.dp), normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color.Transparent, focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f) { f ->
         Row(Modifier.fillMaxWidth().heightIn(min = rotRowH()).padding(start = if (Nd.on) 14.dp else ARC_ROW_START, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             if (Nd.on) { NdIconBadge(SetMeta.icon(title), LocalSetDims.current.icon * 1.25f); Spacer(Modifier.width(14.dp)) }
-            SetName(title, f, Modifier.weight(1f))
+            SetName(title, f, Modifier.weight(1f), sub = sub)
             if (Nd.on) T(fmt(cur), 16.sp, Nd.Soft)
         }
     }
@@ -392,17 +398,17 @@ fun SetList(entry: SetEntry, rows: List<SetItem>, modifier: Modifier = Modifier,
 /** A navigation row: monochrome icon, title, optional subtitle, optional value, chevron when it opens a page. */
 @Composable
 fun SetNavRow(title: String, sub: String? = null, icon: Int? = null, value: String? = null, chevron: Boolean = true,
-              badge: Int = 0, focusRequester: FocusRequester? = null, onClick: () -> Unit) {
+              badge: Int = 0, focusRequester: FocusRequester? = null, info: List<String>? = null, onClick: () -> Unit) {
     val d = LocalSetDims.current
     Focusable(modifier = Modifier.arcItem().fillMaxWidth().heightIn(min = rotRowH()), onClick = onClick, focusRequester = focusRequester,
-        onFocus = { SetInfo.show(icon, tr(title), sub?.let { tr(it) }, listOfNotNull(value)) },
+        onFocus = { SetInfo.show(icon, tr(title), sub?.let { tr(it) }, info ?: listOfNotNull(value)) },
         shape = Rnd(if (Nd.on) 10.dp else 3.dp), normal = Color.Transparent, focused = if (Nd.on) Nd.GlassFill else Color.Transparent, focusBorderColor = if (Nd.on) Nd.GlassBorder else Color.White, zoom = 1f) { f ->
         val fg = if (f) Color.White else C.Text
         if (Nd.on) {
             // owner 30.12.: like every settings row — soft icon square, the name, the value on the right, the arrow only when it opens something
             Row(Modifier.fillMaxWidth().heightIn(min = rotRowH()).padding(start = 14.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 NdIconBadge(icon ?: SetMeta.icon(title), d.icon * 1.25f); Spacer(Modifier.width(14.dp))
-                SetName(title, f, Modifier.weight(1f))
+                SetName(title, f, Modifier.weight(1f), sub = sub)
                 if (badge > 0) Box(Modifier.padding(end = 8.dp).size(20.dp).clip(CircleShape).background(C.Danger), contentAlignment = Alignment.Center) { T(badge.toString(), 11.sp, Color.White, FontWeight.Bold) }
                 value?.takeIf { it.isNotBlank() }?.let { NdCutText(it, 16f, Nd.Soft, modifier = Modifier.widthIn(max = 260.dp)) }
                 if (chevron) { Spacer(Modifier.width(8.dp)); Ico(R.drawable.lc_chevron_right, 16.dp, Nd.Dim) }

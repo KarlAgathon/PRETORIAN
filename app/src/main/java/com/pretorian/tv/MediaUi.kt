@@ -182,8 +182,8 @@ fun MenuExplain(icon: Int?, head: String, body: String, active: Boolean = false,
         Box(Modifier.fillMaxSize().padding(end = 12.dp), contentAlignment = Alignment.TopEnd) {
             Column(Modifier.fillMaxWidth(.82f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { if (art != null) art() else if (icon != null) Ico(icon, 72.dp, Color.White) }
-                T(head, 28.sp, Color.White, FontWeight.Bold, maxLines = 2)
-                T(body, 17.sp, Color(0xFFDDE1E6), maxLines = 7)
+                NdCutText(head, 21f, Color.White, FontWeight.Bold)
+                T(body, 14.sp, Color(0xFFDDE1E6), maxLines = 7)
                 if (active) Row(verticalAlignment = Alignment.CenterVertically) { Ico(R.drawable.lc_circle_check, 18.dp, Color.White); androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp)); T(tr("Aktivno"), 15.sp, Color.White, FontWeight.SemiBold) }
             }
         }

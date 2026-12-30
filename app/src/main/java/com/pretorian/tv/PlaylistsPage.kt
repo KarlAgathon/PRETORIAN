@@ -182,16 +182,17 @@ internal fun PlaylistDetail(nav: Nav, ses: SetSession, e: SetEntry) {
         val edit = { EditPlaylist.target = p; nav.push(Screen.AddPlaylist) }
         // owner 30.12.: every row changes only its own value (name, server, user name, password), not one shared form
         val one = { k: String -> fieldEdit = k }
-        rows += SetItem("n") { fr -> SetNavRow("Ime liste", typeName(p.type), R.drawable.lc_list, value = p.name, chevron = false, focusRequester = fr) { one("name") } }
-        if (p.server.isNotBlank()) rows += SetItem("s") { fr -> SetNavRow("Server", "Adresa servera od provajdera", R.drawable.lc_server,
-            value = Redact.text(p.server), chevron = false, focusRequester = fr) { one("server") } }
-        if (p.url.isNotBlank() && p.server.isBlank()) rows += SetItem("u") { fr -> SetNavRow("Link", null, R.drawable.lc_link,
-            value = Redact.text(p.url), focusRequester = fr) { edit() } }
-        if (p.user.isNotBlank()) rows += SetItem("us") { fr -> SetNavRow("Korisničko ime", "Dobiješ ga od provajdera.", R.drawable.lc_user,
-            value = p.user, chevron = false, focusRequester = fr) { one("user") } }
-        if (p.pass.isNotBlank()) rows += SetItem("pw") { fr -> SetNavRow("Lozinka", null, R.drawable.lc_key_round, value = "••••••••", chevron = false, focusRequester = fr) { one("pass") } }  // i18n-ignore
-        if (p.mac.isNotBlank()) rows += SetItem("mac") { fr -> SetNavRow("MAC", null, R.drawable.lc_hash, value = p.mac, focusRequester = fr) { edit() } }  // i18n-ignore
-        expiry(p)?.let { ex -> rows += SetItem("ex") { fr -> SetNavRow("Ističe", null, R.drawable.lc_calendar, value = ex, chevron = false, focusRequester = fr) { info = true } } }
+        // owner 30.12. (approved pictures Playliste_03/04): one "Uredi podatke" row opens the one form with all fields and the
+        // phone QR; the right side shows the state. The QR never carries the password (fields on the phone are empty).
+        val state = listOfNotNull(
+            p.server.takeIf { it.isNotBlank() }?.let { tr("Server") + " · " + Redact.text(it) },
+            p.url.takeIf { it.isNotBlank() && p.server.isBlank() }?.let { tr("Link") + " · " + Redact.text(it) },
+            p.user.takeIf { it.isNotBlank() }?.let { tr("Korisnik") + " · " + it },
+            p.pass.takeIf { it.isNotBlank() }?.let { tr("Lozinka") + " · ••••••••" },  // i18n-ignore
+            p.mac.takeIf { it.isNotBlank() }?.let { "MAC · " + it },  // i18n-ignore
+            expiry(p)?.let { tr("Ističe") + " · " + it })
+        rows += SetItem("edit") { fr -> SetNavRow("Uredi podatke", "Server, korisnik, lozinka · i telefonom", R.drawable.lc_pencil,
+            value = p.name, focusRequester = fr, info = state) { EditPlaylist.target = p; nav.push(Screen.AddPlaylist) } }
     } else
     rows += SetItem("info") { fr -> SetNavRow("Informacije o izvoru", typeName(p.type) + (expiry(p)?.let { " · " + trf("Ističe %s", it) } ?: ""), R.drawable.lc_info, focusRequester = fr) { info = true } }
     if (!Nd.on) rows += SetItem("edit") { fr -> SetNavRow("Uredi playlistu", "Naziv, adresa, korisnik, lozinka", R.drawable.lc_pencil, focusRequester = fr) {

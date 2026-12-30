@@ -3191,4 +3191,6 @@ Slabije|Слабее
 od 100|из 100
 %s · %s. Slabija tačka: %s.|%s · %s. Слабое место: %s.
 OK · Izmjeri ponovo|OK · Измерить снова
+Uredi podatke|Изменить данные
+Server, korisnik, lozinka · i telefonom|Сервер, пользователь, пароль · и с телефона
 """.trimIndent()

@@ -3660,6 +3660,8 @@ Slabije|Weaker|Schwächer|Slabije|Слабије|По-слабо|Mai slab|Daha z
 od 100|of 100|von 100|od 100|од 100|от 100|din 100|100 üzerinden|su 100|من 100
 %s · %s. Slabija tačka: %s.|%s · %s. Weaker point: %s.|%s · %s. Schwächerer Punkt: %s.|%s · %s. Slabija točka: %s.|%s · %s. Слабија тачка: %s.|%s · %s. По-слаба страна: %s.|%s · %s. Punct mai slab: %s.|%s · %s. Zayıf nokta: %s.|%s · %s. Punto più debole: %s.|%s · %s. نقطة أضعف: %s.
 OK · Izmjeri ponovo|OK · Measure again|OK · Neu messen|OK · Izmjeri ponovno|OK · Измери поново|OK · Измери отново|OK · Măsoară din nou|OK · Yeniden ölç|OK · Misura di nuovo|OK · قِس مجددًا
+Uredi podatke|Edit details|Daten bearbeiten|Uredi podatke|Уреди податке|Редактирай данните|Editează datele|Bilgileri düzenle|Modifica dati|تعديل البيانات
+Server, korisnik, lozinka · i telefonom|Server, user, password · also by phone|Server, Benutzer, Passwort · auch per Handy|Poslužitelj, korisnik, lozinka · i telefonom|Сервер, корисник, лозинка · и телефоном|Сървър, потребител, парола · и с телефон|Server, utilizator, parolă · și cu telefonul|Sunucu, kullanıcı, şifre · telefonla da|Server, utente, password · anche col telefono|الخادم، المستخدم، كلمة المرور · وبالهاتف أيضًا
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {

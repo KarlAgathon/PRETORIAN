@@ -574,13 +574,14 @@ fun RotorInfo(icon: Int?, title: String, line: String? = null, ok: String? = nul
         // owner 30.12.: the explanation stands on the right side of the screen, bigger, with room, never a lost small column
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopEnd) {
             androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth(.84f).verticalScroll(sc).padding(end = 14.dp, top = 0.dp, bottom = 48.dp)) {
-                icon?.let { Box(Modifier.size(72.dp).clip(Rnd(16.dp)).background(Color(0x26FFFFFF)), contentAlignment = Alignment.Center) { Ico(it, 40.dp, Color.White) }; Spacer(Modifier.height(18.dp)) }
+                icon?.let { Box(Modifier.size(56.dp).clip(Rnd(14.dp)).background(Color(0x26FFFFFF)), contentAlignment = Alignment.Center) { Ico(it, 30.dp, Color.White) }; Spacer(Modifier.height(14.dp)) }
                 // owner 30.12.: the name always in one line, in the same size as the explanation's heading everywhere
-                NdCutText(title, 22f, Color.White, FontWeight.Bold)
-                line?.let { Spacer(Modifier.height(10.dp)); T(it, 18.sp, Color(0xFFDDE1E6), maxLines = 9) }
+                // owner 30.12. (approved pictures): the name a little bigger than the list, the explanation smaller than the list
+                NdCutText(title, 21f, Color.White, FontWeight.Bold)
+                line?.let { Spacer(Modifier.height(8.dp)); T(it, 14.sp, Color(0xFFDDE1E6), maxLines = 9) }
                 extra?.let { Spacer(Modifier.height(20.dp)); it() }
                 ok?.let { Spacer(Modifier.height(22.dp))
-                    Box(Modifier.clip(Rnd(8.dp)).background(Color(0x33FFFFFF)).padding(horizontal = 12.dp, vertical = 6.dp)) { T(it, 15.sp, Color.White, FontWeight.SemiBold) } }
+                    Box(Modifier.clip(Rnd(8.dp)).background(Color(0x33FFFFFF)).padding(horizontal = 10.dp, vertical = 4.dp)) { T(it, 13.sp, Color.White, FontWeight.SemiBold) } }
             }
         }
         return
@@ -704,7 +705,7 @@ fun ChosenList(values: List<String>) {
     if (Nd.on) {
         // owner 30.12.: no "CHOSEN" label — the current values as soft chips
         androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            values.take(5).forEach { v -> Box(Modifier.clip(Rnd(8.dp)).background(Color(0x26FFFFFF)).padding(horizontal = 12.dp, vertical = 5.dp)) { T(v, 16.sp, Color.White, FontWeight.SemiBold, maxLines = 1) } }
+            values.take(6).forEach { v -> Box(Modifier.clip(Rnd(8.dp)).background(Color(0x26FFFFFF)).padding(horizontal = 10.dp, vertical = 4.dp)) { T(v, 13.sp, Color.White, FontWeight.SemiBold, maxLines = 1) } }
         }
         return
     }
