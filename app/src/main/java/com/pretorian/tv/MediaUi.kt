@@ -83,7 +83,7 @@ fun MenuRow(label: String, on: Boolean = false, sub: String? = null, fr: FocusRe
 @Composable
 fun PlaybackMenu(
     speed: Float, onSpeed: (Float) -> Unit, onStartOver: (() -> Unit)?, startOverLabel: String = "Pusti od početka",
-    series: Boolean = false, remainMs: Long? = null, onDismiss: () -> Unit,
+    series: Boolean = false, remainMs: Long? = null, only: String? = null, onDismiss: () -> Unit,
 ) {
     val hm = androidx.compose.runtime.remember { java.text.SimpleDateFormat("HH:mm", java.util.Locale.GERMANY) }  // i18n-ignore
     fun at(ms: Long) = hm.format(java.util.Date(System.currentTimeMillis() + ms))
@@ -94,16 +94,16 @@ fun PlaybackMenu(
         // owner 30.12.2026 (approved mockup speed_idea): no "start over" here in NEW DAWN (it is on the film page),
         // every speed says what it means, every timer the clock time it stops at
         if (onStartOver != null && !Nd.on) add(RotorItem("start", tr(startOverLabel), R.drawable.lc_rotate_ccw))
-        add(RotorItem("h:speed", tr("Brzina").uppercase()))
-        SPEEDS.forEach { sp -> add(RotorItem("sp:$sp", speedLabel(sp), if (Nd.on) R.drawable.lc_gauge2 else null, check = if (speed == sp) true else null,
+        if (only != "sleep") add(RotorItem("h:speed", tr("Brzina").uppercase()))  // i18n-ignore
+        if (only != "sleep") SPEEDS.forEach { sp -> add(RotorItem("sp:$sp", speedLabel(sp), if (Nd.on) R.drawable.lc_gauge2 else null, check = if (speed == sp) true else null,  // i18n-ignore
             value = if (Nd.on) tr(speedWord(sp)) else null)) }
-        if (series) {
+        if (series && only == null) {
             add(RotorItem("h:series", tr("Serije").uppercase()))
             add(RotorItem("auto", tr("Automatski sljedeća epizoda"), if (Nd.on) R.drawable.lc_play else null, check = auto))
             add(RotorItem("skip", tr("Preskoči uvod"), if (Nd.on) R.drawable.lc_rotate_cw else null, check = skip))
         }
-        add(RotorItem("h:sleep", tr("Tajmer za spavanje").uppercase()))
-        SLEEP_MIN.forEach { m ->
+        if (only != "speed") add(RotorItem("h:sleep", tr("Tajmer za spavanje").uppercase()))  // i18n-ignore
+        if (only != "speed") SLEEP_MIN.forEach { m ->  // i18n-ignore
             add(RotorItem("sl:$m", if (m == 0) tr("Isključen") else if (Nd.on) trf("Za %s min", m) else trf("%s min", m), if (Nd.on) sleepIcon(m) else null,
                 check = if (m == 0 && Sleep.until <= 0) true else null, value = if (Nd.on && m > 0) at(m * 60_000L) else null))
             if (m == 0 && Nd.on && remainMs != null && remainMs > 60_000L)
@@ -112,7 +112,8 @@ fun PlaybackMenu(
     }
     RotorSheet(onDismiss, bg = R.drawable.nd_bg_set_vhs) {
         androidx.compose.runtime.CompositionLocalProvider(LocalNdCaps provides Nd.on, LocalNdTop provides Nd.on) {
-        Rotor(items, "sp:$speed", onSelect = {}, rowsWidth = if (Nd.on) .40f else .38f, title = tr("Reprodukcija"),
+        Rotor(items, if (only == "sleep") (items.firstOrNull { it.check == true }?.id ?: "sl:0") else "sp:$speed", onSelect = {}, rowsWidth = if (Nd.on) .40f else .38f,  // i18n-ignore
+            title = when (only) { "sleep" -> tr("Tajmer"); "speed" -> tr("Brzina"); else -> tr("Reprodukcija") },  // i18n-ignore
             onActivate = { a ->
                 when {
                     a.id == "start" -> onStartOver?.invoke()

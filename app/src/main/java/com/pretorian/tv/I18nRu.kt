@@ -3249,4 +3249,20 @@ Zvuk ranije|Звук раньше
 Zvuk kasnije|Звук позже
 Zvuk kasni za slikom (usta se pomjeraju prije glasa)? Pomjeri zvuk ranije. Svaki klik dodaje korak.|Звук отстаёт (губы двигаются раньше голоса)? Сдвинь звук раньше. Каждое нажатие добавляет шаг.
 Sada ukupno|Сейчас всего
+OK pušta|OK — воспроизвести
+Drži OK za više|Удерживай OK для большего
+Epizode|Серии
+Sljedeća epizoda|Следующая серия
+Epizoda od početka|Серия с начала
+Slika i titl|Картинка и субтитры
+Veličina, pomak|Размер, сдвиг
+Drugo|Другое
+Drugi plejer|Другой плеер
+Pusti sljedeću epizodu odmah.|Включить следующую серию сейчас.
+Brže ili sporije gledanje, glas ostaje normalan.|Смотреть быстрее или медленнее, голос остаётся обычным.
+Vrati na početak i pusti.|Вернуться к началу и включить.
+Kako slika stane na ekran.|Как картинка помещается на экране.
+Jezik, veličina i pomak titla.|Язык, размер и сдвиг субтитров.
+Kvalitet slike, zvuk i veza.|Качество картинки, звук и соединение.
+Otvori u drugom plejeru, od istog mjesta.|Открыть в другом плеере с того же места.
 """.trimIndent()

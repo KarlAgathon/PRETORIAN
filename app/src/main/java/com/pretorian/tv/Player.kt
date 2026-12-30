@@ -139,6 +139,10 @@ fun buildPlayer(ctx: Context, preview: Boolean = false, diagKind: String? = null
     if (Prefs.autoSubs) {
         val langs = Prefs.subLangs.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toTypedArray()
         b.setPreferredTextLanguages(*langs)
+    } else if (Nd.on) {
+        // owner 30.12.2026: the provider's own subtitle comes first — with no languages chosen the player takes only a track
+        // the stream marks DEFAULT or FORCED (a stream without such a track stays without subtitles); one press on TITLOVI turns it off
+        b.setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, false).setPreferredTextLanguages().setSelectUndeterminedTextLanguage(false)
     } else {
         // subtitles stay off until you pick one (the audio choice never switches them on)
         b.setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, true)
@@ -426,7 +430,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         val tb = player.trackSelectionParameters.buildUpon()
         if (item.audioLang != null) tb.setPreferredAudioLanguages(item.audioLang)
         if (file != null) tb.setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, false)
-        else if (item.subOff || (!Prefs.autoSubs && item.subLang == null && item.subLabel == null)) tb.setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, true)
+        else if (item.subOff || (!Nd.on && !Prefs.autoSubs && item.subLang == null && item.subLabel == null)) tb.setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, true)
         player.trackSelectionParameters = tb.build()
         applied[0] = false
         readyOnce[0] = false
@@ -1176,14 +1180,25 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 }
                 // 3.0.0.6: with the controls open, ▲ from the buttons lands on the progress bar; ◀ ▶ there move it, ▼ goes back to the buttons
                 var seekFocused by remember { mutableStateOf(false) }
+                var seekSum by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+                if (Nd.on && seekFocused && seekSum != 0L) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    val m = kotlin.math.abs(seekSum) / 1000
+                    Box(Modifier.clip(Rnd(10.dp)).background(Color(0xCC111318)).border(1.dp, Color(0x40FFFFFF), Rnd(10.dp)).padding(horizontal = 14.dp, vertical = 5.dp)) {
+                        T((if (seekSum > 0) "»» +" else "«« −") + (if (m >= 60) trf("%s min", m / 60) else trf("%s s", m)) + "  ·  " + tr("OK pušta"), 16.sp, Color.White, FontWeight.SemiBold)  // i18n-ignore
+                    }
+                }
                 if (duration > 0) Row(
                     (if (bar) Modifier
                         .onFocusChanged { seekFocused = it.isFocused }
                         .onPreviewKeyEvent { e ->
                             if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            // owner 30.12.2026 (approved mockup seek): holding ◀ ▶ goes faster — 10 s, 30 s, 1 min, 5 min, 10 min
+                            val rc = e.nativeKeyEvent.repeatCount
+                            val st = if (!Nd.on) 0L else when { rc < 6 -> 10_000L; rc < 16 -> 30_000L; rc < 30 -> 60_000L; rc < 50 -> 300_000L; else -> 600_000L }
+                            if (rc == 0) seekSum = 0L
                             when (e.key) {
-                                Key.DirectionLeft -> { player.seekTo((player.currentPosition - bwd).coerceAtLeast(0)); position = player.currentPosition; keyTick++; true }
-                                Key.DirectionRight -> { player.seekTo((player.currentPosition + fwd).coerceAtMost(player.duration.coerceAtLeast(0))); position = player.currentPosition; keyTick++; true }
+                                Key.DirectionLeft -> { val d = if (st > 0) st else bwd; seekSum -= d; player.seekTo((player.currentPosition - d).coerceAtLeast(0)); position = player.currentPosition; keyTick++; true }
+                                Key.DirectionRight -> { val d = if (st > 0) st else fwd; seekSum += d; player.seekTo((player.currentPosition + d).coerceAtMost(player.duration.coerceAtLeast(0))); position = player.currentPosition; keyTick++; true }
                                 else -> false
                             }
                         }
@@ -1220,16 +1235,31 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         RotorItem(MI_PICTURE, tr("Slika"), R.drawable.lc_rectangle_horizontal, badge = resize > 0),
                     ).let { all ->
                         // NEW DAWN bar (approved): −10 · Pauza · +10 · CC · Jezik i titlovi · Tajmer · Više
-                        if (!Nd.on) all else all.take(3) + listOf(
-                            // owner 29.12.: one "Titlovi" button that opens the subtitles menu (on/off, languages, size, timing) — no bare CC toggle
-                            RotorItem(MI_SUBS, tr("Titlovi"), R.drawable.lc_captions, badge = subsOn),
-                            RotorItem(MI_AUDIO, tr("Audio"), R.drawable.lc_volume),
-                            RotorItem(MI_PLAYBACK, tr("Tajmer"), R.drawable.lc_moon, badge = Sleep.until > 0),
+                        // owner 30.12.2026 (approved mockup player_bar): PAUZA · TITLOVI · AUDIO · TAJMER · VIŠE — no ±10 s (seek on the bar,
+                        // UP); short OK on TITLOVI turns them on / off, holding OK opens the subtitles; the language as a flag badge
+                        val subLang = subT.firstOrNull { it.selected }?.group?.getTrackFormat(subT.first { it.selected }.index)?.language?.let { iso2(it) ?: it }
+                        val audT = tracksOf(player, MC.TRACK_TYPE_AUDIO)
+                        val audLang = audT.firstOrNull { it.selected }?.let { t -> t.group.getTrackFormat(t.index).language }?.let { iso2(it) ?: it }
+                        if (!Nd.on) all else listOf(
+                            all[1],
+                            RotorItem(MI_SUBS, tr("Titlovi"), R.drawable.lc_captions, badge = subsOn, flag = if (subsOn) subLang?.take(2) else null),
+                            RotorItem(MI_AUDIO, tr("Audio"), R.drawable.lc_volume, flag = audLang?.take(2)?.takeIf { audT.size > 1 }),
+                            RotorItem("vsleep", tr("Tajmer"), R.drawable.lc_moon, badge = Sleep.until > 0),
                             RotorItem("vmore", tr("Više"), R.drawable.lc_more_horizontal))
                     }
                     RotorBar(vItems, VodBarMem.sel ?: "pause", onSelect = { VodBarMem.sel = it.id }, focusRequester = playFr,
+                        onLong = if (Nd.on) ({ a -> if (a.id == MI_SUBS) vmenu = MI_SUBS }) else null,
                         onActivate = { a ->
-                            when (a.id) {
+                            when {
+                                Nd.on && a.id == MI_SUBS && subFile == null && subT.isNotEmpty() -> {
+                                    val off = player.trackSelectionParameters.disabledTrackTypes.contains(MC.TRACK_TYPE_TEXT) || subT.none { it.selected }
+                                    val b = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(MC.TRACK_TYPE_TEXT, !off)
+                                    if (off && subT.none { it.selected }) b.setOverrideForType(TrackSelectionOverride(subT[0].group.mediaTrackGroup, subT[0].index))
+                                    player.trackSelectionParameters = b.build()
+                                    val name = subLang?.let { langName(it) } ?: subT.firstOrNull()?.label ?: ""
+                                    Toast.makeText(ctx, if (off) tr("Titlovi") + ": " + name + "  ·  " + tr("Drži OK za više") else tr("Titlovi isključeni"), Toast.LENGTH_SHORT).show()
+                                }
+                                else -> when (a.id) {
                                 "back" -> player.seekTo((player.currentPosition - bwd).coerceAtLeast(0))
                                 "pause" -> if (player.isPlaying) player.pause() else player.play()
                                 "fwd" -> player.seekTo(player.currentPosition + fwd)
@@ -1240,6 +1270,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                                     Toast.makeText(ctx, tr(if (off) "Titlovi uključeni" else "Titlovi isključeni"), Toast.LENGTH_SHORT).show()
                                 }
                                 else -> vmenu = a.id
+                            }
                             }
                         })
                     when (vmenu) {
@@ -1256,7 +1287,24 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                             startOverLabel = if (item.season != null) "Pusti epizodu od početka" else "Pusti od početka", series = item.season != null,
                             remainMs = (player.duration - player.currentPosition).takeIf { player.duration > 0 }, onDismiss = { vmenu = null })
                         MI_PICTURE -> PictureMenu(resize, { resize = it; Prefs.put("vod_fmt", it.toLong()); vmenu = null }) { vmenu = null }
-                        "vmore" -> Popup(tr("Više"), { vmenu = null }) {
+                        "vsleep" -> PlaybackMenu(player.playbackParameters.speed, { vmenu = null }, onStartOver = null, series = item.season != null, only = "sleep",
+                            remainMs = (player.duration - player.currentPosition).takeIf { player.duration > 0 }, onDismiss = { vmenu = null })
+                        "vspeed" -> PlaybackMenu(player.playbackParameters.speed, { player.setPlaybackSpeed(it); vmenu = null }, onStartOver = null, only = "speed",
+                            remainMs = (player.duration - player.currentPosition).takeIf { player.duration > 0 }, onDismiss = { vmenu = null })
+                        "vmore" -> if (Nd.on) NdVodMore(series = item.season != null, hasNext = item.season != null && index < items.lastIndex,
+                            speed = player.playbackParameters.speed, resize = resize, audioShift = if (Tech.audioDelay) AudioDelay.label(AudioDelay.of(item.url)) else null,
+                            onDismiss = { vmenu = null }) { id ->
+                            when (id) {
+                                "speed" -> vmenu = "vspeed"
+                                "start" -> { player.seekTo(0); player.play(); vmenu = null }
+                                "pic" -> vmenu = MI_PICTURE
+                                "subset" -> vmenu = MI_SUBS
+                                "adelay" -> { vmenu = null; bar = false; dialog = "adelay" }
+                                "info" -> { vmenu = null; bar = false; dialog = "info" }
+                                "ext" -> { vmenu = null; bar = false; player.pause(); saveProgress(); dialog = "ext" }
+                                "next" -> { vmenu = null; saveProgress(); index++ }
+                            }
+                        } else Popup(tr("Više"), { vmenu = null }) {
                             MenuRow(tr("Audio")) { vmenu = MI_AUDIO }
                             MenuRow(tr("Reprodukcija")) { vmenu = MI_PLAYBACK }
                             MenuRow(tr("Slika")) { vmenu = MI_PICTURE }
@@ -2057,4 +2105,42 @@ internal class PlaybackRequest {
     private var generation = 0L
     fun begin(): Long = ++generation
     fun current(request: Long) = request == generation
+}
+
+
+/**
+ * owner 30.12.2026 (approved mockup more_panel): VIŠE as one list in sections — REPRODUKCIJA (Brzina, Od početka),
+ * SLIKA I TITL (Slika, Titlovi), ZVUK (Pomak zvuka), DRUGO (Kvalitet i informacije, Drugi plejer); series add SLJEDEĆA EPIZODA
+ */
+@Composable
+internal fun NdVodMore(series: Boolean, hasNext: Boolean, speed: Float, resize: Int, audioShift: String?, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    val items = buildList {
+        if (hasNext) { add(RotorItem("h:ep", tr("Epizode"))); add(RotorItem("next", tr("Sljedeća epizoda"), R.drawable.lc_play)) }
+        add(RotorItem("h:play", tr("Reprodukcija")))
+        add(RotorItem("speed", tr("Brzina"), R.drawable.lc_gauge2, value = speedLabel(speed)))
+        add(RotorItem("start", tr(if (series) "Epizoda od početka" else "Od početka"), R.drawable.lc_rotate_ccw))
+        add(RotorItem("h:pic", tr("Slika i titl")))
+        add(RotorItem("pic", tr("Slika"), R.drawable.lc_rectangle_horizontal, value = PICTURE_WORD[resize]?.let { tr(it) }))
+        add(RotorItem("subset", tr("Titlovi"), R.drawable.lc_captions, value = tr("Veličina, pomak")))
+        if (audioShift != null) { add(RotorItem("h:snd", tr("Zvuk"))); add(RotorItem("adelay", tr("Pomak zvuka"), R.drawable.lc_clock, value = audioShift)) }
+        add(RotorItem("h:oth", tr("Drugo")))
+        add(RotorItem("info", tr("Kvalitet i informacije"), R.drawable.lc_info))
+        add(RotorItem("ext", tr("Drugi plejer"), R.drawable.lc_external_link))
+    }
+    RotorSheet(onDismiss, bg = R.drawable.nd_bg_set_vhs) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalNdCaps provides true, LocalNdTop provides true) {
+            Rotor(items, if (hasNext) "next" else "speed", onSelect = {}, rowsWidth = .40f, title = tr("Više"), onActivate = { onPick(it.id) }) { a ->
+                RotorInfo(a.icon ?: R.drawable.lc_more_horizontal, a.label, when (a.id) {
+                    "next" -> tr("Pusti sljedeću epizodu odmah.")
+                    "speed" -> tr("Brže ili sporije gledanje, glas ostaje normalan.")
+                    "start" -> tr("Vrati na početak i pusti.")
+                    "pic" -> tr("Kako slika stane na ekran.")
+                    "subset" -> tr("Jezik, veličina i pomak titla.")
+                    "adelay" -> tr("Kad zvuk kasni ili žuri za slikom. Pamti se za ovaj film ili kanal.")
+                    "info" -> tr("Kvalitet slike, zvuk i veza.")
+                    else -> tr("Otvori u drugom plejeru, od istog mjesta.")
+                }, null)
+            }
+        }
+    }
 }

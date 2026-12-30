@@ -817,7 +817,9 @@ fun RotorBar(
                         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
                         Box {
                             it.icon?.let { ic -> if (it.keepColor) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(ic), null, Modifier.size(24.dp)) else Ico(ic, 24.dp, Color.White) }
-                            if (it.badge) Box(Modifier.align(Alignment.TopEnd).offset(4.dp, (-2).dp).size(6.dp).background(Nd.Red, CircleShape))
+                            if (it.badge && it.flag == null) Box(Modifier.align(Alignment.TopEnd).offset(4.dp, (-2).dp).size(6.dp).background(Nd.Red, CircleShape))
+                            // owner 30.12.2026 (approved mockup player_bar): the language of subtitles / sound as a small flag badge
+                            it.flag?.let { f -> Box(Modifier.align(Alignment.TopEnd).offset(18.dp, (-4).dp)) { NdLangBadge(f) } }
                         }
                         T(it.label, 15.sp, Color.White, maxLines = 1)
                     }
@@ -981,3 +983,27 @@ class Rearrange {
 /** 3.0.2.3: a panel that never attached the scroll reports Int.MAX_VALUE — that is "nothing to scroll", not "more below"
  *  (the "▶ more ▼" sign stood under panels with nothing more, e.g. Movies › In cinemas) */
 fun androidx.compose.foundation.ScrollState.canMore(): Boolean = maxValue in 1 until Int.MAX_VALUE
+
+
+/** a small language badge in the colours of the language's flag (BS, DE, EN …); unknown languages are grey */
+@Composable
+fun NdLangBadge(code: String) {
+    val c = code.lowercase().take(2)
+    val cols = when (c) {  // i18n-ignore
+        "bs" -> listOf(Color(0xFF002395), Color(0xFFFECB00)); "hr" -> listOf(Color(0xFFFF0000), Color(0xFFFFFFFF), Color(0xFF171796))
+        "sr" -> listOf(Color(0xFFC6363C), Color(0xFF0C4076), Color(0xFFFFFFFF)); "de" -> listOf(Color(0xFF000000), Color(0xFFDD0000), Color(0xFFFFCE00))
+        "en" -> listOf(Color(0xFF012169), Color(0xFFC8102E)); "tr" -> listOf(Color(0xFFE30A17)); "it" -> listOf(Color(0xFF009246), Color(0xFFFFFFFF), Color(0xFFCE2B37))
+        "fr" -> listOf(Color(0xFF0055A4), Color(0xFFFFFFFF), Color(0xFFEF4135)); "es" -> listOf(Color(0xFFAA151B), Color(0xFFF1BF00), Color(0xFFAA151B))
+        "ru" -> listOf(Color(0xFFFFFFFF), Color(0xFF0039A6), Color(0xFFD52B1E)); "bg" -> listOf(Color(0xFFFFFFFF), Color(0xFF00966E), Color(0xFFD62612))
+        "ro" -> listOf(Color(0xFF002B7F), Color(0xFFFCD116), Color(0xFFCE1126)); "ar" -> listOf(Color(0xFF006C35)); "sl" -> listOf(Color(0xFFFFFFFF), Color(0xFF0000FF), Color(0xFFFF0000))
+        "mk" -> listOf(Color(0xFFD20000), Color(0xFFFFE600)); "sq" -> listOf(Color(0xFFE41E20), Color(0xFF000000)); "nl" -> listOf(Color(0xFFAE1C28), Color(0xFFFFFFFF), Color(0xFF21468B))
+        "pl" -> listOf(Color(0xFFFFFFFF), Color(0xFFDC143C)); "pt" -> listOf(Color(0xFF006600), Color(0xFFFF0000))
+        else -> listOf(Color(0xFF555A66))
+    }
+    Box(Modifier.size(26.dp, 16.dp).clip(Rnd(3.dp)).border(1.dp, Color(0x66FFFFFF), Rnd(3.dp))) {
+        Row(Modifier.matchParentSize()) { cols.forEach { Box(Modifier.weight(1f).fillMaxHeight().background(it)) } }
+        Box(Modifier.matchParentSize().background(Color(0x59000000)), contentAlignment = Alignment.Center) {
+            T(c.uppercase(), 9.sp, Color.White, FontWeight.Bold, maxLines = 1)
+        }
+    }
+}
