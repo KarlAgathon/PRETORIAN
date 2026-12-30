@@ -1,5 +1,15 @@
 package com.pretorian.tv
 
+import androidx.compose.ui.input.key.type
+
+import androidx.compose.ui.input.key.key
+
+import androidx.compose.ui.input.key.KeyEventType
+
+import androidx.compose.ui.input.key.Key
+
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -106,6 +116,12 @@ fun NdHome(nav: Nav) {
             else -> NdHomeItem(Screen.Settings, R.drawable.lc_settings, "Postavke", "Liste, reprodukcija, izgled, roditeljska kontrola i sistem.", if (Updater.available != null) 1 else 0)
         }
     } }
+    var recentAsk by remember { mutableStateOf(false) }
+    @Suppress("UNUSED_VARIABLE") val rr = Recent.rev
+    if (recentAsk) NdActionMenu(tr("Obrisati Nedavno gledano?"), listOf(
+        NdAction(R.drawable.lc_x, tr("Odustani")) { recentAsk = false },
+        NdAction(R.drawable.lc_trash_2, tr("Obriši historiju")) { Recent.clear(); clearPlayerChannelHistory(); recentAsk = false; Nd.say(tr("Nedavno gledano je obrisano")) },
+    ), focus = 0) { recentAsk = false }
     var sel by remember { mutableStateOf((if (NdHomeMem.sel < 0) items.indexOfFirst { it.screen == Screen.Tv }.coerceAtLeast(0) else NdHomeMem.sel).coerceIn(0, items.lastIndex)) }
     val first = remember { FocusRequester() }
     val frs = remember(items.size) { List(items.size) { FocusRequester() } }
@@ -125,8 +141,17 @@ fun NdHome(nav: Nav) {
                 Column(Modifier.fillMaxWidth(.36f).widthIn(max = 300.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
                     items.forEachIndexed { i, it ->
                         if (it.screen == Screen.Settings && i > 0) Box(Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 10.dp).fillMaxWidth().height(1.dp).background(Color(0x2EFFFFFF)))
+                        // owner 30.12.2026: on TV — RIGHT plays the last watched channel at once, holding OK empties Nedavno gledano
+                        val isTv = it.screen == Screen.Tv
                         NdRow(tr(it.label), it.icon, height = 48.dp, focusRequester = frs[i], caps = true,
                             onFocus = { sel = i; NdHomeMem.sel = i },
+                            onLong = if (isTv) ({ if (Recent.list().isNotEmpty()) recentAsk = true }) else null,
+                            modifier = if (!isTv) Modifier else Modifier.onPreviewKeyEvent { e ->
+                                if (e.key != Key.DirectionRight) return@onPreviewKeyEvent false
+                                val r = Recent.list(); if (r.isEmpty()) return@onPreviewKeyEvent false
+                                if (e.type == KeyEventType.KeyDown) { playChannels(nav, r.map { x -> x.ch }, 0) }
+                                true
+                            },
                             trailing = { if (it.badge > 0) Box(Modifier.size(22.dp).clip(CircleShape).background(Nd.Red), contentAlignment = Alignment.Center) {
                                 T(if (it.badge > 99) "99" else it.badge.toString(), 11.sp, Nd.Text, FontWeight.SemiBold) } }) {
                             if (it.screen == Screen.Search) { SearchSession.reset(); SearchOnly.only = null; SearchMem.q = "" }
@@ -145,6 +170,7 @@ fun NdHome(nav: Nav) {
                             Spacer(Modifier.height(10.dp))
                             Box(Modifier.clip(Rnd(8.dp)).background(Color(0x4034B27B)).border(1.dp, Color(0x9934B27B), Rnd(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp)) {
                                 T(f, 14.sp, Nd.Text, FontWeight.SemiBold, maxLines = 1) }
+                            if (it.screen == Screen.Tv) T(tr("► pusti odmah  ·  Drži OK: obriši historiju"), 13.sp, Nd.Dim, modifier = Modifier.padding(top = 6.dp))
                         }
                         Spacer(Modifier.height(10.dp))
                         T(tr(it.desc), 16.sp, Nd.Soft, maxLines = 3, modifier = Modifier.widthIn(max = 340.dp))

@@ -569,11 +569,20 @@ private fun TvList(nav: Nav) {
                     }
                 } }
                 val byId = remember(list) { list.associateBy { it.id } }
+                // owner 30.12.2026: Nedavno gledano can always be emptied — hold OK on the group (one channel: hold OK on the channel)
+                var recentAsk by remember { mutableStateOf(false) }
+                @Suppress("UNUSED_VARIABLE") val recentRev = Recent.rev
+                if (recentAsk) NdActionMenu(tr("Obrisati Nedavno gledano?"), listOf(
+                    NdAction(R.drawable.lc_x, tr("Odustani")) { recentAsk = false },
+                    NdAction(R.drawable.lc_trash_2, tr("Obriši historiju")) { Recent.clear(); clearPlayerChannelHistory(); recentAsk = false; st.rev++ },
+                ), focus = 0) { recentAsk = false }
                 androidx.compose.runtime.CompositionLocalProvider(LocalNdCaps provides Nd.on) {
                 Rotor(st.rearr.apply(items), st.rearr.id ?: st.focusKey.takeIf { k -> byId.containsKey(k) }, focusRequester = st.focusFr, modifier = st.rearr.keys(),
                     onSelect = { st.focusKey = it.id },
                     onActivate = { byId[it.id]?.let(::openRow) },
-                    onLong = { ri -> (byId[ri.id] as? GRow.Group)?.ref?.let { g -> if (g.pid != null && g.cat.id != ALL_GROUP) { st.focusKey = ri.id; st.groupMenu = g } } },
+                    onLong = { ri -> (byId[ri.id] as? GRow.Group)?.ref?.let { g ->
+                        if (g.pid == null && g.cat.id == RECENT_GROUP) { st.focusKey = ri.id; recentAsk = true }
+                        else if (g.pid != null && g.cat.id != ALL_GROUP) { st.focusKey = ri.id; st.groupMenu = g } } },
                     onRight = { (byId[st.focusKey] as? GRow.Group)?.let { openRow(it); true } ?: false },
                     onLeft = { nav.back(); true },
                     rowsWidth = if (Nd.on) .48f else .44f, title = if (Nd.on) null else "PRETORIAN / TV",  // i18n-ignore

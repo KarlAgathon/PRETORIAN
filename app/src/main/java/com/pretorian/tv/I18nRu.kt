@@ -3294,4 +3294,6 @@ Prebacujem na drugi izvor|Переключаюсь на другой источ�
 Isti film iz tvoje liste: %s|Тот же фильм из твоего списка: %s
 Za %s s|Через %s с
 Nije počela|Не начата
+Nedavno gledano je obrisano|Недавно просмотренные удалены
+► pusti odmah  ·  Drži OK: obriši historiju|► включить сразу  ·  Удерживай OK: очистить историю
 """.trimIndent()

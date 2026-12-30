@@ -3763,6 +3763,8 @@ Prebacujem na drugi izvor|Switching to another source|Wechsle zu einer anderen Q
 Isti film iz tvoje liste: %s|The same film from your list: %s|Derselbe Film aus deiner Liste: %s|Isti film s tvoje liste: %s|Исти филм из твоје листе: %s|Същият филм от твоя списък: %s|Același film din lista ta: %s|Listendeki aynı film: %s|Lo stesso film dalla tua lista: %s|الفيلم نفسه من قائمتك: %s
 Za %s s|In %s s|In %s s|Za %s s|За %s с|След %s с|În %s s|%s sn sonra|Tra %s s|خلال %s ث
 Nije počela|Not started|Nicht begonnen|Nije počela|Није почела|Не е започнат|Neînceput|Başlamadı|Non iniziato|لم تبدأ
+Nedavno gledano je obrisano|Recently watched cleared|Zuletzt gesehen gelöscht|Nedavno gledano je obrisano|Недавно гледано је обрисано|Наскоро гледаните са изтрити|Vizionate recent șterse|Son izlenenler silindi|Visti di recente cancellati|تم مسح المشاهدات الأخيرة
+► pusti odmah  ·  Drži OK: obriši historiju|► play now  ·  Hold OK: clear history|► sofort abspielen  ·  OK halten: Verlauf löschen|► pokreni odmah  ·  Drži OK: obriši povijest|► пусти одмах  ·  Држи ОК: обриши историју|► пусни веднага  ·  Задръж OK: изтрий историята|► redă acum  ·  Ține OK: șterge istoricul|► hemen oynat  ·  OK basılı: geçmişi sil|► riproduci ora  ·  Tieni OK: cancella cronologia|► شغّل الآن  ·  اضغط مطولًا OK: امسح السجل
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {
