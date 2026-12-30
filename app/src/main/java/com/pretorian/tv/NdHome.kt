@@ -86,7 +86,9 @@ fun NdShell(top: Screen, nav: Nav, content: @Composable () -> Unit) {
                     NdBackground(bg)
                     Column(Modifier.fillMaxSize()) {
                         NdHeader(tr(ndCrumbOf(top)).let { if (Dawn.crumb.isNotEmpty()) "$it  ›  ${Dawn.crumb}" else it })
-                        Box(Modifier.weight(1f).fillMaxWidth().padding(start = 8.dp, end = 10.dp, top = 8.dp, bottom = 12.dp)) { content() }
+                        // owner 30.12.2026 (photo Movies: "a smaller font, more proportional"): every list inside is 14 % smaller
+                        Box(Modifier.weight(1f).fillMaxWidth().padding(start = 8.dp, end = 10.dp, top = 8.dp, bottom = 12.dp)) {
+                            CompositionLocalProvider(LocalNdListScale provides .86f) { content() } }
                     }
                 }
             }
