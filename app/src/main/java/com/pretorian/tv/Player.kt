@@ -1276,7 +1276,12 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         })
                     when (vmenu) {
                         MI_SUBS -> subsUi { vmenu = null }
-                        MI_AUDIO -> Popup("Audio", { vmenu = null }) {
+                        MI_AUDIO -> if (Nd.on) NdAudioDrop(tracksOf(player, MC.TRACK_TYPE_AUDIO).map { t -> Triple(t.group.getTrackFormat(t.index), t.selected, t) },
+                            shift = if (Tech.audioDelay) AudioDelay.label(AudioDelay.of(item.url)) else null,
+                            onShift = { vmenu = null; bar = false; dialog = "adelay" }, onDismiss = { vmenu = null }) { t ->
+                                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setOverrideForType(TrackSelectionOverride(t.group.mediaTrackGroup, t.index)).build()
+                                vmenu = null }
+                        else Popup("Audio", { vmenu = null }) {
                             val tracks = tracksOf(player, MC.TRACK_TYPE_AUDIO)
                             if (tracks.isEmpty()) MenuRow(tr("Nije dostupno")) {}
                             tracks.forEach { t -> MenuRow(t.label, on = t.selected) {
@@ -2141,6 +2146,44 @@ internal fun NdVodMore(series: Boolean, hasNext: Boolean, speed: Float, resize: 
                     "info" -> tr("Kvalitet slike, zvuk i veza.")
                     else -> tr("Otvori u drugom plejeru, od istog mjesta.")
                 }, null)
+            }
+        }
+    }
+}
+
+
+/** "AAC", "Dolby Digital" … from the stream's audio format */
+internal fun codecName(mime: String?): String? = when (mime) {  // i18n-ignore
+    "audio/mp4a-latm" -> "AAC"; "audio/ac3" -> "Dolby Digital"; "audio/eac3", "audio/eac3-joc" -> "Dolby Digital Plus"; "audio/true-hd" -> "Dolby TrueHD"  // i18n-ignore
+    "audio/vnd.dts", "audio/vnd.dts.hd" -> "DTS"; "audio/mpeg" -> "MP3"; "audio/opus" -> "Opus"; "audio/vorbis" -> "Vorbis"; "audio/flac" -> "FLAC"  // i18n-ignore
+    else -> null  // i18n-ignore
+}
+
+/**
+ * owner 30.12.2026 (photo from the TV: the old Audio box was too big and bare): a small list above the bar — the language
+ * with its flag, under it Stereo / Surround, 2.0 / 5.1 and the sound type; the chosen one has a ✓; Pomak zvuka at the bottom
+ */
+@Composable
+internal fun <T> NdAudioDrop(tracks: List<Triple<androidx.media3.common.Format, Boolean, T>>, shift: String?, onShift: () -> Unit, onDismiss: () -> Unit, onPick: (T) -> Unit) {
+    androidx.activity.compose.BackHandler { onDismiss() }
+    val fr = remember { FocusRequester() }
+    LaunchedEffect(Unit) { delay(60); fr.tryFocus() }
+    val sel = tracks.indexOfFirst { it.second }.coerceAtLeast(0)
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp).width(480.dp).ndPanel(16.dp).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            NdCutText(tr("Audio staza").uppercase(), 13f, Nd.Dim, FontWeight.SemiBold, Modifier.padding(start = 8.dp, bottom = 4.dp), spacing = .1f)
+            if (tracks.isEmpty()) T(tr("Nije dostupno"), 15.sp, Nd.Dim, modifier = Modifier.padding(8.dp))
+            tracks.forEachIndexed { i, (f, on, t) ->
+                val code = iso2(f.language)
+                val surround = f.channelCount >= 6
+                val sub = listOfNotNull(tr(if (surround) "Surround" else if (f.channelCount == 1) "Mono" else "Stereo"), chLabel(f.channelCount), codecName(f.sampleMimeType)).joinToString(" · ")  // i18n-ignore
+                NdRow(code?.let { langName(it) } ?: f.label ?: trf("Staza %s", i + 1), sub = sub, height = 56.dp, focusRequester = if (i == sel) fr else null,
+                    lead = { NdLangBadge(code ?: "?") },
+                    trailing = { if (on) Ico(R.drawable.lc_check, 20.dp, Color(0xFF34B27B)) }) { onPick(t) }
+            }
+            if (shift != null) {
+                Box(Modifier.padding(vertical = 4.dp).fillMaxWidth().height(1.dp).background(Color(0x1FFFFFFF)))
+                NdRow(tr("Pomak zvuka"), icon = R.drawable.lc_clock, value = shift, height = 44.dp, focusRequester = if (tracks.isEmpty()) fr else null) { onShift() }
             }
         }
     }

@@ -3279,4 +3279,6 @@ Zvuk|Звук
 Zvuk i slika idu zajedno.|Звук и картинка идут вместе.
 Zvuk ide %s kasnije.|Звук идёт на %s позже.
 Zvuk ide %s ranije.|Звук идёт на %s раньше.
+Surround|Объёмный
+Staza %s|Дорожка %s
 """.trimIndent()

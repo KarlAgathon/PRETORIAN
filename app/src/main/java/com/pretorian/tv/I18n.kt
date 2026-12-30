@@ -3748,6 +3748,8 @@ Zvuk|Sound|Ton|Zvuk|Звук|Звук|Sunet|Ses|Audio|الصوت
 Zvuk i slika idu zajedno.|Sound and picture run together.|Ton und Bild laufen zusammen.|Zvuk i slika idu zajedno.|Звук и слика иду заједно.|Звукът и картината вървят заедно.|Sunetul și imaginea merg împreună.|Ses ve görüntü birlikte.|Audio e immagine vanno insieme.|الصوت والصورة متزامنان.
 Zvuk ide %s kasnije.|Sound plays %s later.|Ton kommt %s später.|Zvuk ide %s kasnije.|Звук иде %s касније.|Звукът идва %s по-късно.|Sunetul vine cu %s mai târziu.|Ses %s daha geç.|L'audio arriva %s dopo.|الصوت متأخر %s.
 Zvuk ide %s ranije.|Sound plays %s earlier.|Ton kommt %s früher.|Zvuk ide %s ranije.|Звук иде %s раније.|Звукът идва %s по-рано.|Sunetul vine cu %s mai devreme.|Ses %s daha erken.|L'audio arriva %s prima.|الصوت مبكر %s.
+Surround|Surround|Surround|Surround|Сураунд|Съраунд|Surround|Surround|Surround|محيطي
+Staza %s|Track %s|Spur %s|Zapis %s|Стаза %s|Писта %s|Pista %s|Parça %s|Traccia %s|المسار %s
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {
