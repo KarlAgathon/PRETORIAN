@@ -1,3 +1,17 @@
+3.0.3.6 – one look everywhere
+
+- Home: Search on top, TV chosen at every start; everything in capitals; Settings apart under a thin line.
+- Home: a green line with one useful fact (last watched channel, new films, new episodes, new version).
+- Top bar: only the days left — white, a yellow frame at 7 days or less, red at 2 days or less.
+- TV: only Search, Recently watched, Favourites and the provider's groups; the first rows are visible at once.
+- Movies: Search, Recently added, In cinemas, Streaming, Continue watching, My list, groups.
+- Series: Search, Recently added, Streaming, Continue watching, My list, groups.
+- TV, Movies and Series lists in capitals with the same font and edge; the explanation in the middle on the right.
+- Streaming: NETFLIX, APPLE, DISNEY, AMAZON, HBO, PARAMOUNT, SHOWTIME, AMC, HULU, PEACOCK, STARZ, WOW — a service shows only when your list has its titles.
+- Search: counts beside every part, empty parts grey; bigger field with CLEAR and VOICE; recent searches in one column with the day and CLEAR HISTORY; TV results show what is on now; films and series three posters per row.
+- Playlist: one "Edit details" row opens the form with the phone QR (the password never goes into the QR).
+- Settings rows: a short grey line under the name where it helps; smaller text on the right side.
+
 3.0.3.5 – fixes from the TV
 
 - Hold-OK and option menus no longer open and close at once (the opening OK ran the first option, e.g. favourites).
