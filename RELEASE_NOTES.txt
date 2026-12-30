@@ -1,3 +1,10 @@
+3.0.4.1 – more programme, more sources, My list on a hold
+
+- TV: under the window the running show and at least three next (up to five), never cut.
+- Live › DOWN, top right: every copy of the channel in your playlist (24 KITCHEN = 24KITCHEN HD, HGTV from every country), the best first; then channels whose names begin alike (Arena Sport …) lower down; the list scrolls and shows the quality. It is ready in the background as soon as the channel starts.
+- Movies and Series: hold OK on a poster to put it on My list, hold again to take it off.
+- A title without any poster gets a made poster (colours, film / series icon and the name) instead of an empty box.
+
 3.0.4.0 – smaller, cleaner, real flags
 
 - Everything more proportional: TV, Movies, Series and Settings lists 14 % smaller; the film and series page smaller with the whole title on two lines; nothing cut at the bottom.

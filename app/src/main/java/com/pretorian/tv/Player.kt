@@ -1989,7 +1989,11 @@ suspend fun sameShowOf(p: Playlist, ch: Channel, title: String?): List<Channel> 
         val ids = progs.filter { mine == null || (it.start == mine.start && it.end == mine.end) }.map { it.channel.lowercase() }.toSet()
         all.filter { it.epg?.lowercase() in ids }
     } else emptyList()
-    (listOf(ch) + same + byGuide).distinctBy { it.url }.take(12).let { if (it.size > 1) it else emptyList() }
+    // owner 30.12.2026 (HGTV in every country, "Arena Sport Premium 1" ~ "Arena Sport 1"): then the channels whose names begin
+    // alike (at least 4 letters), the closest first — they stand lower in the list, it scrolls
+    val loose = if (key.length >= 4) all.asSequence().map { it to commonStart(StreamBackup.key(it.name), key) }
+        .filter { (c, n) -> n >= 4 && c.url != ch.url }.sortedWith(compareBy({ -it.second }, { -qualityRank(it.first.name) })).map { it.first }.take(20).toList() else emptyList()
+    (listOf(ch) + same + byGuide + loose).distinctBy { it.url }.take(24).let { if (it.size > 1) it else emptyList() }
 }
 
 /** Formats for films and series (approved): Auto, Zoom, Fit, Stretch (index into [FORMATS]). */
@@ -2332,3 +2336,5 @@ internal fun NdDropDialog(onDismiss: () -> Unit, content: @Composable androidx.c
         }) { androidx.compose.runtime.CompositionLocalProvider(LocalNdListScale provides .8f) { content() } }
     }
 }
+
+private fun commonStart(a: String, b: String): Int { var i = 0; while (i < a.length && i < b.length && a[i] == b[i]) i++; return i }
