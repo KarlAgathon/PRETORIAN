@@ -371,7 +371,7 @@ private fun VodGalleryBody(title: String, icon: Int, items: Load<List<VItem>>, m
     when (items) {
         is Load.Loading -> { Loading("Učitavam…"); return }
         is Load.Err -> { Message("Nije se učitalo", items.message); return }
-        is Load.Ok -> if (items.value.isEmpty()) { Box(Modifier.fillMaxSize().glassCard()) { Message(title, empty) }; return }
+        is Load.Ok -> if (items.value.isEmpty()) { Box(Modifier.fillMaxSize().then(if (Nd.on) Modifier.background(androidx.compose.ui.graphics.Color(0x66000000)) else Modifier.glassCard())) { Message(title, empty) }  // owner 30.12.2026: ND — only the picture, softly darkened, no blue card; return }
     }
     val list = (items as Load.Ok).value
     val cols = 6
