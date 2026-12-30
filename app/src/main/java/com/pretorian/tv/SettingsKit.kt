@@ -157,7 +157,7 @@ fun SetName(title: String, f: Boolean, modifier: Modifier = Modifier, sub: Strin
     val sh = sub?.let { tr(it) }?.takeIf { Nd.on && it.length <= 42 }
     if (sh == null) RotorLabel(tr(title), (LocalConfiguration.current.screenHeightDp * .036f).coerceIn(16f, 30f), f, modifier)
     else androidx.compose.foundation.layout.Column(modifier) {
-        RotorLabel(tr(title), (LocalConfiguration.current.screenHeightDp * .036f).coerceIn(16f, 30f), f)
+        RotorLabel(tr(title), (LocalConfiguration.current.screenHeightDp * .036f).coerceIn(16f, 30f), f, Modifier)
         T(sh, 12.sp, Nd.Dim, maxLines = 1)
     }
 }
