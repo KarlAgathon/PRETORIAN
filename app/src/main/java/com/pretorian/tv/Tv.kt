@@ -201,14 +201,12 @@ internal fun groupFocusTarget(rows: List<GRow>, selected: GroupRef?, remembered:
 
 suspend fun groupRows(ctx: android.content.Context): List<GRow> {
     val out = ArrayList<GRow>()
+    // owner 30.12.2026: the TV list is ONLY Search, Recently watched, Favourites, then the provider's groups — nothing else
+    // (Catch Up and "What's on now" are gone from this list)
     out.add(GRow.Find())
-    // TV groups: Favorites (always), Recently watched (only when there is history), then the provider's groups as the playlist gives them
-    out.add(GRow.Group(GroupRef(null, Category(FAV_PREFIX + Favs.mainId(ctx), tr("Favoriti")))))
-    // spec 09: Favourites and Recently watched are always the first two groups (each has its own empty state)
     out.add(GRow.Group(GroupRef(null, Category(RECENT_GROUP, tr("Nedavno gledano")))))
+    out.add(GRow.Group(GroupRef(null, Category(FAV_PREFIX + Favs.mainId(ctx), tr("Favoriti")))))
     val pls = Store.actives(ctx)
-    if (pls.any { it.type == SourceType.XTREAM || (it.type == SourceType.M3U && Tech.m3uCatchup) }) out.add(GRow.Catchup())
-    out.add(GRow.Now())
     pls.forEachIndexed { _, p ->
         // several playlists: all folded until you open one (its groups are read only then)
         val open = pls.size == 1 || p.id in TvFold.open
@@ -586,7 +584,7 @@ private fun TvList(nav: Nav) {
                         is GRow.Now -> tr("Filmovi, serije, dokumentarni, sport ili vijesti koji su upravo u programu")
                         else -> null
                     }
-                    RotorInfo(ri.icon, ri.label, line, tr("OK · Otvori"))
+                    RotorInfo(ri.icon, ri.label, line, tr("OK · Otvori"), center = Nd.on)
                 }
             }
         }
