@@ -119,10 +119,13 @@ fun NdHome(nav: Nav) {
             })
             // owner 29.12.: Home list right at the left edge, rows close together, a slim focus bar — all six rows
             // (Settings too) always fit on the TV; the column scrolls if the text size is raised
-            Row(Modifier.fillMaxSize().padding(start = 26.dp, end = 40.dp)) {
-                Column(Modifier.fillMaxWidth(.36f).widthIn(max = 330.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
+            // owner 30.12.2026 (approved mockup): the list at the left edge like the TV groups, a clear gap, the explanation
+            // further right; everything in CAPITALS; Settings apart under a thin line; a green line with one useful fact
+            Row(Modifier.fillMaxSize().padding(start = 8.dp, end = 40.dp)) {
+                Column(Modifier.fillMaxWidth(.36f).widthIn(max = 300.dp).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
                     items.forEachIndexed { i, it ->
-                        NdRow(tr(it.label), it.icon, height = 48.dp, focusRequester = frs[i],
+                        if (it.screen == Screen.Settings && i > 0) Box(Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 10.dp).fillMaxWidth().height(1.dp).background(Color(0x2EFFFFFF)))
+                        NdRow(tr(it.label), it.icon, height = 48.dp, focusRequester = frs[i], caps = true,
                             onFocus = { sel = i; NdHomeMem.sel = i },
                             trailing = { if (it.badge > 0) Box(Modifier.size(22.dp).clip(CircleShape).background(Nd.Red), contentAlignment = Alignment.Center) {
                                 T(if (it.badge > 99) "99" else it.badge.toString(), 11.sp, Nd.Text, FontWeight.SemiBold) } }) {
@@ -132,17 +135,39 @@ fun NdHome(nav: Nav) {
                         Spacer(Modifier.height(3.dp))
                     }
                 }
-                Spacer(Modifier.width(56.dp))
-                // owner 29.12.: the explanation uses all the free space on the right — never cut with "…"
+                Spacer(Modifier.width(150.dp))
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
                     items.getOrNull(sel)?.let {
-                        T(tr(it.label), 40.sp, Nd.Text, FontWeight.SemiBold, maxLines = 1)
+                        Box(Modifier.size(56.dp).clip(Rnd(14.dp)).background(Color(0x26FFFFFF)), contentAlignment = Alignment.Center) { NdIcon(it.icon, 30.dp, Nd.Text) }
+                        Spacer(Modifier.height(14.dp))
+                        NdCutText(tr(it.label).uppercase(), 30f, Nd.Text, FontWeight.SemiBold, spacing = .04f)
+                        ndHomeFact(it.screen)?.let { f ->
+                            Spacer(Modifier.height(10.dp))
+                            Box(Modifier.clip(Rnd(8.dp)).background(Color(0x4034B27B)).border(1.dp, Color(0x9934B27B), Rnd(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp)) {
+                                T(f, 14.sp, Nd.Text, FontWeight.SemiBold, maxLines = 1) }
+                        }
                         Spacer(Modifier.height(10.dp))
-                        T(tr(it.desc), 20.sp, Nd.Soft, maxLines = 4)
+                        T(tr(it.desc), 16.sp, Nd.Soft, maxLines = 3, modifier = Modifier.widthIn(max = 340.dp))
+                        Spacer(Modifier.height(18.dp))
+                        Box(Modifier.clip(Rnd(8.dp)).background(Color(0x33FFFFFF)).padding(horizontal = 10.dp, vertical = 4.dp)) { T(tr("OK · Otvori"), 13.sp, Nd.Text, FontWeight.SemiBold) }
                     }
                 }
             }
         }
+    }
+}
+
+/** the green line on Home: one useful fact for the focused row, or nothing (owner 30.12.2026) */
+@Composable
+private fun ndHomeFact(screen: Screen): String? {
+    @Suppress("UNUSED_VARIABLE") val r = Recent.rev
+    return when (screen) {
+        Screen.Tv -> Recent.list().firstOrNull()?.ch?.name?.let { trf("Zadnje gledano: %s", it) }
+        Screen.Movies -> NewContent.count("vod").takeIf { it > 0 }?.let { trf("+%s novih filmova", it) }
+        Screen.Series -> Follow.fresh().size.takeIf { it > 0 }?.let { trf("%s novih epizoda serija koje pratiš", it) }
+            ?: NewContent.count("series").takeIf { it > 0 }?.let { trf("+%s novih serija", it) }
+        Screen.Settings -> Updater.available?.let { trf("Nova verzija dostupna: %s", it.name) }
+        else -> null
     }
 }
 
@@ -181,9 +206,11 @@ fun NdPlaylistBadge(p: Playlist, now: Long, onClick: () -> Unit) {
         ((it * 1000 + tz.getOffset(it * 1000)) / day - (now + tz.getOffset(now)) / day).toInt() }
     Focusable(onClick = onClick, shape = Rnd(10.dp), zoom = 1f, focused = Nd.GlassFill, focusBorderColor = Nd.GlassBorder, modifier = Modifier.height(46.dp)) { _ ->
         Row(Modifier.padding(horizontal = 12.dp).align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            T(p.name, 16.sp, Nd.Text, FontWeight.SemiBold, modifier = Modifier.width(140.dp))
-            val (label, c) = when { days == null -> "—" to Nd.Dim; days < 0 -> tr("Istekla").uppercase() to Nd.Red; else -> daysLabel(days) to Nd.daysColor(days) }  // i18n-ignore
-            Box(Modifier.border(1.dp, c, Rnd(6.dp)).padding(horizontal = 8.dp, vertical = 2.dp)) { T(label, 13.sp, c, FontWeight.SemiBold) }
+            // owner 30.12.2026: only the days — white normally, a soft yellow frame at 7 days or less, red at 2 or less
+            val (label, c) = when { days == null -> "—" to Nd.Dim; days < 0 -> tr("Istekla").uppercase() to Nd.Red  // i18n-ignore
+                days <= 2 -> daysLabel(days) to Nd.Red; days <= 7 -> daysLabel(days) to Nd.Yellow; else -> daysLabel(days) to Color.White }
+            Box(Modifier.clip(Rnd(8.dp)).background(c.copy(alpha = if (c == Color.White) .06f else .16f)).border(1.dp, c.copy(alpha = if (c == Color.White) .35f else .75f), Rnd(8.dp))
+                .padding(horizontal = 10.dp, vertical = 3.dp)) { T(label, 15.sp, if (c == Color.White) Nd.Text else c, FontWeight.SemiBold) }
         }
     }
 }

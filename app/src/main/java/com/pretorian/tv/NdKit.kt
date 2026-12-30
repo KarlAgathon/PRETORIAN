@@ -205,6 +205,7 @@ fun NdRow(
     onLong: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
+    caps: Boolean = false,
     onClick: () -> Unit,
 ) {
     Focusable(onClick = onClick, onLongClick = onLong, shape = Rnd(10.dp), zoom = 1f, focusRequester = focusRequester, onFocus = onFocus,
@@ -213,7 +214,7 @@ fun NdRow(
             val col = when { danger -> Nd.RedSoft; dim && !f -> Nd.Faint; else -> Nd.Text }
             if (icon != null) NdIcon(icon, 21.dp, col)
             Column(Modifier.weight(1f)) {
-                T(label, 18.sp, col)
+                if (caps) NdCutText(label.uppercase(), 18f, col, spacing = .06f) else T(label, 18.sp, col)
                 if (sub != null) T(sub, 12.5.sp, Nd.Dim)
             }
             if (value != null) T(value, 15.5.sp, valueColor)

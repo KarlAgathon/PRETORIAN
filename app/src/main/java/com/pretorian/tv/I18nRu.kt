@@ -3196,4 +3196,9 @@ Server, korisnik, lozinka · i telefonom|Сервер, пользователь,
 Tražim servise…|Ищу сервисы…
 U tvojoj playlisti nema serija streaming servisa|В твоём плейлисте нет сериалов стриминговых сервисов
 U tvojoj playlisti nema filmova streaming servisa|В твоём плейлисте нет фильмов стриминговых сервисов
+Zadnje gledano: %s|Последний просмотр: %s
++%s novih filmova|+%s новых фильмов
+%s novih epizoda serija koje pratiš|%s новых серий сериалов, которые ты смотришь
++%s novih serija|+%s новых сериалов
+Nova verzija dostupna: %s|Доступна новая версия: %s
 """.trimIndent()
