@@ -2041,6 +2041,7 @@ object SkipMem {
 /** Player › More › Sound delay: the picture waits for a late sound (or catches up with an early one); kept per channel / film. */
 @Composable
 fun AudioDelayPopup(url: String, onDismiss: () -> Unit) {
+    if (Nd.on) { NdAudioShift(url, onDismiss); return }
     val cur = AudioDelay.of(url)
     Popup(tr("Pomak zvuka"), onDismiss) {
         T("+ = zvuk kasni za slikom · − = zvuk žuri", 12.sp, C.Muted, maxLines = 2)

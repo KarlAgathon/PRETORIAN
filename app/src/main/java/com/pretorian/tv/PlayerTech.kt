@@ -39,6 +39,8 @@ object Tech {
 /** Sound ahead / behind the picture, per channel (and per film), in milliseconds. Positive = the sound comes late. */
 object AudioDelay {
     @Volatile var us = 0L
+    val revState = androidx.compose.runtime.mutableIntStateOf(0)
+    var rev: Int get() = revState.intValue; set(v) { revState.intValue = v }
     private fun key(url: String) = "adelay_" + url.hashCode().toUInt().toString(16) // i18n-ignore
     fun of(url: String): Int = if (!Tech.audioDelay) 0 else Prefs.long(key(url), 0).toInt()
     fun set(url: String, ms: Int) { Prefs.put(key(url), ms.toLong()); us = ms * 1000L }

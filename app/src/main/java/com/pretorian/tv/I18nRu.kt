@@ -3235,4 +3235,18 @@ Brže|Быстрее
 Film ide sporije, a glas zadržava normalnu visinu.|Фильм идёт медленнее, голос сохраняет обычную высоту.
 Normalna brzina, kako je film snimljen.|Обычная скорость, как снят фильм.
 Film ide brže, a glas zadržava normalnu visinu.|Фильм идёт быстрее, голос сохраняет обычную высоту.
+Po tvom jeziku|По твоему языку
+Audio staza|Звуковая дорожка
+Podešavanje zvuka|Настройки звука
+Dolby direktno na TV|Dolby напрямую на ТВ
+Zeleno su zvučnici koje ova staza koristi.|Зелёным — динамики этой дорожки.
+Kad zvuk kasni ili žuri za slikom. Pamti se za ovaj film ili kanal.|Когда звук отстаёт или опережает картинку. Запоминается для этого фильма или канала.
+Šalje Dolby zvuk direktno na TV ili zvučnik. Ako neki kanali nemaju zvuk, ostavi isključeno.|Передаёт звук Dolby прямо на ТВ или колонку. Если на каких-то каналах нет звука, оставь выключенным.
+Vrati na nulu|Сбросить на ноль
+Zvuk kasni → ranije|Звук отстаёт → раньше
+Zvuk žuri → kasnije|Звук спешит → позже
+Zvuk ranije|Звук раньше
+Zvuk kasnije|Звук позже
+Zvuk kasni za slikom (usta se pomjeraju prije glasa)? Pomjeri zvuk ranije. Svaki klik dodaje korak.|Звук отстаёт (губы двигаются раньше голоса)? Сдвинь звук раньше. Каждое нажатие добавляет шаг.
+Sada ukupno|Сейчас всего
 """.trimIndent()

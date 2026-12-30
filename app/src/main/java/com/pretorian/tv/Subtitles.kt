@@ -59,22 +59,82 @@ fun AudioPicker(url: String, current: String?, onDismiss: () -> Unit, onPick: (S
         list == null -> listOf(RotorItem("x", tr("Provjeravam audio staze…")))
         failed -> listOf(RotorItem("x", tr("Staze se nisu mogle pročitati. Izaberi audio u plejeru: strelica dole › Audio.")))
         list.size <= 1 -> listOfNotNull(list.firstOrNull()?.let { RotorItem("one", trackLabel(it, true), audioIcon(trackLabel(it, true)), check = true) } ?: RotorItem("x", tr("Film ima samo jednu audio stazu")))
-        else -> listOf(RotorItem("auto", tr("Automatski"), R.drawable.lc_sparkles, check = if (current == null) true else null)) +
-            list.mapIndexed { i, f -> RotorItem("t:$i", trackLabel(f, true), audioIcon(trackLabel(f, true)), check = if (current == trackLabel(f, true)) true else null) }
+        else -> listOf(RotorItem("auto", tr("Automatski"), R.drawable.lc_sparkles, check = if (current == null) true else null, value = if (Nd.on) tr("Po tvom jeziku") else null)) +
+            list.mapIndexed { i, f -> RotorItem("t:$i", if (Nd.on) (iso2(f.language)?.let { langName(it) } ?: trackLabel(f, true)) else trackLabel(f, true), audioIcon(trackLabel(f, true)),
+                check = if (current == trackLabel(f, true)) true else null, value = if (Nd.on) chLabel(f.channelCount) else null) }
+    }.let { l ->
+        // owner 30.12.2026 (approved mockup audio_idea): AUDIO TRACK, then SOUND SETTINGS on the same screen
+        if (!Nd.on) l else listOf(RotorItem("h:tr", tr("Audio staza"))) + l + RotorItem("h:set", tr("Podešavanje zvuka")) +
+            listOfNotNull(if (Tech.audioDelay) RotorItem("adelay", tr("Pomak zvuka"), R.drawable.lc_clock, value = AudioDelay.label(AudioDelay.of(url))) else null,
+                RotorItem("dolby", tr("Dolby direktno na TV"), R.drawable.lc_volume, check = if (Prefs.bool("audio_passthrough", false)) true else null))  // i18n-ignore
     }
+    var shiftOpen by remember { mutableStateOf(false) }
+    @Suppress("UNUSED_VARIABLE") val dRev = AudioDelay.rev
+    if (shiftOpen) { NdAudioShift(url) { shiftOpen = false }; return }
     RotorSheet(onDismiss, bg = R.drawable.nd_bg_set_records) {
-        Rotor(items, items.firstOrNull { it.check == true }?.id ?: items[0].id, onSelect = {}, rowsWidth = if (Nd.on) .48f else .40f, title = tr("Audio staze"),
+        androidx.compose.runtime.CompositionLocalProvider(LocalNdCaps provides Nd.on, LocalNdTop provides Nd.on) {
+        Rotor(items, items.firstOrNull { it.check == true && it.id != "dolby" }?.id ?: items.first { !it.id.startsWith("h:") }.id, onSelect = {}, rowsWidth = if (Nd.on) .40f else .40f, title = tr("Audio staze"),  // i18n-ignore
             onActivate = { a ->
                 when {
                     a.id == "auto" -> onPick(null)
                     a.id == "one" -> onDismiss()
+                    a.id == "adelay" -> shiftOpen = true
+                    a.id == "dolby" -> { Prefs.put("audio_passthrough", !Prefs.bool("audio_passthrough", false)); AudioDelay.rev++ }  // i18n-ignore
                     a.id.startsWith("t:") -> list?.getOrNull(a.id.removePrefix("t:").toInt())?.let { f -> onPick(StreamTrack(iso2(f.language), f.label, trackLabel(f, true))) }
                 }
             },
         ) { a ->
-            MenuExplain(R.drawable.lc_volume, a.label,
+            val f = a.id.removePrefix("t:").toIntOrNull()?.takeIf { a.id.startsWith("t:") }?.let { list?.getOrNull(it) }
+            if (Nd.on && f != null) RotorInfo(R.drawable.lc_volume, a.label.uppercase(), trackLabel(f, true), null) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { NdSpeakers(f.channelCount)
+                    T(tr("Zeleno su zvučnici koje ova staza koristi."), 13.sp, Color(0xAAFFFFFF)) } }
+            else if (Nd.on && a.id == "adelay") RotorInfo(R.drawable.lc_clock, a.label, tr("Kad zvuk kasni ili žuri za slikom. Pamti se za ovaj film ili kanal."), null)
+            else if (Nd.on && a.id == "dolby") RotorInfo(R.drawable.lc_volume, a.label, tr("Šalje Dolby zvuk direktno na TV ili zvučnik. Ako neki kanali nemaju zvuk, ostavi isključeno."), null)  // i18n-ignore
+            else MenuExplain(R.drawable.lc_volume, a.label,
                 if (a.id == "auto") tr("Bira stazu po tvojim jezicima zvuka:") + " " + langList(Prefs.audioLangs) else tr("Zvuk filma na ovom jeziku i u ovom formatu."),
                 active = a.check == true)
+        }
+        }
+    }
+}
+
+/** "5.1", "2.0", "7.1" from the channel count */
+internal fun chLabel(n: Int): String? = when { n <= 0 -> null; n == 1 -> "1.0"; n == 2 -> "2.0"; n == 6 -> "5.1"; n == 8 -> "7.1"; else -> "$n ch" }  // i18n-ignore
+
+/** a small room with the speakers a track uses (green) */
+@Composable
+internal fun NdSpeakers(ch: Int) {
+    val on: (String) -> Boolean = { s -> when (s) { "L", "R" -> ch >= 2 || ch <= 0; "C" -> ch >= 3 || ch == 1; "SUB" -> ch >= 6; else -> ch >= 5 } }  // i18n-ignore
+    Box(Modifier.size(300.dp, 120.dp).clip(Rnd(12.dp)).background(Color(0x59000000)).border(1.dp, Color(0x26FFFFFF), Rnd(12.dp))) {
+        Box(Modifier.align(Alignment.TopCenter).padding(top = 6.dp).size(80.dp, 6.dp).clip(Rnd(3.dp)).background(Color(0x80FFFFFF)))
+        @Composable fun spk(l: String, x: androidx.compose.ui.unit.Dp, y: androidx.compose.ui.unit.Dp) = Box(Modifier.offset(x, y).size(32.dp).clip(Rnd(8.dp))
+            .background(if (on(l)) Color(0x5934B27B) else Color(0x14FFFFFF)).border(1.dp, if (on(l)) Color(0xE634B27B) else Color(0x40FFFFFF), Rnd(8.dp)), contentAlignment = Alignment.Center) { T(l, 10.sp, Color.White, FontWeight.SemiBold) }
+        spk("L", 40.dp, 18.dp); spk("C", 134.dp, 22.dp); spk("R", 228.dp, 18.dp); spk("LS", 20.dp, 78.dp); spk("SUB", 134.dp, 80.dp); spk("RS", 248.dp, 78.dp)  // i18n-ignore
+    }
+}
+
+/** owner 30.12.2026 (approved mockup more_audioshift): every press adds its step; the total stays on the right */
+@Composable
+fun NdAudioShift(url: String, onBack: () -> Unit) {
+    @Suppress("UNUSED_VARIABLE") val r = AudioDelay.rev
+    val cur = AudioDelay.of(url)
+    val items = listOf(RotorItem("z", tr("Vrati na nulu"), R.drawable.lc_rotate_ccw, check = if (cur == 0) true else null, value = "0 ms"),  // i18n-ignore
+        RotorItem("h:e", tr("Zvuk kasni → ranije"))) + listOf(-50, -100, -200).map { RotorItem("s:$it", AudioDelay.label(it), R.drawable.lc_volume) } +
+        RotorItem("h:l", tr("Zvuk žuri → kasnije")) + listOf(50, 100, 200).map { RotorItem("s:$it", AudioDelay.label(it), R.drawable.lc_volume) }
+    androidx.activity.compose.BackHandler { onBack() }
+    RotorSheet(onBack, bg = R.drawable.nd_bg_set_records) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalNdCaps provides true, LocalNdTop provides true) {
+        Rotor(items, "s:-50", onSelect = {}, rowsWidth = .40f, title = tr("Pomak zvuka"), onLeft = { onBack(); true },
+            onActivate = { a ->
+                if (a.id == "z") AudioDelay.set(url, 0) else a.id.removePrefix("s:").toIntOrNull()?.let { AudioDelay.set(url, (cur + it).coerceIn(-2000, 2000)) }
+                AudioDelay.use(url); AudioDelay.rev++
+            }) { a ->
+            RotorInfo(R.drawable.lc_volume, if (a.id == "z") a.label else (if ((a.id.removePrefix("s:").toIntOrNull() ?: 0) < 0) tr("Zvuk ranije") else tr("Zvuk kasnije")) + " · " + a.label,
+                tr("Zvuk kasni za slikom (usta se pomjeraju prije glasa)? Pomjeri zvuk ranije. Svaki klik dodaje korak."), null) {
+                Box(Modifier.clip(Rnd(8.dp)).background(Color(0x4034B27B)).border(1.dp, Color(0x9934B27B), Rnd(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp)) {
+                    T(tr("Sada ukupno") + ": " + AudioDelay.label(cur), 14.sp, Color.White, FontWeight.SemiBold) }
+            }
+        }
         }
     }
 }
