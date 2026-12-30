@@ -3,6 +3,7 @@
 - Hold-OK and option menus no longer open and close at once (the opening OK ran the first option, e.g. favourites).
 - The explanation on the right: the name always in one line, no "Chosen" label, never over the "more" hint.
 - TV: four programme lines under the preview.
+- Live sleep timer: modern icons, 15 min added, a clock with the stop time and one sentence on the right.
 
 3.0.3.4 – NEW DAWN like the approved pictures
 

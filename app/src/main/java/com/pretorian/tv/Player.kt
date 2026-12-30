@@ -1447,10 +1447,15 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                                     }
                                 })
                         }
-                        LiveUi.MORE_SLEEP -> Rotor(listOf(RotorItem("0", tr("Isključen"), if (Nd.on) R.drawable.lc_x else null, check = if (Sleep.until <= 0) true else null)) +
-                                listOf(30, 60, 90).map { m -> RotorItem("$m", trf("%s min", m), if (Nd.on) (if (m == 30) R.drawable.lc_clock else if (m == 60) R.drawable.lc_alarm_clock else R.drawable.lc_moon) else null) },
+                        LiveUi.MORE_SLEEP -> Rotor(listOf(RotorItem("0", tr("Isključen"), if (Nd.on) sleepIcon(0) else null, check = if (Sleep.until <= 0) true else null)) +
+                                listOf(15, 30, 60, 90).map { m -> RotorItem("$m", trf("%s min", m), if (Nd.on) sleepIcon(m) else null) },
                             "0", onSelect = {}, rowsWidth = .36f, title = tr("Tajmer za spavanje"), focusRequester = panelFr,
-                            onActivate = { a -> val m = a.id.toInt(); Sleep.until = if (m == 0) 0 else System.currentTimeMillis() + m * 60_000L; lv = LiveUi.MORE })
+                            onActivate = { a -> val m = a.id.toInt(); Sleep.until = if (m == 0) 0 else System.currentTimeMillis() + m * 60_000L; lv = LiveUi.MORE },
+                            // owner 30.12.: like the film menu — a clock with the stop time and one sentence on the right
+                            side = if (Nd.on) ({ a -> val m = a.id.toIntOrNull() ?: 0
+                                val left = if (Sleep.until > 0) ((Sleep.until - System.currentTimeMillis()) / 60_000L).toInt().coerceAtLeast(1) else 0
+                                val (h, b) = sleepText(m, left)
+                                MenuExplain(sleepIcon(m), h, b, active = a.check == true, art = { SleepClock(m) }) }) else null)
                         LiveUi.MORE_AUDIO -> {
                             val auds = tracksOf(player, MC.TRACK_TYPE_AUDIO)
                             Rotor(auds.mapIndexed { k, t -> RotorItem("a:$k", t.label, if (Nd.on) R.drawable.lc_volume else null, check = if (t.selected) true else null) }.ifEmpty { info(tr("Nema")) },

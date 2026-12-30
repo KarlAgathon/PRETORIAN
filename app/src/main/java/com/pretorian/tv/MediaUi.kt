@@ -144,7 +144,7 @@ fun sleepIcon(m: Int): Int = when (m) { 0 -> R.drawable.lc_timer_off; 15 -> R.dr
 
 /** a ring that fills with the chosen time (of 90 min) and the clock time when playback stops */
 @Composable
-private fun SleepClock(m: Int) {
+internal fun SleepClock(m: Int) {
     val end = androidx.compose.runtime.remember(m) { if (m == 0) null else java.text.SimpleDateFormat("HH:mm", java.util.Locale.GERMANY).format(java.util.Date(System.currentTimeMillis() + m * 60_000L)) }  // i18n-ignore
     Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
@@ -304,3 +304,14 @@ fun PictureDrawing(mode: Int) {
             if (mode == 5) T(tr("rubovi se odsijeku"), 13.sp, androidx.compose.ui.graphics.Color.White, modifier = androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(6.dp))
         }
 }
+
+/** owner 30.12.: the same name and sentence for a sleep time in the film menu and in the live player */
+fun sleepText(m: Int, left: Int): Pair<String, String> =
+    (if (m == 0) tr("Tajmer isključen") else trf("Zaustavi za %s min", m)) to
+        ((if (left > 0) trf("Sada se zaustavlja za %s min.", left) + " " else "") + tr(when (m) {
+            0 -> "Film ili serija igra do kraja, ništa se ne gasi samo."
+            15 -> "Kratko: za kraj epizode prije spavanja."
+            30 -> "Pola sata: jedna epizoda serije."
+            60 -> "Sat vremena: dvije epizode ili pola filma."
+            else -> "Sat i po: otprilike cijeli film."
+        }))
