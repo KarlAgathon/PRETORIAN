@@ -220,10 +220,11 @@ fun NdRow(
             if (icon != null) NdIcon(icon, 21.dp, col)
             lead?.invoke()
             Column(Modifier.weight(1f)) {
-                if (caps) NdCutText(label.uppercase(), 18f, col, spacing = .06f) else T(label, 18.sp, col)
-                if (sub != null) T(sub, 12.5.sp, Nd.Dim)
+                val ls = LocalNdListScale.current
+                if (caps) NdCutText(label.uppercase(), 18f * ls, col, spacing = .06f) else T(label, (18f * ls).sp, col)
+                if (sub != null) T(sub, (12.5f * ls.coerceAtLeast(.9f)).sp, Nd.Dim)
             }
-            if (value != null) T(value, 15.5.sp, valueColor)
+            if (value != null) T(value, (15.5f * LocalNdListScale.current).sp, valueColor)
             if (toggle != null) NdToggle(toggle)
             trailing?.invoke()
             if (chevron) NdIcon(R.drawable.lc_chevron_right, 17.dp, Nd.Dim)

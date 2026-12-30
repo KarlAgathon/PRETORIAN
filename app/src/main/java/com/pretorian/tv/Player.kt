@@ -2212,14 +2212,14 @@ internal fun <T> NdAudioDrop(tracks: List<Triple<androidx.media3.common.Format, 
     LaunchedEffect(Unit) { delay(150); fr.tryFocus() }
     val sel = tracks.indexOfFirst { it.second }.coerceAtLeast(0)
     NdDropDialog(onDismiss) {
-        Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp).width(480.dp).ndPanel(16.dp).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp).width(400.dp).ndPanel(14.dp).padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             NdCutText(tr("Audio staza").uppercase(), 13f, Nd.Dim, FontWeight.SemiBold, Modifier.padding(start = 8.dp, bottom = 4.dp), spacing = .1f)
             if (tracks.isEmpty()) T(tr("Nije dostupno"), 15.sp, Nd.Dim, modifier = Modifier.padding(8.dp))
             tracks.forEachIndexed { i, (f, on, t) ->
                 val code = iso2(f.language)
                 val surround = f.channelCount >= 6
                 val sub = listOfNotNull(tr(if (surround) "Surround" else if (f.channelCount == 1) "Mono" else "Stereo"), chLabel(f.channelCount), codecName(f.sampleMimeType)).joinToString(" · ")  // i18n-ignore
-                NdRow(code?.let { langName(it) } ?: f.label ?: trf("Staza %s", i + 1), sub = sub, height = 56.dp, focusRequester = if (i == sel) fr else null,
+                NdRow(code?.let { langName(it) } ?: f.label ?: trf("Staza %s", i + 1), sub = sub, height = 46.dp, focusRequester = if (i == sel) fr else null,
                     lead = { NdLangBadge(code ?: "?") },
                     trailing = { if (on) Ico(R.drawable.lc_check, 20.dp, Color(0xFF34B27B)) }) { onPick(t) }
             }
@@ -2239,7 +2239,7 @@ internal fun <T> NdSubsDrop(tracks: List<Triple<androidx.media3.common.Format, B
     LaunchedEffect(Unit) { delay(150); fr.tryFocus() }
     val sel = tracks.indexOfFirst { it.second }
     NdDropDialog(onDismiss) {
-        Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp).width(480.dp).ndPanel(16.dp).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp).width(400.dp).ndPanel(14.dp).padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             NdCutText(tr("Titlovi").uppercase(), 13f, Nd.Dim, FontWeight.SemiBold, Modifier.padding(start = 8.dp, bottom = 4.dp), spacing = .1f)
             NdRow(tr("Isključeno"), icon = R.drawable.lc_x, height = 44.dp, focusRequester = if (sel < 0) fr else null,
                 trailing = { if (off) Ico(R.drawable.lc_check, 20.dp, Color(0xFF34B27B)) }) { onOff() }
@@ -2247,7 +2247,7 @@ internal fun <T> NdSubsDrop(tracks: List<Triple<androidx.media3.common.Format, B
                 val code = iso2(f.language)
                 val sub = listOfNotNull(tr("Iz filma"), f.label?.takeIf { it.isNotBlank() && !it.equals(code?.let { c -> langName(c) }, true) },
                     if ((f.selectionFlags and androidx.media3.common.C.SELECTION_FLAG_FORCED) != 0) tr("Prisilni") else null).joinToString(" · ")
-                NdRow(code?.let { langName(it) } ?: f.label ?: trf("Titl %s", i + 1), sub = sub, height = 56.dp, focusRequester = if (i == sel) fr else null,
+                NdRow(code?.let { langName(it) } ?: f.label ?: trf("Titl %s", i + 1), sub = sub, height = 46.dp, focusRequester = if (i == sel) fr else null,
                     lead = { NdLangBadge(code ?: "?") }, trailing = { if (on) Ico(R.drawable.lc_check, 20.dp, Color(0xFF34B27B)) }) { onPick(t) }
             }
             Box(Modifier.padding(vertical = 4.dp).fillMaxWidth().height(1.dp).background(Color(0x1FFFFFFF)))
@@ -2316,6 +2316,6 @@ internal fun NdDropDialog(onDismiss: () -> Unit, content: @Composable androidx.c
             val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
             if (!ok || armed[0]) return@onPreviewKeyEvent false
             if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) { armed[0] = true; false } else true
-        }, content = content)
+        }) { androidx.compose.runtime.CompositionLocalProvider(LocalNdListScale provides .8f) { content() } }
     }
 }
