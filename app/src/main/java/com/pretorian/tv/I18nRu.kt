@@ -3286,4 +3286,5 @@ Interni plejer|Встроенный плеер
 Zapamti izbor|Запомнить выбор
 Ugrađeni plejer Media Centera: titlovi, audio, tajmer i sve iz ovog menija.|Встроенный плеер Media Center: субтитры, звук, таймер и всё из этого меню.
 Uključeno: plejer koji izabereš postaje zadani (zeleni ✓), filmovi i serije se odmah otvaraju u njemu.|Вкл.: выбранный плеер становится основным (зелёная ✓); фильмы и сериалы сразу открываются в нём.
+Sezone|Сезоны
 """.trimIndent()

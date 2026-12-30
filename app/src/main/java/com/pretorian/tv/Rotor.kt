@@ -405,7 +405,9 @@ private fun NdRotorList(
     val sideScroll = remember { androidx.compose.foundation.ScrollState(0) }
     var inSide by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (index - 3).coerceAtLeast(0))
+    // owner 30.12.2026 (photo: the first row cut at the top): NEW DAWN lists always open from the very top; they scroll
+    // only when the focused row would really leave the screen
+    val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = if (Nd.on) 0 else (index - 3).coerceAtLeast(0))
     val leaveDown = LocalNdLeaveDown.current
     val arrowStyle = LocalNdArrowFocus.current
     LaunchedEffect(index) {
@@ -419,6 +421,7 @@ private fun NdRotorList(
                 index < first -> list.animateScrollToItem(index)
                 index > last -> list.animateScrollToItem((index - (vis.size - 2)).coerceAtLeast(0))
                 index == 0 -> list.animateScrollToItem(0)   // the very first row always whole, never cut at the top
+                first == 0 && list.firstVisibleItemScrollOffset == 0 && !list.canScrollForward -> {}   // everything fits: never move
                 index <= first && first > 0 -> list.animateScrollBy(-rowPx, androidx.compose.animation.core.tween(180))
                 index >= last - 1 && last < items.lastIndex -> list.animateScrollBy(rowPx, androidx.compose.animation.core.tween(180))
                 else -> {

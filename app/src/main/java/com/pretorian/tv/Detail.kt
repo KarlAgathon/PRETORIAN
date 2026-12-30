@@ -410,7 +410,7 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
         val left = if (!Nd.on) left0 else if (showSeasons) seasonRows else
             left0.filter { !it.id.startsWith("s:") && (it.id != "play" || np?.started == true) }.let { l ->
                 val i = if (l.firstOrNull()?.id == "play") 1 else 0
-                l.take(i) + RotorItem("seasons", tr("Sezone i epizode"), R.drawable.lc_layers, value = "${seasons.size}", chevron = true) + l.drop(i)
+                l.take(i) + RotorItem("seasons", tr("Sezone"), R.drawable.lc_layers, value = "${seasons.size}", chevron = true) + l.drop(i)
             }
         androidx.activity.compose.BackHandler(enabled = Nd.on && showSeasons) { showSeasons = false; DetailMem.seriesLeft = "seasons" }
         val scope2 = androidx.compose.runtime.rememberCoroutineScope()
