@@ -3456,4 +3456,44 @@ Dodano u favorite: %s|Добавлено в избранное: %s
 Poništi oznake|Снять отметки
 Premjesti = nestaju iz stare grupe i pojave se u izabranoj.|Перенести = уходят из старой группы и появляются в выбранной.
 Premješteno: %s|Перенесено: %s
+zvuk preko boxa|звук через приставку
+Premotavanje ◀ ▶|Перемотка ◀ ▶
+Prilagodi frekvenciju TV-a (AFR)|Подстроить частоту ТВ (AFR)
+Dekoder|Декодер
+Plejer za filmove i serije|Плеер для фильмов и сериалов
+Vrijeme čekanja, aktivna provjera kanala, file manager, vrati zadano|Время ожидания, активная проверка каналов, файловый менеджер, сброс
+Moji jezici titla · redom kako se biraju|Мои языки субтитров · в порядке выбора
+Nijedan jezik — titl od providera.|Нет языка — субтитры провайдера.
+glavni|основной
+Dodaj jezik ili promijeni redoslijed|Добавить язык или изменить порядок
+Kako se bira titl|Как выбираются субтитры
+Titl se uključuje sam|Субтитры включаются сами
+Izgled titla · pregled uživo|Вид субтитров · живой просмотр
+Font|Шрифт
+Online izvori|Онлайн-источники
+besplatan API ključ s profila na stranici servisa; ostaje samo na ovom TV-u|бесплатный API-ключ из профиля на сайте сервиса; остаётся только на этом ТВ
+Pomak|Сдвиг
+Titl kasni ili žuri — podešava se u gledanju (Titlovi › Pomak titla, −30 do +30 s).|Субтитры опаздывают или спешат — настраивается при просмотре (Субтитры › Сдвиг, −30…+30 с).
+Sad ću malo pojačati vatru.|Сейчас я немного прибавлю огонь.
+Moj jezik zvuka|Мой язык звука
+zvuk providera|звук провайдера
+od providera|от провайдера
+Ako ga film ili kanal nema, svira zvuk providera; u plejeru se uvijek može izabrati bilo koji zvuk.|Если её нет в фильме или канале, играет звук провайдера; в плеере всегда можно выбрать любую дорожку.
+Zvučnici|Динамики
+Dolby / DTS direktno na TV|Dolby / DTS напрямую на ТВ
+FFmpeg zvuk kad box nema dekoder|Звук FFmpeg, если у приставки нет декодера
+Pomak zvuka po kanalu|Сдвиг звука по каналу
+u plejeru: Više › Pomak zvuka|в плеере: Ещё › Сдвиг звука
+Uključi Dolby samo ako TV ili soundbar zna Dolby — inače neki kanali ostanu bez zvuka.|Включай Dolby, только если ТВ или саундбар его поддерживают — иначе некоторые каналы останутся без звука.
+Kad slika stane|Когда изображение замирает
+Zaštita uključena|Защита включена
+Čekaj prije popravke|Ждать перед исправлением
+Ako ne proradi|Если не заработает
+Kako to izgleda|Как это выглядит
+slika stala|картинка замерла
+spajam 1/4|переподключение 1/4
+drugi izvor|другой источник
+Uvijek se prvo zatvori stari tok — provajder dozvoljava samo jednu vezu, nikad dvije odjednom.|Старый поток всегда закрывается первым — провайдер разрешает одно подключение, никогда два сразу.
+Zadnjih 7 dana|Последние 7 дней
+zastoja popravljeno samo|зависаний исправлено само
 """.trimIndent()
