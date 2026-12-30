@@ -62,6 +62,7 @@ fun NdSourcesTab(tab: Int, ctl: NdSetCtl) {
 /* ------------------------------------------------------------------ PLAYLISTE */
 
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 private fun NdPlaylistsTab(ctl: NdSetCtl) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -92,23 +93,29 @@ private fun NdPlaylistsTab(ctl: NdSetCtl) {
             NdCutText(p.name, 30f, Nd.Text, FontWeight.Bold)
             T(listOfNotNull(maskHost(p.server.ifBlank { if (p.type == SourceType.M3U) "" else p.url })?.let { trf("server %s", it) }, maskUser(p.user)?.let { trf("korisnik %s", it) },
                 chk?.let { trf("zadnje osvježeno %s", ndAgo(it.first)) }).joinToString(" · ").ifBlank { " " }, 13.sp, Nd.Dim, maxLines = 1)
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // two rows of two (owner photo 30.12.: four in one row were cut to "…")
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val d = daysLeft(p)
                 NdMini(tr("Ističe"), expMs(p)?.let { dateStr(it) } ?: if (p.exp == "0") tr("nikad") else "—",
                     when { d == null -> " "; d < 0 -> tr("istekla"); else -> trf("još %s dana", d) }, daysCol(d), Modifier.weight(1f))
                 val created = a?.optString("created")?.toLongOrNull()?.takeIf { it > 0 }?.let { it * 1000 }
                 val months = if (created != null && expMs(p) != null) ((expMs(p)!! - created) / (30.4 * 86_400_000L)).toInt().takeIf { it > 0 } else null
                 NdMini(tr("Traje od"), created?.let { dateStr(it) } ?: "—", months?.let { trf("paket %s mj.", it) } ?: " ", Nd.Text, Modifier.weight(1f))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val mx = a?.optString("max")?.ifBlank { null }; val ac = a?.optString("active")?.ifBlank { null }
                 NdMini(tr("Veze"), if (mx != null) (ac ?: "—") + " / " + mx else "—", tr("istovremeno"), Nd.Text, Modifier.weight(1f))
                 NdMini(tr("Status"), when { chk == null -> "—"; chk.second -> tr("Radi"); else -> tr("Greška") },
                     chk?.let { if (!it.second && it.third.isNotBlank()) it.third else ndAgo(it.first) } ?: " ", if (chk?.second == false) Nd.Red else if (chk != null) Nd.Green else Nd.Soft, Modifier.weight(1f))
             }
+            }
             val created = a?.optString("created")?.toLongOrNull()?.takeIf { it > 0 }?.let { it * 1000 }
             val e = expMs(p)
             if (created != null && e != null && e > created) NdBar((System.currentTimeMillis() - created).toFloat() / (e - created), daysCol(daysLeft(p)), Modifier.fillMaxWidth())
             RefreshCenter.label()?.let { T(it, 13.sp, Nd.Soft) }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 4.dp)) {
+            // the buttons go to a second line when they do not fit (never cut)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
                 fun toggle() {
                     Store.activate(ctx, p.id); Repo.clear(); ctl.nav.playlistsChanged(); rev++
                     if (Store.playlists(ctx).firstOrNull { it.id == p.id }?.active == true) Import.missing(ctx)

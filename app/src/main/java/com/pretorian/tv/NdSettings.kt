@@ -171,12 +171,13 @@ fun NdSettingsRoot(nav: Nav, ses: SetSession, e: SetEntry) {
     LaunchedEffect(inside) {
         val crumbTitle = ND_CATS.firstOrNull { it.id == cat }?.title ?: if (cat == "search") "Traži postavku" else ""  // i18n-ignore
         Dawn.crumb = if (inside) tr(crumbTitle) else ""
-        if (!inside) rowFrs[cat]?.tryFocus()
+        if (!inside) { kotlinx.coroutines.delay(60); rowFrs[cat]?.tryFocus() }
     }
     CompositionLocalProviderIcon {
         Row(Modifier.fillMaxSize().padding(start = 4.dp, end = 18.dp)) {
             // ---- the categories (never focusable while the page on the right has the focus)
-            Column(Modifier.width(330.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 6.dp),
+            // owner 30.12.2026: an opened category takes the whole screen (the list on the left hides); Back brings the list again
+            if (!inside) Column(Modifier.width(330.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 // owner-approved set_search: the search opens on the right, results while typing
                 NdRow(tr("Traži postavku"), caps = true, height = 46.dp, focusRequester = rowFrs["search"],
@@ -201,21 +202,30 @@ fun NdSettingsRoot(nav: Nav, ses: SetSession, e: SetEntry) {
                         onFocus = { NdSet.cat = c.id; e.focus = SettingsTree.rowKey(c.id); SettingsNav.last = c.id }) { open(c.id) }
                 }
             }
-            Spacer(Modifier.width(36.dp))
-            Box(Modifier.weight(1f).fillMaxHeight()) {
+            if (!inside) Spacer(Modifier.width(36.dp)) else Spacer(Modifier.width(14.dp))
+            // the hint has its own line under the page (it never lies over the cards)
+            Column(Modifier.weight(1f).fillMaxHeight()) {
                 val ctl = remember(cat) { NdSetCtl(nav, ses, cat) }
-                if (inside) NdTabbed(ctl)
-                else NdCatPreview(cat)
+                Box(Modifier.fillMaxWidth().weight(1f)) {
+                    if (inside) NdTabbed(ctl)
+                    else NdCatPreview(cat)
+                }
                 T(if (inside) tr("◀ ▶ kartice · ▲ ▼ pomjeri stranicu · Nazad · lista") else tr("OK · otvori · ▶ kartice desno · Nazad · početna"),
-                    12.sp, Nd.Dim, modifier = Modifier.align(Alignment.BottomStart))
+                    12.sp, Nd.Dim, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
             }
         }
     }
 }
 
 @Composable
-private fun CompositionLocalProviderIcon(content: @Composable () -> Unit) =
-    androidx.compose.runtime.CompositionLocalProvider(LocalNdIconBadge provides true, content = content)
+private fun CompositionLocalProviderIcon(content: @Composable () -> Unit) {
+    // owner 30.12.2026 (real TV photo, "pogledaj font proporcije"): the Settings pages were drawn at the big NEW DAWN scale,
+    // so tiles, buttons and cards were cut ("…"). Settings is drawn 18 % smaller as a whole (text and boxes together, the
+    // proportions of the approved mockups) and never grows with the system font size beyond the design.
+    val d = androidx.compose.ui.platform.LocalDensity.current
+    val small = remember(d) { androidx.compose.ui.unit.Density(d.density * .82f, d.fontScale.coerceAtMost(1f)) }
+    androidx.compose.runtime.CompositionLocalProvider(LocalNdIconBadge provides true, androidx.compose.ui.platform.LocalDensity provides small, content = content)
+}
 
 /** the right side while a category is only focused: its overview, nothing focusable */
 @Composable

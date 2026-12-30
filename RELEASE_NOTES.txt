@@ -1,3 +1,9 @@
+3.0.4.3 – Settings fit the screen
+
+- Settings drawn smaller as a whole (text and boxes together), so nothing is cut to "…" any more.
+- An opened category takes the whole screen; the list on the left hides. Back brings the list again.
+- Playlist card: the four small boxes in two rows, buttons go to a second line when needed; the hint at the bottom no longer lies over the cards.
+
 3.0.4.2 – new Settings
 
 - Settings rebuilt: categories on the left, the page on the right, tabs replace the page in place; coloured icons, smaller fonts.
