@@ -38,12 +38,7 @@ import kotlinx.coroutines.withContext
  * =================================================================================================================== */
 
 /** the streaming services of Movies › Streaming (TMDB watch-provider ids; films only) */
-val MOVIE_SERVICES = listOf(
-    Service("Netflix", "", "8"), Service("Prime Video", "", "9%7C119"), Service("Disney+", "", "337"),  // i18n-ignore
-    Service("Apple TV+", "", "350"), Service("HBO Max", "", "1899%7C384"), Service("Paramount+", "", "531"),  // i18n-ignore
-    Service("SkyShowtime", "", "1773"), Service("WOW", "", "30"), Service("Starz", "", "43"),  // i18n-ignore
-    Service("AMC+", "", "526"), Service("Hulu", "", "15"), Service("Peacock", "", "386"),  // i18n-ignore
-)
+val MOVIE_SERVICES get() = SERVICES
 
 /** one entry on the left of a two-pane list */
 class PaneGroup(val id: String, val name: String, val icon: Int? = null, val svc: Service? = null, val line: String? = null)
@@ -110,9 +105,11 @@ fun GroupTwoPane(groups: List<PaneGroup>, mem: HashMap<String, Int>, memKey: Str
 @Composable
 fun MovieStreamingPane(p: Playlist, mem: HashMap<String, Int>, nav: Nav) {
     // owner 30.11.: service names 15–20 % smaller (1.3 → 1.08)
-    GroupTwoPane(MOVIE_SERVICES.map { PaneGroup(it.name, it.name, svc = it) }, mem, "mst", nav, scale = 1.08f,
+    val svcs = rememberServices(p, false)
+    GroupTwoPane((svcs ?: emptyList()).map { PaneGroup(it.name, it.name, svc = it) }, mem, "mst", nav, scale = 1.08f,
         header = { g, n -> g.name + (n?.let { "  |  " + trf("Filmovi (%s)", it) } ?: "") },  // i18n-ignore
-        empty = "U tvojoj playlisti nema filmova ovog servisa") { g ->
+        empty = if (!Tmdb.enabled()) "Ova lista trenutno nije dostupna" else "U tvojoj playlisti nema filmova streaming servisa",
+        waiting = if (svcs == null) "Tražim servise…" else null, loadKey = svcs?.size) { g ->
         val s = MOVIE_SERVICES.first { it.name == g.id }
         VodMatch.match(p, false, "msvc:" + s.name, Tmdb.providerMovies(s.providers))  // i18n-ignore
     }

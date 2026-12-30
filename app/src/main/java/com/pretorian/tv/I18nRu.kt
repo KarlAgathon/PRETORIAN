@@ -3193,4 +3193,7 @@ od 100|из 100
 OK · Izmjeri ponovo|OK · Измерить снова
 Uredi podatke|Изменить данные
 Server, korisnik, lozinka · i telefonom|Сервер, пользователь, пароль · и с телефона
+Tražim servise…|Ищу сервисы…
+U tvojoj playlisti nema serija streaming servisa|В твоём плейлисте нет сериалов стриминговых сервисов
+U tvojoj playlisti nema filmova streaming servisa|В твоём плейлисте нет фильмов стриминговых сервисов
 """.trimIndent()

@@ -81,11 +81,39 @@ private val COUNTRY_TAG = Regex("\\s*\\((US|UK|AU|CA|NZ|DE|IE)\\)\\s*$", RegexOp
 
 /** A streaming service: [networks] = its own productions on TMDB, [providers] = everything it streams (TMDB watch providers). */
 data class Service(val name: String, val networks: String, val providers: String = "")
+// owner 30.12.2026: one list for Movies and Series, in CAPITALS, in this order
 val SERVICES = listOf(
-    Service("Netflix", "213", "8"), Service("Apple TV+", "2552", "350"), Service("Disney+", "2739", "337"),
-    Service("Prime Video", "1024", "9%7C119"), Service("HBO Max", "49%7C3186", "1899%7C384"), Service("Paramount+", "4330", "531"),
-    Service("Peacock", "3353", "386"), Service("Hulu", "453", "15"), Service("Starz", "318", "43"),
+    Service("NETFLIX", "213", "8"), Service("APPLE", "2552", "350"), Service("DISNEY", "2739", "337"),  // i18n-ignore
+    Service("AMAZON", "1024", "9%7C119"), Service("HBO", "49%7C3186", "1899%7C384"), Service("PARAMOUNT", "4330", "531"),  // i18n-ignore
+    Service("SHOWTIME", "67", "37%7C1773"), Service("AMC", "174", "526"), Service("HULU", "453", "15"),  // i18n-ignore
+    Service("PEACOCK", "3353", "386"), Service("STARZ", "318", "43"), Service("WOW", "", "30"),  // i18n-ignore
 )
+
+/** owner 30.12.2026: a service is shown only when the playlist has at least one of its titles (checked one by one, kept) */
+object StreamAvail {
+    private val known = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+    suspend fun has(p: Playlist, series: Boolean, s: Service): Boolean {
+        val k = p.id + "|" + series + "|" + s.name
+        known[k]?.let { return it }
+        val n = try {
+            if (series) VodMatch.match(p, true, "svc:" + s.name, (Tmdb.network(s.networks) + Tmdb.provider(s.providers)).distinctBy { it.id }).size
+            else VodMatch.match(p, false, "msvc:" + s.name, Tmdb.providerMovies(s.providers)).size  // i18n-ignore
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { return false }
+        return (n > 0).also { known[k] = it }
+    }
+}
+
+/** the services that have titles; null while the first ones are still being checked */
+@Composable
+fun rememberServices(p: Playlist, series: Boolean): List<Service>? {
+    var list by remember(p.id, series) { mutableStateOf<List<Service>?>(null) }
+    LaunchedEffect(p.id, series) {
+        val found = ArrayList<Service>()
+        for (s in SERVICES) { if (StreamAvail.has(p, series, s)) { found.add(s); list = found.toList() } }
+        if (list == null) list = emptyList()
+    }
+    return list
+}
 
 /** TMDB titles → the same titles in the playlist (name and year must agree). Nothing is shown that the playlist does not have. */
 object VodMatch {
@@ -687,6 +715,9 @@ private fun ContinueGallery(series: Boolean, mem: HashMap<String, Int>, key: Str
 @Composable
 private fun StreamingTwoPane(p: Playlist, mem: HashMap<String, Int>, nav: Nav) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val SERVICES = rememberServices(p, true) ?: run { Box(Modifier.fillMaxSize().padding(start = 40.dp, top = 40.dp)) { T(tr("Tražim servise…"), 18.sp, Rot.Soft) }; return }
+    if (SERVICES.isEmpty()) { Box(Modifier.fillMaxSize().padding(start = 40.dp, top = 40.dp)) {
+        T(tr(if (!Tmdb.enabled()) "Ova lista trenutno nije dostupna" else "U tvojoj playlisti nema serija streaming servisa"), 18.sp, Rot.Soft) }; return }
     var sel by remember { mutableStateOf(SERVICES.getOrNull(mem["st"] ?: 0)?.name ?: SERVICES[0].name) }
     var committed by remember { mutableStateOf(SERVICES.getOrNull(mem["stc"] ?: -1)?.name) }
     var inContent by remember { mutableStateOf(false) }
