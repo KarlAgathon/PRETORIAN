@@ -3581,4 +3581,7 @@ Otvori stranicu|Открыть страницу
 Nema zvuka|Нет звука
 Kanal koči|Канал тормозит
 Nema programa|Нет программы
+Isti kanal · %s izvora|Тот же канал · %s источников
+Tražim iste kanale…|Ищу те же каналы…
+Nema drugih izvora za ovaj kanal|Нет других источников для этого канала
 """.trimIndent()

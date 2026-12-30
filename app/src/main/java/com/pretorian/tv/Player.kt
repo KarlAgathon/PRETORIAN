@@ -337,6 +337,7 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
     var nowNext by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     /** full screen only: other channels of your playlist that show this same programme (a match from Sport, the same match by the guide, or the same channel from another source) */
     var sameShow by remember { mutableStateOf<List<Channel>>(emptyList()) }
+    var sameReady by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<String?>(null) }   // menu, audio, subs, info, fav, ext
     var side by remember { mutableStateOf<String?>(null) }     // channels, groups, epg (live only)
     // the player owns the focus: a left menu that held it before must not block the lists here
@@ -683,8 +684,14 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         else loadMedia(cur, subFile, 0L)
         nowNext = emptyList()
         val ch = cur.channel
-        if (s.live && ch != null && p != null) nowNext = Repo.nowNext(p, ch)
-        sameShow = if (s.live && ch != null && p != null) sameShowOf(p, ch, nowNext.getOrNull(0)?.first) else emptyList()
+        // owner 30.12.2026 (real TV: DOWN sometimes found nothing or kept waiting): the same channel from every active playlist is
+        // looked up at once (a local catalogue search, no stream is opened), then refined with the programme now on
+        sameReady = false; sameShow = emptyList()
+        if (s.live && ch != null && p != null) {
+            sameShow = sameShowAll(ctx, p, ch, null); sameReady = true
+            nowNext = Repo.nowNext(p, ch)
+            nowNext.getOrNull(0)?.first?.let { t -> sameShow = sameShowAll(ctx, p, ch, t) }
+        } else sameReady = true
     }
     LaunchedEffect(retryToken) {
         if (retryToken == 0) return@LaunchedEffect
@@ -1402,12 +1409,21 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 if (i >= 0) index = i else { items = listOf(PlayItem(c.name, c.url, c.logo, c.num.toString(), c)) + items.filterNot { it.url == c.url }; index = 0 }
             }
             // SAME EVENT (spec 11): only with the dock open and only when the guide proves other channels carry this event
-            val alts by androidx.compose.runtime.produceState(emptyList<Channel>(), item.url, lv == LiveUi.OPTIONS) {
-                value = if (lv == LiveUi.OPTIONS && ch != null) SameEvent.find(ctx, ch) else emptyList()
+            // owner 30.12.2026: DOWN must always show the other sources — the same channel from every active playlist
+            // (prepared as soon as the channel starts) first, then other channels the guide shows with the same event
+            val evAlts by androidx.compose.runtime.produceState(emptyList<Channel>(), item.url, lv == LiveUi.OPTIONS) {
+                value = if (lv == LiveUi.OPTIONS && ch != null) try { SameEvent.find(ctx, ch) } catch (_: Exception) { emptyList() } else emptyList()
             }
+            val alts = remember(sameShow, evAlts) { (sameShow + evAlts).distinctBy { it.url }.let { if (it.size > 1) it else emptyList() } }
             if (lv == LiveUi.OPTIONS && alts.size > 1) Box(Modifier.fillMaxSize().onFocusChanged { altFocused = it.hasFocus }) {
                 SameEventPanel(alts, item.url, altFr) { c -> lv = LiveUi.NONE; altFocused = false; tune(c) }
-            } else if (altFocused) altFocused = false
+            } else {
+                if (altFocused) altFocused = false
+                if (lv == LiveUi.OPTIONS) Box(Modifier.fillMaxSize()) {
+                    T(if (!sameReady) tr("Tražim iste kanale…") else tr("Nema drugih izvora za ovaj kanal"), 15.sp, C.Text, FontWeight.Bold,
+                        modifier = Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 36.dp).dawnGlass(14.dp).padding(horizontal = 16.dp, vertical = 10.dp))
+                }
+            }
             androidx.compose.runtime.SideEffect { altCount = if (lv == LiveUi.OPTIONS) alts.size else 0 }
             // MASTER DIRECTIVE 04–07 (owner 30.11.): EPG, Picture, History, More and every child of More are the SHARED vertical
             // rotor over the whole picture — arc corner to corner, fixed frame at half height, rows on the arc, fading by distance.
@@ -1722,8 +1738,8 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
         }
         // upper right, only with the controls open: the other channels with this programme (PROVIDER: in your playlist, selectable)
         if (bar && s.live && sameShow.size > 1 && dialog == null && side == null) {
-            Column(Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 36.dp).width(360.dp).dawnGlass(16.dp).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                T(trf("Dostupno (%s)", sameShow.size), 15.sp, C.Text, FontWeight.Bold, modifier = Modifier.padding(start = 6.dp, bottom = 2.dp))
+            Column(Modifier.align(Alignment.TopEnd).padding(top = 28.dp, end = 36.dp).width(400.dp).dawnGlass(16.dp).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                T(trf("Isti kanal · %s izvora", sameShow.size), 15.sp, C.Text, FontWeight.Bold, modifier = Modifier.padding(start = 6.dp, bottom = 2.dp))
                 // owner 30.12.2026: every copy of the channel, scrollable; the list is ready in the background when the channel starts
                 Column(Modifier.heightIn(max = 400.dp).then(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 sameShow.forEach { c ->
@@ -2338,3 +2354,12 @@ internal fun NdDropDialog(onDismiss: () -> Unit, content: @Composable androidx.c
 }
 
 private fun commonStart(a: String, b: String): Int { var i = 0; while (i < a.length && i < b.length && a[i] == b[i]) i++; return i }
+
+
+/** the same channel in every active playlist: its own playlist first, then the others; no stream is opened */
+suspend fun sameShowAll(ctx: android.content.Context, p: Playlist, ch: Channel, title: String?): List<Channel> {
+    val pls = listOf(p) + Store.actives(ctx).filter { it.id != p.id }
+    val out = ArrayList<Channel>()
+    for (pl in pls) { try { out += sameShowOf(pl, ch, title) } catch (_: Exception) {} }
+    return (listOf(ch) + out).distinctBy { it.url }.take(24).let { if (it.size > 1) it else emptyList() }
+}

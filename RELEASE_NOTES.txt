@@ -1,3 +1,13 @@
+3.0.4.2 – new Settings
+
+- Settings rebuilt: categories on the left, the page on the right, tabs replace the page in place; coloured icons, smaller fonts.
+- System: overview, update, statistics with charts, diagnostics as one full report (with QR to the phone), backup.
+- Playlists and EPG: expiry and start dates, edit details, activate other playlists; EPG lists per playlist and EPG search per channel.
+- Groups and channels: hold OK for Move, Hide, Lock, Rename, Delete (with a warning); move by shaking, OK to drop; select several channels and move them to a group.
+- Playback, Parental control, Look and language, Home and network, Notifications and reminders in the new layout.
+- Find a setting: results while typing with path and value, simple settings change right there, recent searches and common questions.
+- Live › DOWN: the same channel is looked up at once in every active playlist (no stream is opened); "Looking for the same channels…" while searching, "No other sources for this channel" when there are none.
+
 3.0.4.1 – more programme, more sources, My list on a hold
 
 - TV: under the window the running show and at least three next (up to five), never cut.

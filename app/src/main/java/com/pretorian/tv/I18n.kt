@@ -4050,6 +4050,9 @@ Otvori stranicu|Open the page|Seite öffnen|Otvori stranicu|Отвори стр�
 Nema zvuka|No sound|Kein Ton|Nema zvuka|Нема звука|Няма звук|Fără sunet|Ses yok|Niente audio|لا صوت
 Kanal koči|Channel stutters|Sender ruckelt|Kanal zapinje|Канал кочи|Каналът засича|Canalul se blochează|Kanal takılıyor|Il canale scatta|القناة تتقطع
 Nema programa|No guide|Kein Programm|Nema programa|Нема програма|Няма програма|Fără ghid|Rehber yok|Niente guida|لا دليل
+Isti kanal · %s izvora|Same channel · %s sources|Gleicher Sender · %s Quellen|Isti kanal · %s izvora|Исти канал · %s извора|Същият канал · %s източника|Același canal · %s surse|Aynı kanal · %s kaynak|Stesso canale · %s fonti|القناة نفسها · %s مصادر
+Tražim iste kanale…|Looking for the same channels…|Suche gleiche Sender…|Tražim iste kanale…|Тражим исте канале…|Търся същите канали…|Caut aceleași canale…|Aynı kanallar aranıyor…|Cerco gli stessi canali…|أبحث عن القنوات نفسها…
+Nema drugih izvora za ovaj kanal|No other sources for this channel|Keine anderen Quellen für diesen Sender|Nema drugih izvora za ovaj kanal|Нема других извора за овај канал|Няма други източници за този канал|Nicio altă sursă pentru acest canal|Bu kanal için başka kaynak yok|Nessun'altra fonte per questo canale|لا مصادر أخرى لهذه القناة
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {
