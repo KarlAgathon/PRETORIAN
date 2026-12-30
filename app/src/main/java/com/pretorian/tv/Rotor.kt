@@ -572,10 +572,11 @@ fun RotorInfo(icon: Int?, title: String, line: String? = null, ok: String? = nul
     if (Nd.on) {
         // owner 30.12.: the explanation stands on the right side of the screen, bigger, with room, never a lost small column
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-            androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth(.84f).verticalScroll(sc).padding(end = 14.dp, top = 8.dp, bottom = 28.dp)) {
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth(.84f).verticalScroll(sc).padding(end = 14.dp, top = 8.dp, bottom = 48.dp)) {
                 icon?.let { Box(Modifier.size(72.dp).clip(Rnd(16.dp)).background(Color(0x26FFFFFF)), contentAlignment = Alignment.Center) { Ico(it, 40.dp, Color.White) }; Spacer(Modifier.height(18.dp)) }
-                T(title, 32.sp, Color.White, FontWeight.Bold, maxLines = 2)
-                line?.let { Spacer(Modifier.height(10.dp)); T(it, 19.sp, Color(0xFFDDE1E6), maxLines = 9) }
+                // owner 30.12.: the name always in one line, in the same size as the explanation's heading everywhere
+                NdCutText(title, 26f, Color.White, FontWeight.Bold)
+                line?.let { Spacer(Modifier.height(10.dp)); T(it, 18.sp, Color(0xFFDDE1E6), maxLines = 9) }
                 extra?.let { Spacer(Modifier.height(20.dp)); it() }
                 ok?.let { Spacer(Modifier.height(22.dp))
                     Box(Modifier.clip(Rnd(8.dp)).background(Color(0x33FFFFFF)).padding(horizontal = 12.dp, vertical = 6.dp)) { T(it, 15.sp, Color.White, FontWeight.SemiBold) } }
@@ -699,6 +700,13 @@ fun SetInfoPanel() {
 /** "Izabrano": the first values one under another, the 4th and 5th fading out, a "+N" for the rest */
 @Composable
 fun ChosenList(values: List<String>) {
+    if (Nd.on) {
+        // owner 30.12.: no "CHOSEN" label — the current values as soft chips
+        androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            values.take(5).forEach { v -> Box(Modifier.clip(Rnd(8.dp)).background(Color(0x26FFFFFF)).padding(horizontal = 12.dp, vertical = 5.dp)) { T(v, 16.sp, Color.White, FontWeight.SemiBold, maxLines = 1) } }
+        }
+        return
+    }
     androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         T(tr("Izabrano").uppercase(), 12.sp, Rot.Soft, FontWeight.SemiBold, maxLines = 1)
         values.take(5).forEachIndexed { i, v ->

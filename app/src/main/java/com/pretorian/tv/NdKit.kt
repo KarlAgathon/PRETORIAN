@@ -32,6 +32,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
@@ -395,7 +400,14 @@ fun NdActionMenu(title: String, actions: List<NdAction>, focus: Int = -1, onDism
         val fr = remember { FocusRequester() }
         LaunchedEffect(Unit) { fr.tryFocus() }
         val first = if (focus in actions.indices && actions[focus].enabled) focus else actions.indexOfFirst { it.enabled }.coerceAtLeast(0)
-        Box(Modifier.fillMaxSize().background(Color(0x99000000)), contentAlignment = Alignment.Center) {
+        // owner 30.12. (bug: the menu opened and closed at once and ran its first action): the OK that opened the menu
+        // must never reach it — every OK is ignored until a fresh press starts inside the menu
+        val armed = remember { booleanArrayOf(false) }
+        Box(Modifier.fillMaxSize().background(Color(0x99000000)).onPreviewKeyEvent { e ->
+                val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
+                if (!ok || armed[0]) return@onPreviewKeyEvent false
+                if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) { armed[0] = true; false } else true
+            }, contentAlignment = Alignment.Center) {
             // owner 29.12.: wide enough that every option reads whole (about 60 % of the screen), not a narrow column
             Column(Modifier.fillMaxWidth(.62f).widthIn(min = 460.dp, max = 820.dp).ndPanel(18.dp).padding(horizontal = 18.dp, vertical = 14.dp)) {
                 NdCutText(title, 20f, Nd.Text, FontWeight.SemiBold, Modifier.padding(start = 12.dp, top = 4.dp, bottom = 10.dp))

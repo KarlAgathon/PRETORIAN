@@ -1,3 +1,8 @@
+3.0.3.5 – fixes from the TV
+
+- Hold-OK and option menus no longer open and close at once (the opening OK ran the first option, e.g. favourites).
+- The explanation on the right: the name always in one line, no "Chosen" label, never over the "more" hint.
+
 3.0.3.4 – NEW DAWN like the approved pictures
 
 - Settings: small section names above groups of rows.
