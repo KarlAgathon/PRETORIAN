@@ -3267,4 +3267,16 @@ Kvalitet slike, zvuk i veza.|Качество картинки, звук и со
 Otvori u drugom plejeru, od istog mjesta.|Открыть в другом плеере с того же места.
 Još %s min|Ещё %s мин
 Spajam ponovo %s/4 · nastavlja od istog mjesta|Переподключаюсь %s/4 · продолжит с того же места
+Dolby na TV|Dolby на ТВ
+Film|Фильм
+TV / zvučnik|ТВ / колонка
+dekodira sam|декодирует сам
+dobija stereo|получает стерео
+Uključeno: puni zvuk ide do zvučnika. Treba TV ili zvučnik koji zna Dolby.|Вкл.: полный звук идёт на колонки. Нужен ТВ или колонка с Dolby.
+Isključeno: kutija pretvara zvuk u običan stereo. Radi svuda.|Выкл.: приставка делает обычное стерео. Работает везде.
+Slika|Картинка
+Zvuk|Звук
+Zvuk i slika idu zajedno.|Звук и картинка идут вместе.
+Zvuk ide %s kasnije.|Звук идёт на %s позже.
+Zvuk ide %s ranije.|Звук идёт на %s раньше.
 """.trimIndent()

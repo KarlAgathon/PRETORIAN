@@ -837,7 +837,7 @@ internal fun ndDetailActions(all: List<RotorItem>, started: Boolean, leftMin: In
         all.firstOrNull { it.id == "over" }?.copy(label = tr("Od početka")),
         all.firstOrNull { it.id == "trailer" },
         all.firstOrNull { it.id == "my" },
-        all.firstOrNull { it.id == MI_SUBS }?.copy(label = tr("Jezik i titlovi"), value = ndSubCode(choice), chevron = false, badge = false))
+        all.firstOrNull { it.id == MI_SUBS }?.copy(label = tr("Titlovi"), value = ndSubCode(choice) ?: "Auto", chevron = false, badge = false))  // owner 30.12.2026: short name, the language as a short code (BS, EN, Auto) · i18n-ignore
     val adv = listOfNotNull(
         all.firstOrNull { it.id == MI_AUDIO }?.copy(value = choice.audio?.lang?.let { langName(it) } ?: tr("Automatski"), chevron = false, badge = false),
         all.firstOrNull { it.id == MI_PLAYBACK }?.copy(label = tr("Brzina"), value = speedLabel(choice.speed), chevron = false, badge = false),

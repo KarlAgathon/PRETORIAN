@@ -58,7 +58,8 @@ fun AudioPicker(url: String, current: String?, onDismiss: () -> Unit, onPick: (S
     val items = when {
         list == null -> listOf(RotorItem("x", tr("Provjeravam audio staze…")))
         failed -> listOf(RotorItem("x", tr("Staze se nisu mogle pročitati. Izaberi audio u plejeru: strelica dole › Audio.")))
-        list.size <= 1 -> listOfNotNull(list.firstOrNull()?.let { RotorItem("one", trackLabel(it, true), audioIcon(trackLabel(it, true)), check = true) } ?: RotorItem("x", tr("Film ima samo jednu audio stazu")))
+        list.size <= 1 -> listOfNotNull(list.firstOrNull()?.let { f -> RotorItem("one", if (Nd.on) (iso2(f.language)?.let { langName(it) } ?: trackLabel(f, true)) else trackLabel(f, true),
+            audioIcon(trackLabel(f, true)), check = true, value = if (Nd.on) chLabel(f.channelCount) else null) } ?: RotorItem("x", tr("Film ima samo jednu audio stazu")))
         else -> listOf(RotorItem("auto", tr("Automatski"), R.drawable.lc_sparkles, check = if (current == null) true else null, value = if (Nd.on) tr("Po tvom jeziku") else null)) +
             list.mapIndexed { i, f -> RotorItem("t:$i", if (Nd.on) (iso2(f.language)?.let { langName(it) } ?: trackLabel(f, true)) else trackLabel(f, true), audioIcon(trackLabel(f, true)),
                 check = if (current == trackLabel(f, true)) true else null, value = if (Nd.on) chLabel(f.channelCount) else null) }
@@ -66,7 +67,7 @@ fun AudioPicker(url: String, current: String?, onDismiss: () -> Unit, onPick: (S
         // owner 30.12.2026 (approved mockup audio_idea): AUDIO TRACK, then SOUND SETTINGS on the same screen
         if (!Nd.on) l else listOf(RotorItem("h:tr", tr("Audio staza"))) + l + RotorItem("h:set", tr("Podešavanje zvuka")) +
             listOfNotNull(if (Tech.audioDelay) RotorItem("adelay", tr("Pomak zvuka"), R.drawable.lc_clock, value = AudioDelay.label(AudioDelay.of(url))) else null,
-                RotorItem("dolby", tr("Dolby direktno na TV"), R.drawable.lc_volume, check = if (Prefs.bool("audio_passthrough", false)) true else null))  // i18n-ignore
+                RotorItem("dolby", tr("Dolby na TV"), R.drawable.lc_volume, value = tr(if (Prefs.bool("audio_passthrough", false)) "Uključeno" else "Isključeno")))  // i18n-ignore
     }
     var shiftOpen by remember { mutableStateOf(false) }
     @Suppress("UNUSED_VARIABLE") val dRev = AudioDelay.rev
@@ -84,12 +85,14 @@ fun AudioPicker(url: String, current: String?, onDismiss: () -> Unit, onPick: (S
                 }
             },
         ) { a ->
-            val f = a.id.removePrefix("t:").toIntOrNull()?.takeIf { a.id.startsWith("t:") }?.let { list?.getOrNull(it) }
+            val f = if (a.id == "one") list?.firstOrNull() else a.id.removePrefix("t:").toIntOrNull()?.takeIf { a.id.startsWith("t:") }?.let { list?.getOrNull(it) }
             if (Nd.on && f != null) RotorInfo(R.drawable.lc_volume, a.label.uppercase(), trackLabel(f, true), null) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { NdSpeakers(f.channelCount)
                     T(tr("Zeleno su zvučnici koje ova staza koristi."), 13.sp, Color(0xAAFFFFFF)) } }
-            else if (Nd.on && a.id == "adelay") RotorInfo(R.drawable.lc_clock, a.label, tr("Kad zvuk kasni ili žuri za slikom. Pamti se za ovaj film ili kanal."), null)
-            else if (Nd.on && a.id == "dolby") RotorInfo(R.drawable.lc_volume, a.label, tr("Šalje Dolby zvuk direktno na TV ili zvučnik. Ako neki kanali nemaju zvuk, ostavi isključeno."), null)  // i18n-ignore
+            else if (Nd.on && a.id == "adelay") RotorInfo(R.drawable.lc_clock, a.label, tr("Kad zvuk kasni ili žuri za slikom. Pamti se za ovaj film ili kanal."), null) {
+                NdDelayDrawing(AudioDelay.of(url)) }
+            else if (Nd.on && a.id == DOLBY_ID) RotorInfo(R.drawable.lc_volume, a.label, tr("Šalje Dolby zvuk direktno na TV ili zvučnik. Ako neki kanali nemaju zvuk, ostavi isključeno."), null) {
+                NdDolbyDrawing(Prefs.bool("audio_passthrough", false)) }  // i18n-ignore
             else MenuExplain(R.drawable.lc_volume, a.label,
                 if (a.id == "auto") tr("Bira stazu po tvojim jezicima zvuka:") + " " + langList(Prefs.audioLangs) else tr("Zvuk filma na ovom jeziku i u ovom formatu."),
                 active = a.check == true)
@@ -236,3 +239,48 @@ fun SubSyncDialog(name: String, onDismiss: () -> Unit, onPreview: (Long) -> Unit
 
 /** owner 29.12.: surround gets the speaker, stereo/mono the headphones */
 fun audioIcon(label: String): Int = if (label.contains("5.1") || label.contains("7.1") || label.contains("Atmos", true)) R.drawable.lc_volume else R.drawable.lc_headphones  // i18n-ignore
+
+
+/** owner 30.12.2026: Dolby drawn — box → TV / speaker; on: the Dolby sound goes through as it is, off: the box turns it into normal sound */
+@Composable
+internal fun NdDolbyDrawing(on: Boolean) {
+    val g = Color(0xFF34B27B); val dim = Color(0x66FFFFFF)
+    @Composable fun box(t: String, s: String) = Column(Modifier.width(118.dp).clip(Rnd(10.dp)).background(Color(0x59000000)).border(1.dp, Color(0x40FFFFFF), Rnd(10.dp)).padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) { T(t, 13.sp, Color.White, FontWeight.SemiBold, maxLines = 1); T(s, 11.sp, Color(0xAAFFFFFF), maxLines = 1) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            box(tr("Film"), "Dolby 5.1")  // i18n-ignore
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                val tag = if (on) DOLBY_TAG else PCM_TAG
+                T(tag, 11.sp, if (on) g else dim, FontWeight.SemiBold)
+                Box(Modifier.width(56.dp).height(3.dp).clip(Rnd(2.dp)).background(if (on) g else dim))
+            }
+            box(tr("TV / zvučnik"), if (on) tr("dekodira sam") else tr("dobija stereo"))
+        }
+        T(if (on) tr("Uključeno: puni zvuk ide do zvučnika. Treba TV ili zvučnik koji zna Dolby.") else tr("Isključeno: kutija pretvara zvuk u običan stereo. Radi svuda."), 13.sp, Color(0xCCFFFFFF), maxLines = 3)
+    }
+}
+
+/** owner 30.12.2026: the sound shift drawn — a picture strip and a sound strip; the sound strip moves by the shift */
+@Composable
+internal fun NdDelayDrawing(ms: Int) {
+    val px = (ms.coerceIn(-1000, 1000) / 1000f * 60f)
+    Column(Modifier.width(300.dp).clip(Rnd(10.dp)).background(Color(0x59000000)).border(1.dp, Color(0x26FFFFFF), Rnd(10.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            T(tr("Slika"), 12.sp, Color(0xAAFFFFFF), modifier = Modifier.width(54.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { repeat(8) { Box(Modifier.size(22.dp, 16.dp).clip(Rnd(3.dp)).background(Color(0x5966A3FF))) } }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            T(tr("Zvuk"), 12.sp, Color(0xAAFFFFFF), modifier = Modifier.width(54.dp))
+            Box(Modifier.width(200.dp).height(16.dp)) {
+                Row(Modifier.offset(x = px.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    repeat(8) { i -> Box(Modifier.size(22.dp, (6 + (i * 5) % 11).dp).align(Alignment.CenterVertically).clip(Rnd(2.dp)).background(Color(0xCC34B27B))) } }
+            }
+        }
+        T(when { ms == 0 -> tr("Zvuk i slika idu zajedno."); ms > 0 -> trf("Zvuk ide %s kasnije.", AudioDelay.label(ms)); else -> trf("Zvuk ide %s ranije.", AudioDelay.label(-ms)) }, 13.sp, Color.White)
+    }
+}
+
+private const val DOLBY_TAG = "Dolby"  // i18n-ignore
+private const val PCM_TAG = "PCM 2.0"  // i18n-ignore
+private const val DOLBY_ID = "dolby"  // i18n-ignore
