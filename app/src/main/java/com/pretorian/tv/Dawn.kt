@@ -526,7 +526,11 @@ fun DawnSearchResults(
                     Ico(R.drawable.lc_x, 14.dp, Rot.Text); T(tr("Obriši pretragu"), 13.sp, Rot.Text, maxLines = 1) } }
         }
         val label = when (filt) { "vod" -> "Filmovi"; "series" -> "Serije"; "sport" -> "Sport"; "settings" -> "Postavke"; else -> "TV" }
-        T(tr(label).uppercase() + " · " + trf("%s rezultata", rows.size), 15.sp, Rot.Text, FontWeight.SemiBold, modifier = Modifier.padding(start = 2.dp, bottom = 10.dp))  // i18n-ignore
+        // owner 30.12.2026: the result line says what long OK does (My list / favourites / remove)
+        Row(Modifier.fillMaxWidth().padding(start = 2.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            T(tr(label).uppercase() + " · " + trf("%s rezultata", rows.size), 15.sp, Rot.Text, FontWeight.SemiBold, modifier = Modifier.weight(1f))  // i18n-ignore
+            if (Nd.on && rows.isNotEmpty()) T(tr(when (filt) { "vod", "series" -> "OK · otvori · Drži OK · moja lista i više"; "tv" -> "OK · gledaj · Drži OK · favoriti i više"; else -> "OK · otvori" }), 12.sp, Rot.Soft)
+        }
         if (rows.isEmpty()) { T("Ništa nije pronađeno", 15.sp, C.Soft); return@Column }
         when (filt) {
             // TV (spec 06c): compact channel rows, two columns when there is room — logo, name, group

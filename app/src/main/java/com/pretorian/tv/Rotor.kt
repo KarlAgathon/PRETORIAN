@@ -494,7 +494,9 @@ private fun NdRotorList(
                 val it = items[i]; val on = i == index
                 if (head(i)) {
                     // owner 30.12.: the section name (Brzina, Tajmer…) is a real heading, bigger and white
-                    T(it.label.lowercase().replaceFirstChar { c -> c.uppercase() }, (font * 1.05f).sp, Color.White, FontWeight.Bold,
+                    // owner 30.12.2026 (approved film page): in a CAPITALS list a heading is small and grey (e.g. NAPREDNO)
+                    if (LocalNdCaps.current) NdCutText(tr(it.label).uppercase(), font * .62f, Nd.Dim, FontWeight.SemiBold, Modifier.height(rowH).padding(start = 10.dp, top = rowH * .45f), spacing = .1f)
+                    else T(it.label.lowercase().replaceFirstChar { c -> c.uppercase() }, (font * 1.05f).sp, Color.White, FontWeight.Bold,
                         modifier = Modifier.height(rowH).padding(start = 8.dp, top = rowH * .28f))
                     return@items
                 }

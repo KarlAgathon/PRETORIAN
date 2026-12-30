@@ -3678,6 +3678,11 @@ Upiši ime kanala, filma, serije ili tima, ili pritisni GLASOM i izgovori. Tvoje
 OK · tastatura|OK · keyboard|OK · Tastatur|OK · tipkovnica|OK · тастатура|OK · клавиатура|OK · tastatură|OK · klavye|OK · tastiera|OK · لوحة المفاتيح
 TV, filmovi, serije…|TV, films, series…|TV, Filme, Serien…|TV, filmovi, serije…|ТВ, филмови, серије…|ТВ, филми, сериали…|TV, filme, seriale…|TV, filmler, diziler…|TV, film, serie…|التلفاز والأفلام والمسلسلات…
 jučer|yesterday|gestern|jučer|јуче|вчера|ieri|dün|ieri|أمس
+OK · otvori · Drži OK · moja lista i više|OK · open · Hold OK · My list and more|OK · öffnen · OK halten · Meine Liste und mehr|OK · otvori · Drži OK · moj popis i više|OK · отвори · Држи OK · моја листа и више|OK · отвори · Задръж OK · моят списък и още|OK · deschide · Ține OK · lista mea și altele|OK · aç · OK'yi basılı tut · listem ve daha fazlası|OK · apri · Tieni premuto OK · la mia lista e altro|OK · فتح · اضغط OK مطولًا · قائمتي والمزيد
+OK · gledaj · Drži OK · favoriti i više|OK · watch · Hold OK · favourites and more|OK · ansehen · OK halten · Favoriten und mehr|OK · gledaj · Drži OK · favoriti i više|OK · гледај · Држи OK · омиљени и више|OK · гледай · Задръж OK · любими и още|OK · vizionează · Ține OK · favorite și altele|OK · izle · OK'yi basılı tut · favoriler ve daha fazlası|OK · guarda · Tieni premuto OK · preferiti e altro|OK · مشاهدة · اضغط OK مطولًا · المفضلة والمزيد
+OK · otvori|OK · open|OK · öffnen|OK · otvori|OK · отвори|OK · отвори|OK · deschide|OK · aç|OK · apri|OK · فتح
+Sezone i epizode|Seasons and episodes|Staffeln und Folgen|Sezone i epizode|Сезоне и епизоде|Сезони и епизоди|Sezoane și episoade|Sezonlar ve bölümler|Stagioni ed episodi|المواسم والحلقات
+Odgledano %s od %s epizoda|Watched %s of %s episodes|%s von %s Folgen gesehen|Pogledano %s od %s epizoda|Одгледано %s од %s епизода|Гледани %s от %s епизода|Vizionate %s din %s episoade|%s / %s bölüm izlendi|Visti %s di %s episodi|تمت مشاهدة %s من %s حلقة
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {

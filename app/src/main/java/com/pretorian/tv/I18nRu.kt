@@ -3209,4 +3209,9 @@ Upiši ime kanala, filma, serije ili tima, ili pritisni GLASOM i izgovori. Tvoje
 OK · tastatura|OK · клавиатура
 TV, filmovi, serije…|ТВ, фильмы, сериалы…
 jučer|вчера
+OK · otvori · Drži OK · moja lista i više|OK · открыть · Удерживай OK · мой список и другое
+OK · gledaj · Drži OK · favoriti i više|OK · смотреть · Удерживай OK · избранное и другое
+OK · otvori|OK · открыть
+Sezone i epizode|Сезоны и серии
+Odgledano %s od %s epizoda|Просмотрено %s из %s серий
 """.trimIndent()

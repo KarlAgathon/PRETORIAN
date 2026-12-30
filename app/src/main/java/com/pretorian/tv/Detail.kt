@@ -172,16 +172,12 @@ fun OnyxMovieDetail(v: Vod, nav: Nav) {
             RotorItem(MI_PLAYBACK, tr("Reprodukcija"), R.drawable.lc_gauge2, badge = choice.speed != 1f || Sleep.until > 0, chevron = true),
             RotorItem(MI_PICTURE, tr("Slika"), R.drawable.lc_rectangle_horizontal, badge = choice.fmt > 0, chevron = true),
         ).let { all ->
-            // NEW DAWN (approved): Gledaj/Nastavi · Trailer · Moja lista · Jezik i titlovi · › Napredno (the rest folds in there)
-            if (!Nd.on) all else {
-                val main = all.filter { it.id in setOf("play", "trailer", "my") } +
-                    all.first { it.id == MI_SUBS }.copy(label = tr("Jezik i titlovi")) +
-                    RotorItem(ND_ADV, (if (ndAdv) "⌄ " else "› ") + tr("Napredno"))  // i18n-ignore
-                if (ndAdv) main + all.filter { it.id in setOf("over", MI_AUDIO, MI_PLAYBACK, MI_PICTURE) } else main
-            }
+            // owner 30.12.2026 (approved mockup movie_v3): NASTAVI · OD POČETKA · TRAILER · MOJA LISTA · JEZIK I TITLOVI,
+            // then the small grey NAPREDNO heading with AUDIO · BRZINA · SLIKA — every row shows what is chosen on the right
+            if (!Nd.on) all else ndDetailActions(all, started, pr?.let { ((it.dur - it.pos) / 60_000).toInt().coerceAtLeast(1) }, choice)
         }
         // owner 29.12.: in NEW DAWN the actions stand away from the TV's edge and in the middle from top to bottom
-        androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides Nd.on) { Rotor(actions, DetailMem.movie, onSelect = { DetailMem.movie = it.id }, focusRequester = playFr, rowsWidth = if (Nd.on) .38f else .27f, scale = 1f, modifier = NdDetailPad,
+        androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides Nd.on, LocalNdCaps provides Nd.on, LocalNdTop provides Nd.on) { Rotor(actions, DetailMem.movie, onSelect = { DetailMem.movie = it.id }, focusRequester = playFr, rowsWidth = if (Nd.on) .38f else .27f, scale = 1f, modifier = NdDetailPad,
             title = listOfNotNull(tr("Filmovi"), vodCrumb(false) ?: VodMemory.catOf[v.id]).joinToString(" / "),
             onActivate = { a ->
                 when (a.id) {
@@ -193,8 +189,9 @@ fun OnyxMovieDetail(v: Vod, nav: Nav) {
                 }
             }) { _ ->
             // owner 29.12.: the description uses the whole right side (to half a cm from the edge), not a narrow column
-            Column(Modifier.fillMaxWidth(if (Nd.on) 1f else 0.66f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically)) {
-                T(title, 34.sp, Color.White, FontWeight.Bold, maxLines = 2)
+            // owner 30.12.2026: in NEW DAWN the title stands at the top, level with the first button
+            Column(Modifier.fillMaxWidth(if (Nd.on) 1f else 0.66f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp, if (Nd.on) Alignment.Top else Alignment.CenterVertically)) {
+                if (Nd.on) NdCutText(title.uppercase(), 30f, Color.White, FontWeight.Bold, spacing = .03f) else T(title, 34.sp, Color.White, FontWeight.Bold, maxLines = 2)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     (i?.marks ?: emptyList()).filter { it == "4K" || it == "HDR" }.forEach {  // i18n-ignore
                         Box(Modifier.border(1.dp, Color.White, Rnd(5.dp)).padding(horizontal = 6.dp, vertical = 1.dp)) { T(it, 13.sp, Color.White, FontWeight.Bold) }
@@ -207,7 +204,7 @@ fun OnyxMovieDetail(v: Vod, nav: Nav) {
                 val needFree = m?.overview == null && i?.plot.isNullOrBlank() && meta !is Load.Loading && info !is Load.Loading
                 val free by load(v.name, needFree) { if (needFree) FreeMeta.movieFull(v.name) else null }
                 val plot = translated(m?.overview ?: i?.plot?.ifBlank { null } ?: (free as? Load.Ok)?.value?.plot)
-                if (plot != null) T(plot, 15.sp, Color(0xFFDDE1E6), maxLines = 4)
+                if (plot != null) T(plot, 15.sp, Color(0xFFDDE1E6), maxLines = if (Nd.on) 6 else 4)
                 val dir = (m?.people?.firstOrNull { it.role == "Režija" }?.name ?: i?.director)?.trim()?.ifBlank { null }
                 val cast = (m?.people?.filter { it.role != "Režija" && it.role != "Autor" }?.take(4)?.joinToString(", ") { it.name }
                     ?: i?.cast?.split(',')?.map { it.trim() }?.filter { it.isNotBlank() }?.take(4)?.joinToString(", "))?.ifBlank { null }
@@ -219,6 +216,7 @@ fun OnyxMovieDetail(v: Vod, nav: Nav) {
                     }
                     T(trf("još %s min", (((pr!!.dur - pr.pos) / 60_000).toInt()).coerceAtLeast(1)), 13.sp, Silver.TextSoft)
                 }
+                if (Nd.on) NdChosenChips(choice)
             }
         } }
         when (menu) {
@@ -395,16 +393,14 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
             RotorItem(MI_PICTURE, tr("Slika"), R.drawable.lc_rectangle_horizontal, badge = choice.fmt > 0, chevron = true),
         ).let { all2 ->
             // NEW DAWN: seasons stay; Titlovi becomes "Jezik i titlovi", Audio / Reprodukcija / Slika fold into › Napredno
-            if (!Nd.on) all2 else {
-                val main = all2.filter { it.id !in setOf(MI_AUDIO, MI_PLAYBACK, MI_PICTURE) }.map { if (it.id == MI_SUBS) it.copy(label = tr("Jezik i titlovi")) else it } +
-                    RotorItem(ND_ADV, (if (ndAdv2) "⌄ " else "› ") + tr("Napredno"))  // i18n-ignore
-                if (ndAdv2) main + all2.filter { it.id in setOf(MI_AUDIO, MI_PLAYBACK, MI_PICTURE) } else main
-            }
+            // owner 30.12.2026 (approved mockup ser_idea): the same list as a film, the seasons row is added below
+            if (!Nd.on) all2 else all2.filter { it.id.startsWith("s:") } + ndDetailActions(all2.filter { !it.id.startsWith("s:") }, np?.started == true,
+                np?.takeIf { it.started }?.let { ((it.dur - it.pos) / 60_000).toInt().coerceAtLeast(1) }, choice)
         }
         val left = if (!Nd.on) left0 else if (showSeasons) seasonRows else
             left0.filter { !it.id.startsWith("s:") && (it.id != "play" || np?.started == true) }.let { l ->
                 val i = if (l.firstOrNull()?.id == "play") 1 else 0
-                l.take(i) + RotorItem("seasons", tr("Sezone"), R.drawable.lc_layers, value = "${seasons.size}", chevron = true) + l.drop(i)
+                l.take(i) + RotorItem("seasons", tr("Sezone i epizode"), R.drawable.lc_layers, value = "${seasons.size}", chevron = true) + l.drop(i)
             }
         androidx.activity.compose.BackHandler(enabled = Nd.on && showSeasons) { showSeasons = false; DetailMem.seriesLeft = "seasons" }
         val scope2 = androidx.compose.runtime.rememberCoroutineScope()
@@ -413,7 +409,7 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
         var inEps by remember { mutableStateOf(jump != null && jump.first == cur) }
         androidx.activity.compose.BackHandler(enabled = inEps) { inEps = false; scope2.launch { delay(60); playFr.tryFocus() } }
         if (!inEps) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides Nd.on) { androidx.compose.runtime.key(showSeasons) { Rotor(left, (DetailMem.seriesLeft ?: "s:$cur").takeIf { id -> left.any { it.id == id } } ?: (if (showSeasons) "s:$cur" else left.first().id), focusRequester = playFr, rowsWidth = if (Nd.on) .40f else .36f, scale = 1f, autoFocus = false, modifier = NdDetailPad,
+            androidx.compose.runtime.CompositionLocalProvider(LocalNdSidePlain provides Nd.on, LocalNdCaps provides Nd.on, LocalNdTop provides Nd.on) { androidx.compose.runtime.key(showSeasons) { Rotor(left, (DetailMem.seriesLeft ?: "s:$cur").takeIf { id -> left.any { it.id == id } } ?: (if (showSeasons) "s:$cur" else left.first().id), focusRequester = playFr, rowsWidth = if (Nd.on) .40f else .36f, scale = 1f, autoFocus = false, modifier = NdDetailPad,
                 title = listOfNotNull(tr("Serije"), title).joinToString(" / "),
                 onSelect = { a -> DetailMem.seriesLeft = a.id; a.id.removePrefix("s:").toIntOrNull()?.takeIf { a.id.startsWith("s:") }?.let { n -> if (all.any { it.season == n }) { season = n; SeriesJump.id = "" } } },
                 onActivate = { a ->
@@ -430,11 +426,19 @@ fun OnyxSeriesDetail(s: SeriesItem, nav: Nav) {
                 onLong = { a -> a.id.removePrefix("s:").toIntOrNull()?.takeIf { a.id.startsWith("s:") }?.let { seasonMenu = it } },
                 onRight = { if ((DetailMem.seriesLeft ?: "").startsWith("s:")) { inEps = true; scope2.launch { delay(80); jumpFr.tryFocus() }; true } else false },
             ) { _ ->
-                Column(Modifier.fillMaxWidth(if (Nd.on) 1f else .85f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
-                    T(title, 32.sp, Color.White, FontWeight.Bold, maxLines = 2)
+                Column(Modifier.fillMaxWidth(if (Nd.on) 1f else .85f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp, if (Nd.on) Alignment.Top else Alignment.CenterVertically)) {
+                    if (Nd.on) NdCutText(title.uppercase(), 30f, Color.White, FontWeight.Bold, spacing = .03f) else T(title, 32.sp, Color.White, FontWeight.Bold, maxLines = 2)
                     T(listOfNotNull((m?.year ?: fr?.year)?.take(4), if (seasons.size == 1) tr("1 sezona") else if (seasons.isNotEmpty()) trf("%s sezone", seasons.size) else null,
                         translated(m?.genres ?: fr?.genre)?.split(", ")?.take(3)?.joinToString(" · ")).joinToString("  •  "), 15.sp, Color(0xFFDDE1E6))  // i18n-ignore
-                    translated(m?.overview ?: s.plot?.ifBlank { null } ?: fr?.plot)?.let { T(it, 15.sp, Color(0xFFDDE1E6), maxLines = 5) }
+                    translated(m?.overview ?: s.plot?.ifBlank { null } ?: fr?.plot)?.let { T(it, 15.sp, Color(0xFFDDE1E6), maxLines = if (Nd.on) 6 else 5) }
+                    if (Nd.on && all.isNotEmpty()) {
+                        // owner 30.12.2026: how much of the series is watched, as a green bar
+                        val seen = remember(all, Watch.rev) { all.count { Watch.get(ctx, it.url)?.watched == true } }
+                        T(trf("Odgledano %s od %s epizoda", seen, all.size), 13.sp, Color(0xCCFFFFFF), modifier = Modifier.padding(top = 6.dp))
+                        Box(Modifier.width(300.dp).height(4.dp).clip(Rnd(2.dp)).background(Color(0x33FFFFFF))) {
+                            Box(Modifier.fillMaxWidth(seen.toFloat() / all.size).fillMaxHeight().background(Color(0xFF34B27B))) }
+                        NdChosenChips(choice)
+                    }
                 }
             } } }
         } else {
@@ -809,3 +813,44 @@ private fun NdEpisodeSide(e: Episode?, t: TmdbEp?, season: Int, num: Int, name: 
 }
 
 private fun fmtClock(ms: Long): String { val s = ms / 1000; return if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s % 3600 / 60, s % 60) else "%d:%02d".format(s / 60, s % 60) }  // i18n-ignore
+
+
+/** owner 30.12.2026 (approved mockups): the NEW DAWN action list of a film / series page */
+internal fun ndDetailActions(all: List<RotorItem>, started: Boolean, leftMin: Int?, choice: TrackChoice): List<RotorItem> {
+    val main = listOfNotNull(
+        all.firstOrNull { it.id == "play" }?.copy(value = if (started && leftMin != null) trf("%s min", leftMin) else null),
+        all.firstOrNull { it.id == "over" }?.copy(label = tr("Od početka")),
+        all.firstOrNull { it.id == "trailer" },
+        all.firstOrNull { it.id == "my" },
+        all.firstOrNull { it.id == MI_SUBS }?.copy(label = tr("Jezik i titlovi"), value = ndSubCode(choice), chevron = false, badge = false))
+    val adv = listOfNotNull(
+        all.firstOrNull { it.id == MI_AUDIO }?.copy(value = choice.audio?.lang?.let { langName(it) } ?: tr("Automatski"), chevron = false, badge = false),
+        all.firstOrNull { it.id == MI_PLAYBACK }?.copy(label = tr("Brzina"), value = speedLabel(choice.speed), chevron = false, badge = false),
+        all.firstOrNull { it.id == MI_PICTURE }?.copy(value = ndPictureName(choice.fmt), chevron = false, badge = false))
+    return main + RotorItem("h:adv", tr("Napredno")) + adv
+}
+
+/** the subtitle that is chosen, short: "BS", "Isključeno", or nothing (automatic) */
+internal fun ndSubCode(c: TrackChoice): String? = when {
+    c.subOff -> tr("Isključeno")
+    c.subFile != null -> c.subFile.name.split('.').dropLast(1).lastOrNull()?.takeIf { it.length in 2..3 }?.uppercase() ?: tr("Online")
+    c.sub != null -> c.sub.lang?.uppercase() ?: tr("Uključeno")
+    else -> null
+}
+
+internal fun ndPictureName(fmt: Int): String {
+    val f = if (fmt < 0) Prefs.long("vod_fmt", 0).toInt() else fmt
+    return tr(PICTURE_MODES.firstOrNull { it.first == f }?.second ?: "Zadano")
+}
+
+/** the chosen subtitle and audio as two small tags under the description */
+@Composable
+internal fun NdChosenChips(c: TrackChoice) {
+    Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        listOf(tr("Titl") + ": " + (c.sub?.lang?.let { langName(it) } ?: ndSubCode(c) ?: tr("Automatski")),
+               tr("Audio") + ": " + (c.audio?.lang?.let { langName(it) } ?: tr("Automatski"))).forEach { t ->
+            Box(Modifier.clip(Rnd(8.dp)).background(Color(0x1AFFFFFF)).border(1.dp, Color(0x38FFFFFF), Rnd(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp)) {
+                T(t, 13.sp, Color.White, FontWeight.SemiBold) }
+        }
+    }
+}
