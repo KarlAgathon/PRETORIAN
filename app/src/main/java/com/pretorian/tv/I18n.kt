@@ -3765,6 +3765,8 @@ Za %s s|In %s s|In %s s|Za %s s|За %s с|След %s с|În %s s|%s sn sonra|T
 Nije počela|Not started|Nicht begonnen|Nije počela|Није почела|Не е започнат|Neînceput|Başlamadı|Non iniziato|لم تبدأ
 Nedavno gledano je obrisano|Recently watched cleared|Zuletzt gesehen gelöscht|Nedavno gledano je obrisano|Недавно гледано је обрисано|Наскоро гледаните са изтрити|Vizionate recent șterse|Son izlenenler silindi|Visti di recente cancellati|تم مسح المشاهدات الأخيرة
 ► pusti odmah  ·  Drži OK: obriši historiju|► play now  ·  Hold OK: clear history|► sofort abspielen  ·  OK halten: Verlauf löschen|► pokreni odmah  ·  Drži OK: obriši povijest|► пусти одмах  ·  Држи ОК: обриши историју|► пусни веднага  ·  Задръж OK: изтрий историята|► redă acum  ·  Ține OK: șterge istoricul|► hemen oynat  ·  OK basılı: geçmişi sil|► riproduci ora  ·  Tieni OK: cancella cronologia|► شغّل الآن  ·  اضغط مطولًا OK: امسح السجل
+Dodano na moju listu|Added to My list|Zu Meine Liste hinzugefügt|Dodano na moj popis|Додато на моју листу|Добавено в Моят списък|Adăugat în Lista mea|Listeme eklendi|Aggiunto alla mia lista|أضيف إلى قائمتي
+Uklonjeno s moje liste|Removed from My list|Aus Meine Liste entfernt|Uklonjeno s mog popisa|Уклоњено са моје листе|Премахнато от Моят списък|Eliminat din Lista mea|Listemden kaldırıldı|Rimosso dalla mia lista|أزيل من قائمتي
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {

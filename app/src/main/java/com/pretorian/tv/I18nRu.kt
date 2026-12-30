@@ -3296,4 +3296,6 @@ Za %s s|Через %s с
 Nije počela|Не начата
 Nedavno gledano je obrisano|Недавно просмотренные удалены
 ► pusti odmah  ·  Drži OK: obriši historiju|► включить сразу  ·  Удерживай OK: очистить историю
+Dodano na moju listu|Добавлено в Мой список
+Uklonjeno s moje liste|Удалено из Моего списка
 """.trimIndent()

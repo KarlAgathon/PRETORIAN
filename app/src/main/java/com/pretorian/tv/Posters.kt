@@ -1,5 +1,15 @@
 package com.pretorian.tv
 
+import androidx.compose.ui.graphics.Color
+
+import androidx.compose.foundation.layout.height
+
+import androidx.compose.foundation.layout.Spacer
+
+import androidx.compose.foundation.layout.Column
+
+import androidx.compose.foundation.background
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -90,6 +100,7 @@ fun SmartPoster(it: VItem, modifier: Modifier) {
     var url by remember(it.id, it.image) { mutableStateOf(PosterFix.known(it.name, it.series) ?: it.image) }
     var fixing by remember(it.id) { mutableStateOf(false) }
     var tried by remember(it.id) { mutableStateOf(url != it.image) }
+    var failed by remember(it.id) { mutableStateOf(false) }
     // nothing from the provider at all: look it up straight away
     LaunchedEffect(it.id, it.image) { if (url.isNullOrBlank() && !tried) { tried = true; fixing = true; PosterFix.find(it.name, it.series)?.let { u -> url = u }; fixing = false } }
     Box(modifier) {
@@ -103,10 +114,11 @@ fun SmartPoster(it: VItem, modifier: Modifier) {
                     // a still from the show (wider than tall) is not a poster
                     if (!tried && d.intrinsicWidth > 0 && d.intrinsicHeight > 0 && d.intrinsicWidth.toFloat() / d.intrinsicHeight > 0.85f) { tried = true; fixing = true }
                 },
-                onError = { if (!tried) { tried = true; fixing = true } })
+                onError = { if (!tried) { tried = true; fixing = true } else failed = true })
         }
         if (fixing) LaunchedEffect(Unit) { PosterFix.find(it.name, it.series)?.let { f -> url = f }; fixing = false }
-        if (url.isNullOrBlank() && !fixing) T(cleanTitle(it.name).first, 13.sp, C.Text, FontWeight.SemiBold, maxLines = 3, modifier = Modifier.align(Alignment.Center).padding(8.dp))
+        // owner 30.12.2026: no poster anywhere — a made poster (soft colours from the title, the kind and the name), never an empty box
+        if ((url.isNullOrBlank() || failed) && !fixing) NdMadePoster(cleanTitle(it.name).first, it.series)
     }
 }
 
@@ -117,4 +129,20 @@ object DiskKv {
     fun read(f: java.io.File?): String? = try { f?.takeIf { it.isFile }?.readText() } catch (_: Exception) { null }
     fun write(f: java.io.File?, text: String) { if (f == null) return
         try { val tmp = java.io.File(f.path + ".tmp"); tmp.writeText(text); tmp.renameTo(f) } catch (_: Exception) {} }
+}
+
+
+@Composable
+private fun NdMadePoster(title: String, series: Boolean) {
+    val pal = listOf(0xFF3A2F5B to 0xFF1B2A4A, 0xFF5B2F3A to 0xFF2A1B2E, 0xFF2F5B4E to 0xFF15302A, 0xFF5B4A2F to 0xFF2E2415, 0xFF2F4A5B to 0xFF14242F)
+    val (a, b) = pal[(title.hashCode() and 0x7fffffff) % pal.size]
+    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(a), Color(b)))), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(12.dp)) {
+            Ico(if (series) R.drawable.lc_layers else R.drawable.lc_film, 40.dp, Color.White.copy(alpha = .55f))
+            Spacer(Modifier.height(12.dp))
+            T(title, 16.sp, Color.White, FontWeight.SemiBold, maxLines = 4, align = androidx.compose.ui.text.style.TextAlign.Center)
+            Spacer(Modifier.height(8.dp))
+            T(tr(if (series) "Serija" else "Film").uppercase(), 11.sp, Color.White.copy(alpha = .6f))
+        }
+    }
 }

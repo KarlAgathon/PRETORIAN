@@ -422,7 +422,12 @@ private fun VodGalleryBody(title: String, icon: Int, items: Load<List<VItem>>, m
             Spacer(Modifier.height(if (Nd.on) 6.dp else 14.dp))
             PosterPager(list, ctl, Modifier.fillMaxWidth().weight(1f), entry = fr,
                 onFocusIdx = { i -> mem[key] = i; focusIdx = i },
-                onLong = if (my) { _, v -> ctxMenu = v } else null) { i, v ->
+                // owner 30.12.2026: hold OK on a poster puts it on My list, holding again takes it off
+                onLong = if (my) { _, v -> ctxMenu = v } else { _, v ->
+                    val on = MyList.toggle(if (v.series) "series" else "vod", v.id, v.name, v.image, v.url, v.pid)  // i18n-ignore
+                    if (Nd.on) Nd.say(tr(if (on) "Dodano na moju listu" else "Uklonjeno s moje liste"))
+                    else android.widget.Toast.makeText(ctx, tr(if (on) "Dodano na moju listu" else "Uklonjeno s moje liste"), android.widget.Toast.LENGTH_SHORT).show()
+                }) { i, v ->
                 mem[key] = i; mem[key + ":c"] = i; shown = v
                 // ROTOR 13: in My List OK on a movie plays it at once (resume where it stopped); a series opens as before
                 if (my && !v.series && v.url.isNotBlank()) playDirect(ctx, nav, v) else openOnce()
