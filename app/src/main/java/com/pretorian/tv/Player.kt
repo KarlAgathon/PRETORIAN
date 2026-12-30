@@ -2205,11 +2205,10 @@ internal fun codecName(mime: String?): String? = when (mime) {  // i18n-ignore
  */
 @Composable
 internal fun <T> NdAudioDrop(tracks: List<Triple<androidx.media3.common.Format, Boolean, T>>, shift: String?, onShift: () -> Unit, onDismiss: () -> Unit, onPick: (T) -> Unit) {
-    androidx.activity.compose.BackHandler { onDismiss() }
-    val fr = remember { FocusRequester() }
-    LaunchedEffect(Unit) { delay(60); fr.tryFocus() }
+        val fr = remember { FocusRequester() }
+    LaunchedEffect(Unit) { delay(150); fr.tryFocus() }
     val sel = tracks.indexOfFirst { it.second }.coerceAtLeast(0)
-    Box(Modifier.fillMaxSize()) {
+    NdDropDialog(onDismiss) {
         Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp).width(480.dp).ndPanel(16.dp).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             NdCutText(tr("Audio staza").uppercase(), 13f, Nd.Dim, FontWeight.SemiBold, Modifier.padding(start = 8.dp, bottom = 4.dp), spacing = .1f)
             if (tracks.isEmpty()) T(tr("Nije dostupno"), 15.sp, Nd.Dim, modifier = Modifier.padding(8.dp))
@@ -2233,11 +2232,10 @@ internal fun <T> NdAudioDrop(tracks: List<Triple<androidx.media3.common.Format, 
 /** the short subtitles list above the bar (hold OK on TITLOVI) */
 @Composable
 internal fun <T> NdSubsDrop(tracks: List<Triple<androidx.media3.common.Format, Boolean, T>>, off: Boolean, onOff: () -> Unit, onMore: () -> Unit, onDismiss: () -> Unit, onPick: (T) -> Unit) {
-    androidx.activity.compose.BackHandler { onDismiss() }
-    val fr = remember { FocusRequester() }
-    LaunchedEffect(Unit) { delay(60); fr.tryFocus() }
+        val fr = remember { FocusRequester() }
+    LaunchedEffect(Unit) { delay(150); fr.tryFocus() }
     val sel = tracks.indexOfFirst { it.second }
-    Box(Modifier.fillMaxSize()) {
+    NdDropDialog(onDismiss) {
         Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp).width(480.dp).ndPanel(16.dp).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             NdCutText(tr("Titlovi").uppercase(), 13f, Nd.Dim, FontWeight.SemiBold, Modifier.padding(start = 8.dp, bottom = 4.dp), spacing = .1f)
             NdRow(tr("Isključeno"), icon = R.drawable.lc_x, height = 44.dp, focusRequester = if (sel < 0) fr else null,
@@ -2299,3 +2297,22 @@ fun BoxScope.NdFilmSwitchCard(o: FilmAlt, onNow: () -> Unit, onStay: () -> Unit)
 }
 
 private const val FILM_MMSS = "%d:%02d"  // i18n-ignore
+
+
+/**
+ * owner 30.12.2026 (photo: the controls jumped up and Back needed two presses): the short lists above the bar open in their
+ * own see-through window — the bar stays where it is, one Back closes the list, the OK that opened it is not taken twice
+ */
+@Composable
+internal fun NdDropDialog(onDismiss: () -> Unit, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val view = androidx.compose.ui.platform.LocalView.current
+        androidx.compose.runtime.SideEffect { (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setDimAmount(0f) }
+        val armed = remember { booleanArrayOf(false) }
+        Box(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
+            val ok = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
+            if (!ok || armed[0]) return@onPreviewKeyEvent false
+            if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) { armed[0] = true; false } else true
+        }, content = content)
+    }
+}
