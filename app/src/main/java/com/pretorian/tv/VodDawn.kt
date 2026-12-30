@@ -279,6 +279,7 @@ fun DawnVod(nav: Nav, series: Boolean) {
                             gate.run("$kind:${g.id}", locked) { stack.add(VL.Gallery(g.id, g.name, R.drawable.lc_layers)) }
                         }
                     }
+                    androidx.compose.runtime.CompositionLocalProvider(LocalNdCaps provides Nd.on) {
                     TwoColBrowser(fixedRows + provider, mem, "menu", tr("Pregledaj kategoriju"), R.drawable.lc_chevron_right, defaultId = provider.firstOrNull()?.id, rearrange = vodRearr,
                         art = if (series) R.drawable.pretorian_tv_camera else R.drawable.pretorian_film_reel,
                         panel = { r ->
@@ -301,6 +302,7 @@ fun DawnVod(nav: Nav, series: Boolean) {
                             if (Nd.on) RotorInfo(r.icon, r.title, facts ?: tr(desc), tr("OK · Otvori"))
                             else BrowsePanelText(tr("KATEGORIJA"), r.title, facts, tr(desc))
                         })
+                    }
                 }
                 is VL.Gallery -> VodGalleryLevel(p, series, top, mem, nav)
                 is VL.Pane -> when (top.kind) {

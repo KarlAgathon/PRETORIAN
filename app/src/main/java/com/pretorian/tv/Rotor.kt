@@ -507,8 +507,11 @@ private fun NdRotorList(
                     if (it.lead != null) { Box(Modifier.width(rowH * it.leadW).height(rowH * .8f), contentAlignment = Alignment.Center) { it.lead.invoke(rowH * .7f) }; Spacer(Modifier.width(10.dp)) }
                     else if (it.flag != null || it.icon != null || it.radio) { RotorGlyph(it, glyph); Spacer(Modifier.width(12.dp)) }
                     // owner 29.12. (approved style C for the EPG): the chosen row white and bold with a ›, the others softly grey
-                    if (arrowStyle) NdCutText(it.label, font, if (on) Color.White else Color.White.copy(alpha = .55f), if (on) FontWeight.Bold else FontWeight.Normal, Modifier.weight(1f))
-                    else NdCutText(it.label, font, if (it.dim) Color.White.copy(alpha = .45f) else Color.White, modifier = Modifier.weight(1f))
+                    val caps = LocalNdCaps.current
+                    val lbl = if (caps) tr(it.label).uppercase() else it.label
+                    val sp = if (caps) .06f else 0f
+                    if (arrowStyle) NdCutText(lbl, font, if (on) Color.White else Color.White.copy(alpha = .55f), if (on) FontWeight.Bold else FontWeight.Normal, Modifier.weight(1f), spacing = sp)
+                    else NdCutText(lbl, font, if (it.dim) Color.White.copy(alpha = .45f) else Color.White, modifier = Modifier.weight(1f), spacing = sp)
                     if (arrowStyle && on) T("›", (font * 1.5f).sp, Color.White, FontWeight.Bold)  // i18n-ignore
                     if (it.badge) Box(Modifier.padding(end = 8.dp).size(8.dp).background(Nd.Red, CircleShape))
                     if (it.value != null || it.check != null || it.chevron) Spacer(Modifier.width(10.dp))
@@ -578,7 +581,8 @@ fun RotorInfo(icon: Int?, title: String, line: String? = null, ok: String? = nul
                 icon?.let { Box(Modifier.size(56.dp).clip(Rnd(14.dp)).background(Color(0x26FFFFFF)), contentAlignment = Alignment.Center) { Ico(it, 30.dp, Color.White) }; Spacer(Modifier.height(14.dp)) }
                 // owner 30.12.: the name always in one line, in the same size as the explanation's heading everywhere
                 // owner 30.12. (approved pictures): the name a little bigger than the list, the explanation smaller than the list
-                NdCutText(title, 21f, Color.White, FontWeight.Bold)
+                if (LocalNdCaps.current) NdCutText(tr(title).uppercase(), 21f, Color.White, FontWeight.Bold, spacing = .04f)
+                else NdCutText(title, 21f, Color.White, FontWeight.Bold)
                 line?.let { Spacer(Modifier.height(8.dp)); T(it, 14.sp, Color(0xFFDDE1E6), maxLines = 9) }
                 extra?.let { Spacer(Modifier.height(20.dp)); it() }
                 ok?.let { Spacer(Modifier.height(22.dp))

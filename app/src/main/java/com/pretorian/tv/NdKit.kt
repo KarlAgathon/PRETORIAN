@@ -47,6 +47,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -103,6 +104,8 @@ val LocalNdSidePlain = androidx.compose.runtime.compositionLocalOf { false }
 val LocalNdLeaveDown = androidx.compose.runtime.compositionLocalOf { false }
 /** the approved EPG focus style: no box, chosen row white + bold with ›, others grey */
 val LocalNdArrowFocus = androidx.compose.runtime.compositionLocalOf { false }
+/** owner 30.12.2026: TV, Movies and Series lists — every row (and the name on the right) in CAPITALS with a little spacing */
+val LocalNdCaps = androidx.compose.runtime.compositionLocalOf { false }
 /** owner 30.12.: in Settings every icon sits on its own soft, muted colour square (not loud) */
 val LocalNdIconBadge = androidx.compose.runtime.compositionLocalOf { false }
 private val SOFT = listOf(0xFF5B6FA8, 0xFF4E8F86, 0xFF8A6FB0, 0xFFB08A4E, 0xFFA8606E, 0xFF5E8FB0, 0xFF6E8F5A, 0xFF8F6A5A)
@@ -368,12 +371,12 @@ fun QuickGroupPick(groups: List<Pair<String, String>>, onDismiss: () -> Unit, on
  * and ends with "." (owner 29.12.2026: "STRANI FILMOV." rather than two lines or three dots).
  */
 @Composable
-fun NdCutText(text: String, size: Float, color: Color = Nd.Text, weight: FontWeight = FontWeight.Normal, modifier: Modifier = Modifier) {
+fun NdCutText(text: String, size: Float, color: Color = Nd.Text, weight: FontWeight = FontWeight.Normal, modifier: Modifier = Modifier, spacing: Float = 0f) {
     androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
         val m = androidx.compose.ui.text.rememberTextMeasurer()
-        val style = androidx.compose.ui.text.TextStyle(fontFamily = Inter, fontSize = size.sp, fontWeight = weight)
+        val style = androidx.compose.ui.text.TextStyle(fontFamily = Inter, fontSize = size.sp, fontWeight = weight, letterSpacing = spacing.em)
         val maxPx = constraints.maxWidth
-        val shown = remember(text, size, maxPx, weight) {
+        val shown = remember(text, size, maxPx, weight, spacing) {
             val t = tr(text)
             fun w(s: String) = m.measure(s, style, maxLines = 1, softWrap = false).size.width
             if (maxPx == androidx.compose.ui.unit.Constraints.Infinity || w(t) <= maxPx) t

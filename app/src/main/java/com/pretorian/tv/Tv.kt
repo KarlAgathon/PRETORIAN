@@ -569,6 +569,7 @@ private fun TvList(nav: Nav) {
                     }
                 } }
                 val byId = remember(list) { list.associateBy { it.id } }
+                androidx.compose.runtime.CompositionLocalProvider(LocalNdCaps provides Nd.on) {
                 Rotor(st.rearr.apply(items), st.rearr.id ?: st.focusKey.takeIf { k -> byId.containsKey(k) }, focusRequester = st.focusFr, modifier = st.rearr.keys(),
                     onSelect = { st.focusKey = it.id },
                     onActivate = { byId[it.id]?.let(::openRow) },
@@ -585,6 +586,7 @@ private fun TvList(nav: Nav) {
                         else -> null
                     }
                     RotorInfo(ri.icon, ri.label, line, tr("OK · Otvori"), center = Nd.on)
+                }
                 }
             }
         }

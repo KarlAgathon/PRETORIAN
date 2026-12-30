@@ -150,9 +150,18 @@ object NdHomeMem { var sel = 0 }
 
 /** Settings › Početna i navigacija › Stavke na Početnoj: Films, Series, Sport and Search can be hidden; TV and Settings always stay */
 object NdHomeItems {
-    val ALL = listOf("tv", "movies", "series", "sport", "search", "settings")
+    // owner 30.12.2026: Search first, then TV, Movies, Series, Sport, Settings
+    val ALL = listOf("search", "tv", "movies", "series", "sport", "settings")
     var rev by androidx.compose.runtime.mutableIntStateOf(0)
-    fun order(): List<String> = Prefs.str("nd_home_order").split(',').filter { it in ALL }.let { o -> o + ALL.filter { it !in o } }
+    fun order(): List<String> {
+        // once: a saved order from before also gets Search on top
+        if (!Prefs.bool("nd_home_search1")) {
+            val o = Prefs.str("nd_home_order").split(',').filter { it in ALL }
+            if (o.isNotEmpty()) Prefs.put("nd_home_order", (listOf("search") + o.filter { it != "search" }).joinToString(","))
+            Prefs.put("nd_home_search1", true)
+        }
+        return Prefs.str("nd_home_order").split(',').filter { it in ALL }.let { o -> o + ALL.filter { it !in o } }
+    }
     fun hidden(k: String) = k !in setOf("tv", "settings") && Prefs.bool("nd_home_hide_$k")
     fun visible() = order().filter { !hidden(it) }
     fun setHidden(k: String, h: Boolean) { if (k in setOf("tv", "settings")) return; Prefs.put("nd_home_hide_$k", h); rev++ }
