@@ -239,10 +239,11 @@ fun DawnVod(nav: Nav, series: Boolean) {
                     )
                     // NEW DAWN order (approved): Traži, Nastavi, U kinima, Nedavno dodano, (Nove epizode), Moja lista, Streaming,
                     // then the extra lists (kept, not removed) and the provider's categories
-                    // owner 30.12.2026 (Movies): ONLY Search, Continue watching, Recently added, My list, In cinemas, Streaming, then the groups
-                    val ndOrder = if (series) listOf("find", "cont", "cinema", "new", "newep", "my", "stream", "mstream", "top", "fr", "bec")
-                        else listOf("find", "cont", "new", "my", "cinema", "mstream")
-                    val fixedRows = if (Nd.on) fixed.filter { series || it.id in ndOrder }.sortedBy { ndOrder.indexOf(it.id).let { i -> if (i < 0) 99 else i } } else fixed
+                    // owner 30.12.2026 — Movies: Search, Recently added, In cinemas, Streaming, Continue watching, My list, then the groups
+                    // owner 30.12.2026 (corrected order) — Series: Search, Recently added, Streaming, Continue watching, My list, groups
+                    val ndOrder = if (series) listOf("find", "new", "stream", "cont", "my")
+                        else listOf("find", "new", "cinema", "mstream", "cont", "my")
+                    val fixedRows = if (Nd.on) fixed.filter { it.id in ndOrder }.sortedBy { ndOrder.indexOf(it.id).let { i -> if (i < 0) 99 else i } } else fixed
                     val provider = ((groups as? Load.Ok)?.value ?: emptyList()).mapIndexed { i, g ->
                         val locked = ovr.isLocked(kind, g.id)
                         BrowseRow("g:" + g.id, if (Nd.on) ndGroupLabel(g.name, max = 40) else g.name, if (locked) R.drawable.lc_lock else R.drawable.lc_layers, count = totals[g.id]?.takeIf { it > 0 }?.toString(),
