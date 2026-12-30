@@ -855,7 +855,9 @@ internal fun AboutV2(onSub: (String) -> Unit, onSection: (String) -> Unit) {
         onActivate = { ri ->
             when (ri.id) {
                 "ver" -> onSection("update"); "new" -> WhatsNew.show = true; "dev" -> onSub("device")
-                "score", "crash", "priv", "lic", "help" -> dlg = ri.id
+                // owner 30.12.: NEW DAWN — the score stands on the right; OK measures again (no window)
+                "score" -> if (Nd.on) { Perf.remeasure(ctx); Nd.say(trf("Izmjereno: %s / 100", Perf.score)) } else dlg = ri.id
+                "crash", "priv", "lic", "help" -> dlg = ri.id
             }
         }) { ri ->
         when (ri.id) {
@@ -867,7 +869,7 @@ internal fun AboutV2(onSub: (String) -> Unit, onSection: (String) -> Unit) {
                         nb.forEach { (h, ls) -> T(h, 19.sp, Color.White, FontWeight.Bold, maxLines = 2); ls.take(3).forEach { l -> T("• $l", 16.sp, Color(0xFFDDE1E6), maxLines = 2) } }  // i18n-ignore
                     } } else ChosenList(listOf(trf("Verzija %s", BuildInfo.VERSION))) }
             "dev" -> RotorInfo(ri.icon, ri.label, tr("procesor, RAM, ekran, mreža"), tr("OK · Otvori")) { ChosenList(listOf(android.os.Build.MODEL)) }
-            "score" -> RotorInfo(ri.icon, ri.label, tr("Koliko je uređaj jak za PRETORIAN (procesor, memorija, ekran). To nije mjerenje brzine same aplikacije ni stabilnosti streama."), tr("OK · Detalji")) {
+            "score" -> if (Nd.on) NdScoreSide() else RotorInfo(ri.icon, ri.label, tr("Koliko je uređaj jak za PRETORIAN (procesor, memorija, ekran). To nije mjerenje brzine same aplikacije ni stabilnosti streama."), tr("OK · Detalji")) {
                 androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.Bottom) {
                         T(Perf.score.toString(), 44.sp, Rot.Text, FontWeight.Bold); T(" / 100", 20.sp, Rot.Soft)  // i18n-ignore
@@ -1017,5 +1019,44 @@ internal fun AppearanceV2() {
                 trf("Sada radi: %s", if (Perf.lite) "Lite" else "Full") + " · " + trf("Ocjena uređaja %s/100 · %s GB RAM", Perf.score, String.format("%.1f", Perf.ramGb)),  // i18n-ignore
                 Perf.MODES, Perf.mode.coerceIn(0, Perf.MODES.lastIndex)) { Perf.set(it); rev++ }
         }
+    }
+}
+
+
+/** owner 30.12. (approved picture 10): a ring with the score, one sentence, a bar per part with its points */
+@Composable
+private fun NdScoreSide() {
+    val sc = Perf.score
+    val word = tr(when { sc >= 85 -> "Odlično"; sc >= 70 -> "Vrlo dobro"; sc >= 50 -> "Dobro"; else -> "Slabije" })
+    val weak = Perf.parts.minByOrNull { (_, v) -> v.split('/').let { (it.getOrNull(0)?.toFloatOrNull() ?: 0f) / (it.getOrNull(1)?.toFloatOrNull() ?: 1f) } }?.first
+    Column(Modifier.fillMaxSize().padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
+                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    val st = androidx.compose.ui.graphics.drawscope.Stroke(12.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                    drawArc(Color.White.copy(alpha = .15f), 0f, 360f, false, style = st)
+                    drawArc(Color.White, -90f, 360f * sc / 100f, false, style = st)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) { T(sc.toString(), 40.sp, Color.White, FontWeight.Bold); T(tr("od 100"), 14.sp, Color(0xFFCFD5DE)) }
+            }
+            Spacer(Modifier.width(24.dp))
+            Column(Modifier.weight(1f)) {
+                NdCutText(tr("Ocjena uređaja") + " · " + word, 22f, Color.White, FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                T(trf("%s · %s. Slabija tačka: %s.", android.os.Build.MODEL, if (Perf.lite) "Lite" else "Full", weak ?: "—"), 17.sp, Color(0xFFDDE1E6), maxLines = 3)  // i18n-ignore
+            }
+        }
+        Perf.parts.take(6).forEach { (k, v) ->
+            val (a, b) = v.split('/').let { (it.getOrNull(0)?.toFloatOrNull() ?: 0f) to (it.getOrNull(1)?.toFloatOrNull() ?: 1f) }
+            val f = (a / b).coerceIn(0f, 1f)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                NdCutText(k, 17f, Color.White, FontWeight.SemiBold, Modifier.width(190.dp))
+                Box(Modifier.weight(1f).height(12.dp).clip(Rnd(6.dp)).background(Color(0x26FFFFFF))) {
+                    Box(Modifier.fillMaxWidth(f).fillMaxHeight().clip(Rnd(6.dp)).background(if (f < .6f) Color(0xFFFFD166) else Color.White)) }
+                Spacer(Modifier.width(14.dp))
+                T(v, 17.sp, Color.White, FontWeight.Bold, modifier = Modifier.width(64.dp))
+            }
+        }
+        Box(Modifier.clip(Rnd(8.dp)).background(Color(0x33FFFFFF)).padding(horizontal = 12.dp, vertical = 6.dp)) { T(tr("OK · Izmjeri ponovo"), 15.sp, Color.White, FontWeight.SemiBold) }
     }
 }

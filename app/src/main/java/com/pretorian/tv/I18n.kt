@@ -3653,6 +3653,13 @@ Upiši 2–3 slova i izaberi rezultat.|Type 2–3 letters and pick a result.|Tip
 Izabrano · %s|Chosen · %s|Ausgewählt · %s|Odabrano · %s|Изабрано · %s|Избрани · %s|Alese · %s|Seçilen · %s|Scelti · %s|المختار · %s
 OK na izabrano ga uklanja.|OK on a chosen one removes it.|OK auf einem Eintrag entfernt ihn.|OK na odabrano ga uklanja.|OK на изабрано га уклања.|OK върху избран го премахва.|OK pe unul ales îl elimină.|Seçilende OK onu kaldırır.|OK su un elemento scelto lo rimuove.|يزيله OK على العنصر المختار.
 Još ništa nije izabrano.|Nothing chosen yet.|Noch nichts ausgewählt.|Još ništa nije odabrano.|Још ништа није изабрано.|Още нищо не е избрано.|Încă nu ai ales nimic.|Henüz bir şey seçilmedi.|Ancora niente di scelto.|لم يُختر شيء بعد.
+Izmjereno: %s / 100|Measured: %s / 100|Gemessen: %s / 100|Izmjereno: %s / 100|Измерено: %s / 100|Измерено: %s / 100|Măsurat: %s / 100|Ölçüldü: %s / 100|Misurato: %s / 100|تم القياس: %s / 100
+Vrlo dobro|Very good|Sehr gut|Vrlo dobro|Врло добро|Много добре|Foarte bine|Çok iyi|Molto buono|جيد جدًا
+Dobro|Good|Gut|Dobro|Добро|Добре|Bine|İyi|Buono|جيد
+Slabije|Weaker|Schwächer|Slabije|Слабије|По-слабо|Mai slab|Daha zayıf|Più debole|أضعف
+od 100|of 100|von 100|od 100|од 100|от 100|din 100|100 üzerinden|su 100|من 100
+%s · %s. Slabija tačka: %s.|%s · %s. Weaker point: %s.|%s · %s. Schwächerer Punkt: %s.|%s · %s. Slabija točka: %s.|%s · %s. Слабија тачка: %s.|%s · %s. По-слаба страна: %s.|%s · %s. Punct mai slab: %s.|%s · %s. Zayıf nokta: %s.|%s · %s. Punto più debole: %s.|%s · %s. نقطة أضعف: %s.
+OK · Izmjeri ponovo|OK · Measure again|OK · Neu messen|OK · Izmjeri ponovno|OK · Измери поново|OK · Измери отново|OK · Măsoară din nou|OK · Yeniden ölç|OK · Misura di nuovo|OK · قِس مجددًا
 """.trimIndent()
 
 private val DICT: Map<String, Map<String, String>> by lazy {

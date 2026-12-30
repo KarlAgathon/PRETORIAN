@@ -8,6 +8,7 @@
 - Posters stand in the middle of the height, a little closer together.
 - Sport: list at the left edge, team names always shown, one font size; match screen in see-through glass with the stadium photo, every card reachable with ◀ ▶, buttons with the sign above a short name.
 - Same row height for switches and rows; Sport picks: search and results left, chosen right; Updates is the one centred page with Auto update.
+- Device score on the right: a ring with the score, a bar per part, OK measures again.
 
 3.0.3.4 – NEW DAWN like the approved pictures
 

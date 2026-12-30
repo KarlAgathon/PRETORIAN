@@ -3184,4 +3184,11 @@ Upiši 2–3 slova i izaberi rezultat.|Введи 2–3 буквы и выбер
 Izabrano · %s|Выбрано · %s
 OK na izabrano ga uklanja.|OK на выбранном удаляет его.
 Još ništa nije izabrano.|Пока ничего не выбрано.
+Izmjereno: %s / 100|Измерено: %s / 100
+Vrlo dobro|Очень хорошо
+Dobro|Хорошо
+Slabije|Слабее
+od 100|из 100
+%s · %s. Slabija tačka: %s.|%s · %s. Слабое место: %s.
+OK · Izmjeri ponovo|OK · Измерить снова
 """.trimIndent()
