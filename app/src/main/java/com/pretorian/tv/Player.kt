@@ -1226,6 +1226,9 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                 if (bar) {
                     val subT = tracksOf(player, MC.TRACK_TYPE_TEXT)
                     val subsOn = subFile != null || (!player.trackSelectionParameters.disabledTrackTypes.contains(MC.TRACK_TYPE_TEXT) && subT.any { it.selected })
+                    val subLang = subT.firstOrNull { it.selected }?.group?.getTrackFormat(subT.first { it.selected }.index)?.language?.let { iso2(it) ?: it }
+                    val audT = tracksOf(player, MC.TRACK_TYPE_AUDIO)
+                    val audLang = audT.firstOrNull { it.selected }?.let { t -> t.group.getTrackFormat(t.index).language }?.let { iso2(it) ?: it }
                     val vItems = listOf(
                         RotorItem("back", trf("−%s s", Prefs.long("skip_back", 10)), R.drawable.lc_rotate_ccw),  // i18n-ignore
                         RotorItem("pause", tr(if (playing) "Pauza" else "Pusti"), if (playing) R.drawable.lc_pause else R.drawable.lc_play),
@@ -1238,9 +1241,6 @@ fun PlayerScreen(s: Screen.Player, nav: Nav) {
                         // NEW DAWN bar (approved): −10 · Pauza · +10 · CC · Jezik i titlovi · Tajmer · Više
                         // owner 30.12.2026 (approved mockup player_bar): PAUZA · TITLOVI · AUDIO · TAJMER · VIŠE — no ±10 s (seek on the bar,
                         // UP); short OK on TITLOVI turns them on / off, holding OK opens the subtitles; the language as a flag badge
-                        val subLang = subT.firstOrNull { it.selected }?.group?.getTrackFormat(subT.first { it.selected }.index)?.language?.let { iso2(it) ?: it }
-                        val audT = tracksOf(player, MC.TRACK_TYPE_AUDIO)
-                        val audLang = audT.firstOrNull { it.selected }?.let { t -> t.group.getTrackFormat(t.index).language }?.let { iso2(it) ?: it }
                         if (!Nd.on) all else listOf(
                             all[1],
                             RotorItem(MI_SUBS, tr("Titlovi"), R.drawable.lc_captions, badge = subsOn, flag = if (subsOn) subLang?.take(2) else null),
